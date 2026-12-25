@@ -65,6 +65,7 @@ import {
   SIMPLE_WALKTHROUGH_UI,
 } from '@/config/landing/simpleWalkthroughCopy'
 import {
+  AUDIENCE_SOLUTIONS_COPY,
   BLUEPRINT_SPOTLIGHT_COPY,
   FOUNDER_SECTION_COPY,
   HERO_EXTRAS_COPY,
@@ -80,6 +81,7 @@ import {
   PRODUCTION_EXAMPLES_EXTRAS_COPY,
   PROOF_WALKTHROUGH_COPY,
   SCENE_PRODUCTION_LINE_COPY,
+  SOLUTION_PAGES_COPY,
   TRUST_EXTRAS_COPY,
   VIDEO_SERVICES_EXTRAS_COPY,
 } from '@/config/landing/landingSectionsI18nCopy'
@@ -168,6 +170,8 @@ export function buildEnMessages() {
       ...HERO_EXTRAS_COPY,
     },
     landingActs: LANDING_ACTS_COPY,
+    audienceSolutions: AUDIENCE_SOLUTIONS_COPY,
+    solutionPages: SOLUTION_PAGES_COPY,
     perspectiveAnchor: PERSPECTIVE_ANCHOR_COPY,
     proofWalkthrough: PROOF_WALKTHROUGH_COPY,
     howItWorksSimple: HOW_IT_WORKS_SIMPLE_COPY,

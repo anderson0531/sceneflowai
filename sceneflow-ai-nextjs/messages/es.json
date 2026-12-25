@@ -1582,7 +1582,14 @@
     "footerAboutLeadership": "Quiénes somos y liderazgo",
     "requestAccess": "Solicitar acceso",
     "threeStepWorkflow": "Flujo en 3 Pasos (Piloto Automático + Control)",
-    "twoPerspectives": "Creadores y Estudios de Marca Blanca"
+    "twoPerspectives": "Creadores y Estudios de Marca Blanca",
+    "vspSolutionNav": "Agencias de vídeo (VSP)",
+    "creatorsSolutionNav": "Creadores de contenido social",
+    "filmmakersSolutionNav": "Cineastas",
+    "solutionsByUseCase": "Soluciones por caso de uso",
+    "platformAndPricing": "Plataforma y precios",
+    "realEstate360Sub": "Real Estate 360° y Living Tours",
+    "footerLiveCondoTour": "Demostración de recorrido en vivo de 360° por la propiedad"
   },
   "floatingNav": {
     "whoItsFor": "Caminos",
@@ -2075,7 +2082,7 @@
           ],
           "retailRangeLabel": "$199–$1,200",
           "estComputeUsd": 28,
-          "estOperatorUsd": 88,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "~1.75 h",
           "keyAdvantage": "Producción marca blanca para agencias web y clínicas locales (~$116 de costo total) con cortes verticales 9:16 automáticos."
         }
@@ -2582,7 +2589,8 @@
     "videoLanguageCount": "{count, plural, =1 {# idioma} other {# idiomas}}",
     "supportingCreditsLine": "Créditos basados en el uso · Sin reparto de ingresos con agencias · 14 idiomas de interfaz y más de 70 pistas de audio",
     "pricingShort": "Precios",
-    "renderedViaCredits": "Renderizado con créditos de SceneFlow"
+    "renderedViaCredits": "Renderizado con créditos de SceneFlow",
+    "scrollToSolutions": "Descubre para quién está diseñada SceneFlow"
   },
   "twoModes": {
     "eyebrow": "La fricción que eliminamos",
@@ -4710,87 +4718,87 @@
     },
     "plans": {
       "explorer": {
-        "name": "Explorer — Comienza tu primera película",
-        "description": "Convierta su idea en un Blueprint estructurado, elija sus personajes y obtenga una vista previa de su primera escena con voz; luego, suscríbase y agregue créditos a medida que termine su película.",
+        "name": "Explorer — Empieza tu primera película",
+        "description": "Convierte tu idea en un esquema estructurado, asigna tus personajes y previsualiza tu primera escena Smart 4K Express con voz; luego, suscríbete para acceder a capacidad de cómputo a precio mayorista.",
         "features": [
-          "Compra única (vuelo de prueba de estudio de 30 días)",
+          "Compra única (Studio Test Flight de 30 días)",
           "750 créditos (caducan 90 días después de la compra)",
-          "Almacenamiento de prueba de 5 GB (30 días: suscríbase para conservar la bóveda)",
-          "Acceso completo al estudio + Exportación del guión de producción (PDF, FDX, Fountain)",
-          "Exportación a MP4 (cualquier resolución)"
+          "5 GB de almacenamiento de prueba (30 días; suscríbete para conservar la bóveda)",
+          "Vista previa Smart 4K Express + Exportación de guion de producción (PDF, FDX, Fountain)",
+          "Exportación a MP4 y locución por IA (más de 70 idiomas)"
         ]
       },
       "subscriptions": [
         {
           "id": "hobbyist",
-          "name": "Creador y Bóveda",
-          "description": "Narradores y alojamiento en Bóveda — crea sin experiencia técnica manteniendo personajes, voces y enlaces activos todo el año",
+          "name": "Creator Starter (pago por uso)",
+          "description": "Opción 1 · Creadores (pago por uso): produce películas Smart 4K Express, tráileres y previsualizaciones con voz de forma individual, con 2000 créditos válidos por 12 meses y sin compromiso mensual.",
           "features": [
-            "Plataforma Studio y alojamiento de Bóveda de Continuidad",
-            "2,000 créditos/mes incluidos",
-            "Los créditos mensuales no usados vencen al fin del periodo",
-            "25 GB de Bóveda de Continuidad activa (reparto, vestuario y sets)",
-            "1 clon de voz personalizado y doblaje en 70+ idiomas",
-            "Desbloquea paquetes adicionales de $25 y $100 (12 meses)",
-            "Exportación de guion (PDF, FDX, Fountain) y MP4"
+            "Paquete de prepago: sin factura mensual recurrente",
+            "2.000 créditos de uso incluidos (1,8 veces la tarifa minorista de computación)",
+            "Cada paquete dura 12 meses a partir de la compra.",
+            "Smart 4K Express Cinema desbloqueado (entrega el mismo día en 2 a 4 horas)",
+            "Depósito de continuidad activa de 25 GB (conserva el reparto, el vestuario y los decorados)",
+            "1 clon de voz personalizado y doblaje con IA en más de 70 idiomas",
+            "Actualízate a Creator Express ($29/mes) en cualquier momento para desbloquear una capacidad de cómputo a precio mayorista 1,40 veces superior."
           ]
         },
         {
           "id": "express",
           "name": "Creator Express",
-          "description": "Track 1 · 4K Express Creators — built for weekly YouTube storytellers & documentary channels with 1.40× wholesale compute (~$21/15-min ep, ~$68/50-min doc) and 50 GB Continuity Vault",
+          "description": "Opción 1 · 4K Express Creators — diseñada para narradores de YouTube y canales de documentales con publicaciones semanales; incluye capacidad de procesamiento a precio mayorista (factor de 1,40×: ~21 $ por episodio de 15 min, ~68 $ por documental de 50 min) y 50 GB de almacenamiento Continuity Vault.",
           "features": [
-            "Unbundled SaaS + Wholesale Compute (1.40× COGS on all generations)",
-            "1,000 starter credits/month included + $0.01/cr 12-month top-ups",
-            "Smart 4K Express + Native 4K Hero Stills (Same-Day 2–4 hr delivery)",
-            "50 GB Active Continuity Vault for recurring host & character locks",
-            "1080p Documentary Hybrid hero clips & live-action clip mixing",
-            "2 custom voice clones & 70+ language stem-separated dubbing",
-            "Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs"
+            "SaaS desagregado + Cómputo mayorista (1,40× del COGS en todas las generaciones)",
+            "Incluye 1.000 créditos iniciales al mes + recargas a $0,01 por crédito (válidas por 12 meses)",
+            "Smart 4K Express + Imágenes fijas Hero en 4K nativo (Entrega el mismo día en 2 a 4 horas)",
+            "Bóveda de continuidad activa de 50 GB para bloqueos recurrentes de host y personaje",
+            "Documental en 1080p: mezcla de clips híbridos tipo «hero» y clips de acción real.",
+            "2 clones de voz personalizados y doblaje en más de 70 idiomas con pistas de audio separadas",
+            "Desbloquea paquetes adicionales al por mayor de 25 $ (2.500 cr) y 100 $ (10.000 cr)"
           ]
         },
         {
           "id": "starter",
-          "name": "Cineasta y previsualización",
-          "description": "Capítulos, podcasters y Pre-Vis para inversores — publica episodios de 5–15 min y combina clips reales con cine IA",
+          "name": "Creator Studio",
+          "description": "Nivel 1 · Creadores de alto impacto y canales semanales — costes de computación mayorista 1,35 veces inferiores en todos los modelos 4K Express y Full-Motion, 100 GB de almacenamiento (Vault), 5 clones de voz y 2 licencias de usuario.",
           "features": [
-            "Todo en Creator & Vault, más:",
-            "4,500 créditos/mes incluidos",
-            "Los créditos mensuales no usados vencen al fin del periodo",
-            "50 GB de Bóveda de Continuidad para series por capítulos",
-            "Sube clips de cámara real y mézclalos con escenas IA",
-            "2 clones de voz personalizados y doblaje en 70+ idiomas",
-            "Soporte prioritario por correo"
+            "Todo lo de Creator Express, además de:",
+            "1,35× capacidad de cómputo a precio mayorista (~20,70 $ por episodio de 15 min · ~65 $ por película Smart 4K de 50 min)",
+            "1.500 créditos iniciales al mes incluidos + recargas a $0,01/crédito (válidas por 12 meses)",
+            "100 GB de Active Continuity Vault + 2 licencias de equipo",
+            "Todos los modelos 4K Express y Full-Motion (Omni, Veo 3.1, Kling) + Cola de prioridad",
+            "5 clones de voz personalizados y doblaje en más de 70 idiomas con pistas separadas",
+            "Soporte prioritario por correo electrónico"
           ]
         },
         {
           "id": "pro",
-          "name": "Operator Pro — Negocio Marca Blanca",
-          "description": "Plan insignia para servicios de video marca blanca — opera Memorias, Bienes Raíces o Capacitación bajo tu marca con 150 GB y 4K",
+          "name": "Operator Pro — Negocio de marca blanca",
+          "description": "Negocio de servicios de video de marca blanca de primer nivel: gestiona un estudio de alto margen especializado en memorias, documentales, sector inmobiliario o formación bajo tu propia marca, con capacidad de procesamiento a precio mayorista (factor 1,35×), 150 GB de almacenamiento seguro y 25 portales para clientes.",
           "features": [
-            "Todo en Filmmaker & Pre-Vis, más:",
-            "10,000 créditos/mes + acceso al paquete de $250 ($0.010/cr)",
-            "Los créditos mensuales no usados vencen al fin del periodo",
-            "150 GB de Bóveda de Clientes (25 portales con tu marca)",
-            "Portales 100% Marca Blanca (Intake, Blueprint, Continuidad y Sala)",
-            "PWA móvil + eliminación EXIF GPS y registro de consentimiento",
-            "Veo 3.1 4K, 5 clones de voz y orquestación BYOK",
-            "3 asientos de equipo (Kanban SLA, CRM de Clientes, Revisor QA) y soporte prioritario"
+            "Todo lo que incluye Creator Studio, además de:",
+            "3.500 créditos iniciales/mes + 1,35× tarifa mayorista de cómputo y paquete de volumen de 250 $ (0,01 $/crédito)",
+            "Los créditos mensuales no utilizados vencen al finalizar el periodo.",
+            "Almacenamiento de 150 GB para clientes activos y continuidad (25 portales de cliente personalizados)",
+            "Proceso de admisión 100% marca blanca, pase \"Blueprint\" por $29, continuidad y sala de evaluación",
+            "PWA complementaria para móviles + eliminación automática de datos GPS EXIF y registro de consentimiento",
+            "4K Express y Full-Motion (Veo 3.1 4K), 5 clones de voz y BYOK (comisión del 20 %)",
+            "3 licencias de equipo (Kanban SLA, CRM de clientes, Revisor de QA) y soporte prioritario"
           ]
         },
         {
           "id": "studio",
-          "name": "Agency Scale — Estudio Multi-PM",
-          "description": "Agencias marca blanca y equipos corporativos L&D — dominio propio, 10 puestos PM con límites de crédito y 750 GB",
+          "name": "Escalabilidad de agencia — Estudio con múltiples PMs",
+          "description": "Agencias de marca blanca con múltiples gestores de proyectos (PM), equipos corporativos de formación y desarrollo (L&D) y carteras de alto volumen: personalización con dominio propio, 10 licencias para PM con límites de crédito, 750 GB de almacenamiento (Vault) y la tarifa mayorista de computación más baja (1,30×).",
           "features": [
-            "Todo en Operator Pro, más:",
-            "45,000 créditos/mes incluidos y mejores tarifas por volumen",
-            "Los créditos mensuales no usados vencen al fin del periodo",
-            "750 GB de Bóveda de Clientes (portales ilimitados)",
-            "Portales con dominio propio + RBAC Multi-PM, Enrutamiento por Idioma y Scorecard CRM",
-            "Cola Prioritaria Veo 3.1 4K, 25 clones de voz, Delegación de Series y Purga en 1 Clic",
-            "10 asientos de equipo (Selector de Espacio y Revisores QA) + Gerente dedicado",
-            "SLA empresarial disponible bajo solicitud"
+            "Todo lo de Operator Pro, más:",
+            "12.000 créditos iniciales/mes + la tarifa más baja de 1,30× en cómputo mayorista y 0,01 $/cr al por mayor",
+            "Los créditos mensuales no utilizados vencen al finalizar el periodo.",
+            "750 GB de almacenamiento activo para clientes y Continuity Vault (portales de cliente ilimitados)",
+            "Portales con dominio personalizado + RBAC para múltiples gestores de proyectos (PM), enrutamiento automático según la configuración regional y cuadro de mando del cliente en el CRM",
+            "Cola de prioridad Veo 3.1 4K, 25 clones de voz, delegación de series y comisión del 15 % por BYOK",
+            "10 licencias de equipo (cambio de espacio de trabajo y revisores de QA) + Gestor de cuenta dedicado",
+            "SLA para empresas disponible bajo petición"
           ]
         }
       ]
@@ -5423,71 +5431,71 @@
   "videoServicesExtras": {
     "pathBadge": "Vía 2 · Estudios para clientes bajo marca blanca",
     "mobileStrip": {
-      "blueprint": "Blueprint",
-      "express4k": "Storyboard MP4 / Express",
-      "fullMotion": "Movimiento 4K",
+      "blueprint": "Plano",
+      "express4k": "Express 4K de 10 a 15 m",
+      "fullMotion": "Función 4K híbrida",
       "netSuffix": "neto"
     },
-    "ladderDisclosureTitle": "Ejemplo de Paquetes al Cliente ($49 / $149 / $699 Tú Fijas) y Márgenes",
-    "ladderDisclosureSubtitle": "83%–92% margen neto · 0% comisión SceneFlow · frente a costo de plataforma $149/mes Pro y $499/mes Scale",
-    "ladderEyebrow": "Tarifas de Ejemplo al Cliente ($49 / $149 / $699) · Separadas del Plan SaaS de SceneFlow",
-    "ladderTitle": "Conserva 83%–92% de Margen Neto desde Blueprints Automatizados hasta Producciones 4K Cotizadas",
-    "zeroRevShare": "Participación en los ingresos del 0 % (SceneFlow)",
-    "creditTiersLink": "Planes de Plataforma ($149 Pro · $499 Scale) →",
+    "ladderDisclosureTitle": "Ejemplo de escalera de ofertas para clientes ($49 / $149 / $699, a tu elección) y cálculo de márgenes",
+    "ladderDisclosureSubtitle": "Margen previo a costes de mano de obra del 86 %–92 % · 0 % de participación en ingresos para SceneFlow · frente a un coste de plataforma de 149 $/mes (Pro) y 499 $/mes (Scale)",
+    "ladderEyebrow": "Ejemplos de tarifas para clientes que tú estableces ($49 / $149 / $699) · Independientes de los precios de SceneFlow SaaS",
+    "ladderTitle": "Mantenga un margen previo a la mano de obra del 86 % al 92 %, desde planos automatizados hasta producciones en 4K sujetas a presupuesto previo.",
+    "zeroRevShare": "0% de participación en los ingresos de SceneFlow",
+    "creditTiersLink": "Planes de la plataforma SceneFlow (149 $ Pro · 499 $ Scale) →",
     "tiers": [
       {
-        "price": "$49",
-        "offer": "Pase Blueprint Automatizado + Foto Real",
-        "badge": "Tarifa Ejemplo · Captación Autofinanciada",
-        "compute": "~$4 cómputo",
+        "price": "49 $",
+        "offer": "Plano automatizado + Pase de semejanza fotográfica",
+        "badge": "Ejemplo de tarifa para el cliente · Admisión con financiación propia",
+        "compute": "~4 $ en computación",
         "pm": "0 min PM ($0)",
-        "profit": "+$45 beneficio neto",
-        "margin": "~92% margen",
-        "detail": "Recepción automatizada, storyboard narrado de 15 capítulos, iteración opcional con fotos reales y AR. Se detiene en Cotización Solicitada antes de gastar presupuesto de producción."
+        "profit": "+$45 de beneficio neto",
+        "margin": "Margen de ~92 %",
+        "detail": "Proceso automatizado de captación de clientes, guion gráfico narrado de 15 capítulos, opción de iteración para lograr semejanza con fotografías reales y verificación mediante realidad aumentada. El flujo se detiene ordenadamente en la etapa de solicitud de presupuesto, antes de que comprometas fondos para el renderizado."
       },
       {
-        "price": "$149",
-        "offer": "Storyboard MP4 1080p / Corte Express 4K",
-        "badge": "Tarifa Ejemplo · Entrega el Mismo Día",
-        "compute": "~$7 cómputo",
-        "pm": "~15 min PM (~$12)",
-        "profit": "+$110 beneficio neto",
-        "margin": "~85% margen",
-        "detail": "Storyboard MP4 1080p independiente configurable para eventos rápidos—o corte Express 4K aprobado por cotización con voz clonada y música en el mismo día."
+        "price": "149 $",
+        "offer": "Homenaje exprés por el hito de los 4K (10–15 min)",
+        "badge": "Ejemplo de tarifa para el cliente · Entregable en el mismo día",
+        "compute": "~17 $ en computación",
+        "pm": "~1 h por la tarde (~$35)",
+        "profit": "+$97 de beneficio neto",
+        "margin": "~89 % antes del parto",
+        "detail": "Homenaje exprés en 4K de 10 a 15 minutos para el mismo día (aprox. 110 escenas dirigidas), con locución clonada y banda sonora listas en 2 a 4 horas; o bien, opte por una memoria audiovisual completa de 30 a 60 minutos ($299–$399 · $32–$51 por procesamiento)."
       },
       {
-        "price": "$699",
-        "offer": "Producción 4K Full-Motion Cotizada",
-        "badge": "Tarifa Ejemplo · Paquete Insignia",
-        "compute": "~$38 cómputo",
-        "pm": "~90 min PM (~$88)",
-        "profit": "+$624 beneficio neto",
-        "margin": "~83% margen",
-        "detail": "Revisas el Blueprint, fijas precio y tope estricto de créditos, y ejecutas Agentes en paralelo, QA FlowDirector, Sala de Proyección y doblaje en 70+ idiomas."
+        "price": "699 $",
+        "offer": "Documental híbrido en 4K de imagen en movimiento (30–50 min)",
+        "badge": "Ejemplo de tarifa para el cliente · Paquete principal",
+        "compute": "~$98 en computación",
+        "pm": "~3 horas por la tarde (~$105)",
+        "profit": "+$496 de beneficio neto",
+        "margin": "~86 % antes del parto",
+        "detail": "15 % de escenas principales Omni con movimiento completo + 85 % Smart 4K Express, límites de créditos del cliente, control de calidad con FlowDirector, aprobación en sala de visionado y doblaje a más de 70 idiomas."
       }
     ],
-    "previewStorefrontDemo": "Ver Tienda Ejemplo de Marca Blanca →",
+    "previewStorefrontDemo": "Vista previa de una tienda de cliente de marca blanca de muestra →",
     "previewStorefrontShort": "Vista previa de una tienda de cliente de marca blanca de muestra →",
     "proMath": {
-      "title": "Costo Plataforma: $149/mes Operator Pro · 3,500 cr/mes",
-      "badge": "Paquete por volumen desbloqueado a $0,0100/cr",
-      "item1Lead": "Storyboard MP4 / Corte Express 4K:",
-      "item1Body": "~700 cr (~$7 costo créditos) + ~15 min PM → $149 tarifa ejemplo = +$110 neto (~85% margen). 3,500 cr/mes cubren ~14 pedidos ($1,806 brutos/mes).",
-      "item2Lead": "Producción 4K Full-Motion Cotizada:",
-      "item2Body": "~3,800 cr (~$38 costo créditos) + ~90 min PM → $699 tarifa ejemplo = +$624 neto (~83% margen). El Pedido #1 paga Operator Pro 4×."
+      "title": "Costo de la plataforma: $149/mes Operator Pro · 3.500 cr/mes",
+      "badge": "1,35× Cómputo a precio mayorista + $0,01/cr por recargas",
+      "item1Lead": "Homenaje de 10 a 15 minutos ($149) · Reportaje de 30 a 60 minutos ($299–$399):",
+      "item1Body": "Unos 17 $ de coste de procesamiento para un Tribute de 149 $ y 10–15 minutos (margen previo a la mano de obra de ~89 %) o entre 32 $ y 51 $ para un Feature de 299–399 $ y 30–60 minutos (margen previo a la mano de obra de ~87 %–89 %).",
+      "item2Lead": "Documental híbrido en 4K con movimiento completo ($699):",
+      "item2Body": "~$98 en cómputo (15% Omni + 85% Smart 4K) + ~3 h de gestión de proyecto → $699 (tarifa de ejemplo para el cliente) = +$496 netos (margen del ~86% antes de mano de obra). El primer pedido cubre el coste de Operator Pro tres veces."
     },
     "scaleMath": {
-      "title": "Costo Plataforma: $499/mes Agency Scale · 12,000 cr/mes",
-      "badge": "Asientos para las 10 p. m. · Dominio personalizado",
-      "item1Lead": "Alto Volumen Express / Storyboard:",
-      "item1Body": "12,000 cr/mes incluidos (~$0.0133/cr) financian ~64 pedidos Express (~700 cr c/u) a $149 = $8,256/mes brutos con 0% comisión.",
-      "item2Lead": "Cartera Mixta de Agencia:",
-      "item2Body": "9 filmes 4K Full-Motion (~34,200 cr a $699) + 15 cortes Express (~10,500 cr a $149) = $8,685/mes brutos antes de recargas."
+      "title": "Costo de la plataforma: $499/mes (Agency Scale) · 12.000 créditos/mes",
+      "badge": "Precio mayorista 1,30× · Plazas para las 22:00 · 15% BYOK",
+      "item1Lead": "Selección Express 4K de alto volumen:",
+      "item1Body": "12.000 créditos iniciales al mes + la tarifa mayorista de cómputo más baja (1,30×) permiten crear más de 7 vídeos tipo \"Tribute\" de 10–15 min (valorados en 149 $) o 3 vídeos completos de 60 min (valorados en 349 $) antes de recurrir a recargas masivas a 0,01 $/cr; sin comisión sobre los ingresos.",
+      "item2Lead": "Lista mixta de agencias y corredurías:",
+      "item2Body": "Las producciones híbridas 4K de movimiento completo (~98 $ en costes de computación; precio de venta al público: 699 $) y las producciones Express de 30 a 60 minutos (~42 $ en costes de computación; precio de venta al público: 349 $) generan unos ingresos brutos de entre 5.000 y más de 10.000 $ al mes, antes de descontar las recargas masivas de 250 $ por 25.000 créditos (0,0100 $ por crédito)."
     },
-    "realEstateHubEyebrow": "Verticales especializadas de marca blanca · Recorridos 360° en 8K y memorias inmobiliarias™",
-    "realEstateHubTitle": "Lanza un estudio de recorridos inmobiliarios 360° en 8K, un servicio de memorias de vida o una agencia independiente.",
-    "realEstateHubDesc": "Explora guías estratégicas específicas para el sector inmobiliario —que incluyen vistas interactivas de 360° en 8K, visualizaciones de remodelación «antes y después» y la función nativa Agent Sync (disponible en inglés, español, japonés y tailandés)— en nuestro centro de recursos para el sector.",
-    "realEstateHubCta": "Inmobiliaria y recorridos 360° en 8K",
+    "realEstateHubEyebrow": "Verticales especializadas de marca blanca · Recorridos inmobiliarios 360° y dinámicos (True-Space)",
+    "realEstateHubTitle": "Lanza un estudio de marca blanca de recorridos inmobiliarios 360° y «Living Tours», un servicio de memorias o una agencia.",
+    "realEstateHubDesc": "Transforma fotos sin editar tomadas con un smartphone en espacios 360° True-Space sin uniones visibles, opciones de decoración y orden virtual, viñetas dinámicas que muestran la experiencia de vivir en el inmueble y recorridos multilingües de 15 minutos para redes sociales (EN / ES / JA / TH), abarcando desde apartamentos de 150.000 $ hasta propiedades de lujo de 10 millones de dólares.",
+    "realEstateHubCta": "Real Estate 360° y Living Tours",
     "memoirHubCta": "Videomemorias",
     "indieStudiosHubCta": "Indie & Brand Studios",
     "modularAddons": {
@@ -5510,7 +5518,7 @@
         {
           "title": "Modo de pausa del alojamiento de Vault",
           "price": "$19/mes",
-          "detail": "Mantenga los enlaces de la sala de visionado y las bóvedas de continuidad de los clientes alojados en modo de solo lectura durante los periodos de baja actividad estacional."
+          "detail": "Mantenga los enlaces a las salas de visionado de los clientes y los repositorios de continuidad alojados en modo de solo lectura durante los periodos de menor actividad estacional."
         },
         {
           "title": "Dominio personalizado y licencias adicionales para gestores de proyectos",
@@ -5526,8 +5534,8 @@
     },
     "expand": "Expandir",
     "collapse": "Contraer",
-    "longformCraftDisclosureTitle": "Inspeccionar Entregables de Cliente · Historia de Vida de 68 Min y Remodelación Inmobiliaria",
-    "condoLiveCta": "Try $185K Condo 360°"
+    "longformCraftDisclosureTitle": "Revisión de la prueba de entrega para el cliente · Producción de historia de vida y remodelación inmobiliaria (68 min)",
+    "condoLiveCta": "Prueba la vista 360° del apartamento de 185.000 $"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Complemento inmobiliario opcional · SceneFlow Immersive Tour™",
@@ -5644,15 +5652,15 @@
   },
   "pricingExtras": {
     "prelaunchBannerLead": "Acceso por invitación previo al lanzamiento:",
-    "prelaunchBannerBody": "La contratación directa está pausada. Selecciona cualquier plan a continuación para solicitar acceso anticipado a Studio y créditos asignados por el administrador; no se realizará ningún cobro hoy.",
-    "explorerRateLine": "pago único · $0,0120/cr · 90 días",
+    "prelaunchBannerBody": "El proceso de compra automatizado está suspendido temporalmente. Selecciona cualquiera de los planes a continuación para solicitar acceso anticipado a Studio y créditos asignados por el administrador; no se realizará ningún cobro hoy.",
+    "explorerRateLine": "pago único · 2,0 veces el precio minorista · 90 días",
     "mobileFilterAll": "Todos los planes (5)",
     "mobileFilterCreators": "Creadores ($29–$49)",
     "mobileFilterVsps": "VSP ($149–$499)",
     "track1Header": "Bloque 1 · Creadores y cineastas independientes",
-    "track1Sub": "29 $ pago por uso · 49 $/mes Studio",
+    "track1Sub": "$29 Pago por uso · $29/mes Express · $49/mes Studio",
     "track2Header": "Línea 2 · Estudios de vídeo de marca blanca (VSP)",
-    "track2Sub": "0 % de reparto de ingresos para agencias · 149–599 $/mes",
+    "track2Sub": "0% de participación en los ingresos para agencias · $149–$499/mes",
     "track1Pill": "Pista 1 · Creadores",
     "track2Pill": "Vía 2 · VSP de marca blanca",
     "oneTimePayg": "pago único · pago por uso",
@@ -5660,87 +5668,87 @@
     "annualSaveSuffix": "/año · 2 meses gratis",
     "creditsPayg": "Créditos (pago por uso)",
     "compareDisclosureTitle": "Compare los 6 niveles de crédito lado a lado",
-    "compareDisclosureSubtitle": "Créditos, tarifas por crédito, almacenamiento en Continuity Vault y cálculo del margen VSP",
+    "compareDisclosureSubtitle": "Créditos incluidos, multiplicadores de cómputo a precio mayorista, almacenamiento Vault y cálculos de VSP",
     "compareDisclosureBadge": "Mesa",
-    "tableEyebrow": "Comparativa de niveles de créditos de doble vía · Creadores y estudios de vídeo de marca blanca",
-    "tableTitle": "Compare créditos de uso, almacenamiento en Continuity Vault y derechos de marca blanca.",
-    "seeVspMargins": "Ver Tarifas Ejemplo al Cliente y Márgenes →",
-    "previewStorefront": "Vista previa de una tienda para clientes de marca blanca →",
+    "tableEyebrow": "Precios desagregados en dos modalidades · Creadores y estudios de vídeo de marca blanca",
+    "tableTitle": "Compare multiplicadores de capacidad de cómputo al por mayor, almacenamiento en Continuity Vault y derechos de marca blanca.",
+    "seeVspMargins": "Ver ejemplos de comisiones y márgenes de clientes →",
+    "previewStorefront": "Vista previa de una tienda de cliente de marca blanca de muestra →",
     "tableCols": {
       "tier": "Nivel",
       "track": "Pista",
       "price": "Precios y facturación",
-      "credits": "Créditos incluidos y tarifa",
+      "credits": "Créditos y tarifa incluidos",
       "vault": "Bóveda de continuidad",
-      "capabilities": "Capacidades y cálculos comparativos: costo de créditos VSP frente a honorarios del cliente"
+      "capabilities": "Capacidades y computación mayorista frente a los cálculos de tarifas para clientes"
     },
     "tableRows": [
       {
-        "tier": "$9 Explorer",
+        "tier": "Explorer por $9",
         "track": "Vuelo de prueba",
         "price": "$9 pago único",
-        "credits": "750 cr ($0,0120/cr · 90 días)",
+        "credits": "750 cr (2,0× precio minorista · 90 días)",
         "vault": "5 GB (prueba de 30 días)",
-        "bestFor": "Prueba completa del estudio de 4 salas, AR de Blueprint y primera escena con voz"
+        "bestFor": "Prueba completa del estudio de 4 salas, avance de Blueprint AR y Smart 4K Express"
       },
       {
         "tier": "Plan Creator Starter de 29 $ (pago por uso)",
         "track": "Pista 1 · Creadores",
         "price": "Pago por uso de $29",
-        "credits": "2.000 cr (0,0145 $/cr · 12 meses)",
+        "credits": "2.000 cr (1,8 veces el precio minorista · 12 meses)",
         "vault": "25 GB · 1 clon de voz",
-        "bestFor": "Cineastas independientes y tráileres sin compromiso mensual"
+        "bestFor": "Smart 4K Express desbloqueado y sin compromiso mensual"
       },
       {
-        "tier": "$29/mo Creator Express",
-        "track": "Track 1 · Creators",
-        "price": "$29/mo ($290/yr)",
-        "credits": "1,000 cr/mo · 1.40× wholesale",
-        "vault": "50 GB · 2 voice clones",
-        "bestFor": "Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)"
+        "tier": "Creator Express por 29 $/mes",
+        "track": "Pista 1 · Creadores",
+        "price": "$29/mes ($290/año)",
+        "credits": "1.000 cr/mes · 1,40× precio mayorista",
+        "vault": "50 GB · 2 clones de voz",
+        "bestFor": "Contenido narrativo y documentales semanales para YouTube (~21 $ / episodio de 15 min · ~68 $ / documental Smart 4K de 50 min en 2–4 horas)"
       },
       {
         "tier": "Creator Studio por 49 $/mes",
         "track": "Pista 1 · Creadores",
         "price": "$49/mes ($490/año)",
-        "credits": "1.500 cr/mes ($0,0109/cr)",
-        "vault": "50 GB · 2 clones de voz",
-        "bestFor": "Episodios, podcasts, mezcla híbrida de acción real y previsualización"
+        "credits": "1.500 cr/mes · 1,35× precio mayorista",
+        "vault": "100 GB · 5 clones · 2 puestos",
+        "bestFor": "Todos los modelos 4K Express y Full-Motion, cola prioritaria (~$20,70 / 15 min · ~$65 / 50 min Smart 4K)"
       },
       {
-        "tier": "$149/mes Operator Pro",
+        "tier": "Operator Pro por 149 $/mes",
         "track": "Vía 2 · VSP de marca blanca",
         "price": "$149/mes ($1,490/año)",
-        "credits": "3.500 cr/mes · $0,0100/cr por volumen",
+        "credits": "3.500 cr/mes · 1,35× precio mayorista",
         "vault": "150 GB · 25 portales de cliente",
-        "bestFor": "Portales marca blanca, 4K Veo 3.1, 3 asientos, BYOK, 0% comisión · Ejemplo: ~700 cr (~$7) Express → $149 tarifa cliente (~85% neto); 10k cr cubren ~14 Express o 2–3 Full-Motion ($699)/mes"
+        "bestFor": "Portales de marca blanca, PWA móvil, 3 licencias, BYOK (20 %), 0 % de reparto de ingresos · Ejemplo: ~17 $ en costes de computación (Tribute de 10–15 min a 149 $) · 32–51 $ en costes de computación (Feature de 30–60 min a 299–399 $)"
       },
       {
         "tier": "$499/mes – Escalado para agencias",
         "track": "Vía 2 · VSP de marca blanca",
         "price": "$499/mes ($4,990/año)",
-        "credits": "12.000 cr/mes · $0,0100/cr por volumen",
+        "credits": "12.000 cr/mes · 1,30× precio mayorista",
         "vault": "750 GB · Portales ilimitados",
-        "bestFor": "Dominio propio, 10 asientos PM/QA con topes de crédito, cola prioritaria 4K+ · Ejemplo: 12k cr/mes cubren ~64 Express ($149 = $8.2k brutos) o 9 Full-Motion ($699) + 15 Express ($8.6k brutos)"
+        "bestFor": "Dominio personalizado, 10 licencias de PM/QA con límites de crédito, cola prioritaria de más de 4000 elementos, tarifa del 15 % por BYOK · Costo de cómputo más bajo para agencias + paquete masivo de 250 $ (0,0100 $/crédito)"
       }
     ],
     "creditGuideEyebrow": "Guía de crédito en lenguaje sencillo · Conozca el costo exacto antes de prestar el servicio",
-    "creditGuideNote": "Paquete masivo Pro/Scale: $0,0100/cr ($250 / 25.000 cr) · $9 Explorer: 750 cr ($0,0120/cr) · BYOK = comisión de plataforma del 20 %",
+    "creditGuideNote": "Recargas de suscriptores: $0,0100/cr ($25 / $100 / $250 al por mayor) · Venta al por mayor: 1,30×–1,40× del costo de ventas (COGS) · BYOK: 20 % Pro / 15 % Scale",
     "creditGuideItems": [
       {
-        "label": "Blueprint y Biblia de la historia",
+        "label": "Plan maestro y biblia de la historia",
         "cost": "~25–60 cr",
-        "note": "Itera los guiones, las puntuaciones Audience Resonance y los *beats* antes de renderizar los fotogramas."
+        "note": "Itera los guiones, las puntuaciones de resonancia con la audiencia y los puntos clave de la narrativa antes de renderizar los fotogramas."
       },
       {
-        "label": "Fotografía fija y montaje en espacio vacío",
-        "cost": "~10–30 cr / fotograma",
-        "note": "Montaje de sala de 4 paredes con ángulos cruzados y encuadre fijo; ~120 cr en total."
+        "label": "Nano Banana 3: Imágenes fijas y puesta en escena",
+        "cost": "~5–23 cr / fotograma",
+        "note": "Smart 4K Express (borradores en 1K + reescalados a 2K/4K) a precio mayorista de computación para suscriptores (1,30×–1,40×)."
       },
       {
         "label": "Clips cinematográficos en 4K / 1080p",
         "cost": "~120–220 cr / 8 s",
-        "note": "Tomas de movimiento y sincronización labial nativa Veo 3.1 con vista previa de costes de prerrenderizado."
+        "note": "Visualizo tomas de movimiento y sincronización labial nativa en Veo 3.1, con vista previa del coste de prerrenderizado."
       },
       {
         "label": "Audio global y reproducción para giras",
@@ -5748,13 +5756,13 @@
         "note": "Intercambia más de 70 pistas de voz en off sin volver a renderizar el video · 0 visualizaciones."
       }
     ],
-    "vspExampleLabel": "Créditos de Plataforma vs. Tarifas de Ejemplo al Cliente",
-    "vspExamplePro": "~700 cr (~$7) Express / Storyboard MP4 → $149 tarifa cliente (~85% neto). 3,500 cr/mes cubren ~14 Express o 2–3 Full-Motion ($699).",
-    "vspExampleScale": "12,000 cr/mes (~$0.0133/cr + $0.0100/cr volumen) cubren ~64 Express ($149) o 11 Full-Motion ($699)/mes — $8k+ brutos.",
+    "vspExampleLabel": "Coste mayorista de computación frente a ejemplos de tarifas para clientes fijadas por usted",
+    "vspExamplePro": "1,35 veces el coste mayorista de computación + 3.500 créditos iniciales al mes → ~17 $ en computación para un vídeo «Tribute» de 10–15 min y 149 $ (~89 % antes de la mano de obra), o bien 32–51 $ para un vídeo «Feature» de 30–60 min y 299–399 $.",
+    "vspExampleScale": "1,30× la tarifa de cómputo más baja de la agencia + 12.000 créditos/mes + 15% BYOK → permite generar más de 7 Tributes (149 $) o 3 Features completas de 60 minutos (349 $) incluidos, antes de aplicar recargas de 0,01 $ por crédito.",
     "showFewer": "Mostrar menos",
     "moreIncluded": "+{count} más incluidos",
-    "byokDisclosureTitleSuffix": "Paquetes adicionales ($25–$250) y BYOK",
-    "byokDisclosureSubtitle": "Alojamiento en Continuity Vault, paquetes de recarga de 12 meses y orquestación BYOK al 20 %"
+    "byokDisclosureTitleSuffix": "Paquetes de recarga al por mayor ($25–$250) y BYOK",
+    "byokDisclosureSubtitle": "Alojamiento en Continuity Vault, paquetes de recarga a 0,01 $/cr y orquestación BYOK del 15 % al 20 %"
   },
   "trustExtras": {
     "disclosureSubtitle": "Las fotos, voces e historias de los clientes nunca se utilizan para entrenar IA compartida · Datos GPS EXIF eliminados · Borrado con un solo clic",
@@ -6123,5 +6131,302 @@
         "detail": "Los agentes producen; tú ajustas cualquier plano al instante"
       }
     ]
+  },
+  "audienceSolutions": {
+    "ariaLabel": "Elija su solución SceneFlow",
+    "eyebrow": "Plataforma inteligente y automatizada de producción de vídeo · Del concepto a la publicación",
+    "headlineLead": "Diseñado para impulsar",
+    "headlineAccent": "Agencias de vídeo, creadores de contenido para redes sociales y cineastas independientes.",
+    "subtitle": "Crea vídeos con calidad de estudio a gran escala mediante la generación y optimización automatizada de guiones, una producción integral y ágil, revisión visual y edición automatizadas, y publicación automática; selecciona tu área de interés a continuación para explorar tu flujo de trabajo.",
+    "cards": {
+      "vsp": {
+        "badge": "Estudio para clientes de marca blanca · 0% de reparto de ingresos",
+        "title": "Proveedores de servicios de video (VSP)",
+        "subtitle": "Transforma a clientes de proyectos únicos (memorias, formación, anuncios de marca, sector inmobiliario) en una fuente de ingresos recurrentes de alto margen mediante un estudio de marca blanca, sin compartir ingresos con SceneFlow.",
+        "proofMetric": "80 %–94 %",
+        "proofLabel": "Margen antes de mano de obra en trabajos para clientes de entre 149 y 1.499 dólares",
+        "bullets": [
+          "Venda homenajes Express 4K por 149 $ (coste de procesamiento de aprox. 17 $) y películas Signature con movimiento completo por 699 $ (coste de procesamiento de 43 $ a 128 $).",
+          "Captación de clientes 100 % de marca blanca, acceso condicionado a presupuesto, límites de crédito y salas de visualización sin inicio de sesión.",
+          "El agente de producción concurrente y el director de flujo de control de calidad (QA) mantienen la mano de obra de mantenimiento preventivo por debajo de 1,5 a 2 horas por trabajo."
+        ],
+        "ctaLabel": "Explore la solución VSP",
+        "recommendedPlans": "Operator Pro (149 $/mes) · Agency Scale (499 $/mes)"
+      },
+      "creators": {
+        "badge": "YouTube, podcasts, documentales y contenido de formato corto",
+        "title": "Creadores de contenido para redes sociales",
+        "subtitle": "Automatice un ritmo de publicación multiplataforma sostenible y de alta retención, comprimiendo episodios de 40 horas a un formato de 2 a 4 horas, manteniendo el elenco original y alcanzando más de 70 idiomas.",
+        "proofMetric": "21 $ / 66 $",
+        "proofLabel": "All-in Smart 4K (episodio de 15 min / documental de 50 min)",
+        "bullets": [
+          "Consolida una única biblia de la serie y un archivo de continuidad para episodios recurrentes, podcasts y docuseries.",
+          "Control de calidad de historias con Audience Resonance™, diseñado para proteger el Programa para Partners de YouTube y el RPM en Smart TV.",
+          "Doblaje a más de 70 idiomas con un solo clic y paquetes automatizados de momentos destacados para Shorts/Reels a partir de un vídeo original."
+        ],
+        "ctaLabel": "Explora la solución para creadores en redes sociales",
+        "recommendedPlans": "Creator Express (29 $/mes) · Creator Studio (49 $/mes)"
+      },
+      "filmmakers": {
+        "badge": "Híbrido de Hollywood: acción real e IA",
+        "title": "Cineastas independientes",
+        "subtitle": "Lleva al cine independiente el flujo de trabajo híbrido de Hollywood que combina IA y acción real, reduciendo hasta en un 75 % los costes de localización, unidades de acción, decorados de época, efectos visuales y nuevas tomas.",
+        "proofMetric": "Hasta un 75 %",
+        "proofLabel": "Ahorros en rodaje en exteriores, escenas de acción, efectos visuales y nuevas tomas.",
+        "bullets": [
+          "Sube fotografías de los actores y planos de rodaje para generar escenas y tomas adicionales con IA que mantengan la continuidad.",
+          "Generar borrador rápido a 360p ($0,0232/s) → verificar con Flow Director QA → escalar los resultados seleccionados a 1080p/4K",
+          "Exporta planos limpios para DaVinci Resolve o Premiere Pro, o bien monta vídeos promocionales de presentación y versiones para festivales."
+        ],
+        "ctaLabel": "Explora la solución para cineastas",
+        "recommendedPlans": "Creator Studio (49 $/mes) · Agency Scale (499 $/mes)"
+      }
+    }
+  },
+  "solutionPages": {
+    "vsp": {
+      "eyebrow": "Proveedores de servicios de vídeo de marca blanca (VSP) · 0 % de reparto de ingresos",
+      "headlineLead": "Convierte a los clientes de un solo proyecto en",
+      "headlineAccent": "Negocio de producción de video de alto margen.",
+      "subtitle": "Familias que encargan memorias de momentos clave, empresas que solicitan módulos de capacitación, marcas que lanzan anuncios de 5 minutos e inmobiliarias pagan con gusto entre 149 y 1499 dólares (o más) en lugar de los 3500 a 25 000 dólares que cuestan los equipos de filmación. SceneFlow automatiza la recepción de material, la continuidad, la generación simultánea y el control de calidad mediante Flow Director bajo tu propia marca; así, entregas los proyectos en cuestión de horas y conservas el 100 % de los ingresos del cliente.",
+      "ctaPrelaunch": "Solicitar acceso a Operator Pro ($149/mes)",
+      "ctaLive": "Launch Operator Pro (149 $/mes)",
+      "ctaStorefront": "Vista previa de la tienda para clientes de marca blanca",
+      "stats": [
+        {
+          "val": "0 %",
+          "label": "Reparto de ingresos de SceneFlow",
+          "sub": "Facturar directamente a los clientes"
+        },
+        {
+          "val": "+$501–$603",
+          "label": "Beneficio neto / Trabajo de $699",
+          "sub": "Movimiento completo de 5 a 15 m tras el mantenimiento preventivo"
+        },
+        {
+          "val": "10–29 min",
+          "label": "Velocidad de agentes concurrentes",
+          "sub": "Ondas en paralelo + control de calidad visual"
+        },
+        {
+          "val": "1,30×–1,35×",
+          "label": "Cómputo al por mayor",
+          "sub": "Incluido en los planes Pro y Agency Scale"
+        }
+      ],
+      "rateEyebrow": "Express 4K + Borrador y escalado con movimiento completo · Operator Pro (1,35× precio mayorista)",
+      "rateTitle": "Ejemplo de lista de tarifas para clientes ($149 → $1.499) y beneficio neto en efectivo por proyecto",
+      "charterLink": "Membresía fundadora de operador (90 días) ($299) →",
+      "signatureBadge": "Firma",
+      "colPackage": "Paquete para el cliente",
+      "colPipeline": "Canalización",
+      "colClientFee": "Honorarios del cliente",
+      "colCompute": "Cómputo de flujo de escena",
+      "colPmLabor": "Mano de obra de mantenimiento preventivo ($35/hora)",
+      "colNetProfit": "Beneficio neto de VSP",
+      "mobileClientFee": "Honorarios del cliente",
+      "mobileCompute": "Calcular",
+      "mobilePmLabor": "Mano de obra de PM",
+      "packages": [
+        {
+          "name": "Video homenaje en 4K de 10 a 15 minutos: servicio exprés el mismo día",
+          "mode": "Smart 4K Express",
+          "clientFee": "149 $",
+          "compute": "~17 $",
+          "pmTime": "1 hora ($35)",
+          "netProfit": "+$97",
+          "margin": "89% antes del parto"
+        },
+        {
+          "name": "Relato biográfico destacado en 4K (versión exprés de 30 a 60 minutos)",
+          "mode": "Smart 4K Express",
+          "clientFee": "349 $",
+          "compute": "$32–$51",
+          "pmTime": "2 horas ($70)",
+          "netProfit": "+$238",
+          "margin": "88% antes del parto"
+        },
+        {
+          "name": "Anuncio, módulo o homenaje de 5 a 15 minutos con animación completa",
+          "mode": "Borrador a 360p → Escalado a 1080p",
+          "clientFee": "699 $",
+          "compute": "$43–$128",
+          "pmTime": "1,5–2 horas ($53–$70)",
+          "netProfit": "De +$501 a +$603",
+          "margin": "82%–94% antes del parto"
+        },
+        {
+          "name": "Largometraje cinematográfico de 50 minutos / Legado familiar",
+          "mode": "Borrador a 360p → Escalado a 1080p",
+          "clientFee": "$999–$1,499",
+          "compute": "$311–$425",
+          "pmTime": "3–4 horas ($105–$140)",
+          "netProfit": "De +$434 a +$950 o más",
+          "margin": "58 %–79 % antes del parto"
+        }
+      ],
+      "pillars": [
+        {
+          "title": "Bocetos rápidos a 360p → Escalar solo los ganadores",
+          "body": "Realiza iteraciones de planos a 0,0232 $/s (un 78 % más barato que en 1080p) y paga a precio mayorista por los escalados de 1,30× a 1,35× únicamente en las tomas aprobadas por el cliente; esto reduce el coste de procesamiento de vídeo en movimiento hasta un 55 % en comparación con las herramientas de autoservicio basadas en el método de «escribir un prompt y rezar»."
+        },
+        {
+          "title": "Control de calidad visual del director de flujo + Rótulos de créditos",
+          "body": "La revisión visual multimodal audita 11 categorías de defectos (variación de identidad, vestuario, eje de 180°, sincronización de audio) antes del escalado, mientras que los límites estrictos de créditos por proyecto garantizan la rentabilidad de cada pedido del cliente."
+        },
+        {
+          "title": "Oleadas concurrentes de agentes de producción",
+          "body": "Ejecute clips independientes de forma simultánea en procesos paralelos, obteniendo anuncios de 5 minutos en ~10 minutos, contenidos de formación o memorias de 15 minutos en ~29 minutos, y largometrajes de 50 minutos en ~98 minutos, todo ello sin necesidad de supervisión."
+        }
+      ],
+      "crossLinkPrompt": "¿Explorando también la creación directa o el cine híbrido?",
+      "crossLinkCreators": "Solución para creadores de contenido social",
+      "crossLinkFilmmakers": "Solución para cineastas independientes"
+    },
+    "creators": {
+      "eyebrow": "Creadores de redes sociales y YouTube · Entrega automatizada sostenible",
+      "headlineLead": "Automatizar un",
+      "headlineAccent": "Motor de contenido social sostenible",
+      "headlineEnd": "— Sin agotamiento.",
+      "subtitle": "Ya sea que publiques documentales en YouTube, relatos de misterio, videopodcasts o Shorts y Reels multiplataforma, SceneFlow reduce de 40 horas a solo 2–4 horas el tiempo necesario para producir episodios manualmente, manteniendo intactos la imagen de tu presentador y tu universo visual en cada entrega, por un costo aproximado de 21 $ por episodio de 15 minutos (o unos 66 $ por un documental Smart 4K de 50 minutos).",
+      "ctaPrelaunch": "Solicitar acceso Creator Express ($29/mes)",
+      "ctaLive": "Plan Creator Express ($29/mes)",
+      "ctaCompare": "Comparar $29 Pago por uso · $29 Express · $49 Studio",
+      "stats": [
+        {
+          "val": "20,86 $",
+          "label": "Episodio inteligente en 4K de 15 minutos",
+          "sub": "Punto de equilibrio en ~10.000 visualizaciones con el RPM mediano"
+        },
+        {
+          "val": "66,46 $",
+          "label": "Documental inteligente en 4K de 50 minutos",
+          "sub": "Sincronización de 2 a 4 horas · -87 % frente a 500 $ FM"
+        },
+        {
+          "val": "40 h → 4 h",
+          "label": "Entrega un 90 % más rápida",
+          "sub": "Capacidad de procesamiento de episodios 10 veces mayor al mes"
+        },
+        {
+          "val": "Más de 70 idiomas",
+          "label": "Global Audio Dubs",
+          "sub": "Alcance multilingüe con un solo clic"
+        }
+      ],
+      "pillars": [
+        {
+          "title": "Frecuencia semanal por aprox. 102 $/mes (todo incluido)",
+          "body": "Creator Express (29 $/mes, incluye 1.000 créditos + tarifa mayorista de 1,40×) permite a un canal con publicación semanal producir cuatro episodios Smart 4K de 15 minutos al mes por un coste total de unos 102 $ (25,61 $ por episodio), lo que supone un ahorro del 90 % frente a la contratación de editores y locutores."
+        },
+        {
+          "title": "Protección YPP Audience Resonance™",
+          "body": "Optimiza la fuerza del gancho, el ritmo, la originalidad narrativa y la coherencia factual antes de renderizar un solo fotograma; diseñado específicamente para cumplir con los estándares de originalidad del Programa para Partners de YouTube y maximizar la duración media de visualización (AVD)."
+        },
+        {
+          "title": "Alcance omnicanal a partir de una única tirada de producción",
+          "body": "Publica episodios en formato 16:9 para Smart TV, extrae clips verticales para Shorts, Reels y TikTok, e incorpora más de 70 pistas de audio doblado para acceder a audiencias globales de Nivel 1 (Tier-1) con alto RPM, sin necesidad de reeditar."
+        }
+      ],
+      "crossLinkPrompt": "¿Listo para monetizar las producciones de tus clientes o combinar la IA con el rodaje de acción real?",
+      "crossLinkVsp": "Solución VSP de marca blanca",
+      "crossLinkFilmmakers": "Solución para cineastas independientes"
+    },
+    "filmmakers": {
+      "eyebrow": "Cineastas independientes · Estudio híbrido de imagen real e IA",
+      "headlineLead": "El flujo de trabajo híbrido de Hollywood: IA y acción real —",
+      "headlineAccent": "Reduzca los costos de producción hasta en un 75 %.",
+      "subtitle": "Los grandes estudios ya combinan el rodaje principal con localizaciones generadas por IA, secuencias de acción de segunda unidad, elementos para efectos visuales (VFX) y previsualizaciones rápidas. SceneFlow pone ese mismo flujo de trabajo híbrido al alcance de los directores independientes, preservando a los actores reales, el vestuario y los decorados en una «Bóveda de Continuidad» para que las escenas rodadas y las imágenes generadas por IA se integren a la perfección en el montaje.",
+      "ctaPrelaunch": "Solicitar acceso a Creator Studio ($49/mes)",
+      "ctaLive": "Iniciar Creator Studio (49 $/mes)",
+      "ctaSeed": "Postúlate al programa Originals Seed",
+      "stats": [
+        {
+          "val": "Hasta un 75 %",
+          "label": "Menor coste total de rodaje",
+          "sub": "Sustituir localizaciones, acción y nuevas tomas"
+        },
+        {
+          "val": "43 $ / 5 m",
+          "label": "Unidad de acción y VFX con IA",
+          "sub": "Borrador a 360p → Escalado a 1080p"
+        },
+        {
+          "val": "11 comprobaciones",
+          "label": "Control de calidad visual para Flow Director",
+          "sub": "Rostro, vestuario, eje de 180° e iluminación"
+        },
+        {
+          "val": "100 % IP",
+          "label": "Eres dueño de cada fotograma.",
+          "sub": "Exporta contenido limpio en 1080p/4K a tu NLE."
+        }
+      ],
+      "workflowEyebrow": "Cómo los directores independientes combinan la fotografía principal con SceneFlow AI",
+      "workflowTitle": "Graba las actuaciones principales. Automatiza el costoso entorno que las rodea.",
+      "stepPrefix": "PASO",
+      "steps": [
+        {
+          "title": "Placas Lock Real Cast & Set",
+          "body": "Sube retratos de los actores, fotos del vestuario y fotogramas del rodaje principal a la Continuity Vault de SceneFlow, para que cada toma generada por IA coincida con tu equipo de cámara."
+        },
+        {
+          "title": "Bosqueja rápidamente escenas costosas (360p)",
+          "body": "Ejecuta la optimización de guion con Audience Resonance™ y, a continuación, genera borradores de tomas aéreas, entornos de ciencia ficción o de época, escenas de multitudes, acrobacias e insertos adicionales de forma simultánea a 0,0232 $/s: un 78 % más económico que el formato nativo 1080p."
+        },
+        {
+          "title": "Auditoría de continuidad del director de flujo",
+          "body": "La revisión visual multimodal detecta desviaciones en la identidad, inconsistencias en el vestuario, saltos de iluminación y violaciones de la regla de los 180 grados en la fase de borrador a 360p, antes de que gastes créditos de escalado."
+        },
+        {
+          "title": "Escala y edita en tu NLE",
+          "body": "Escala las tomas definitivas a 1080p o 4K e importa clips limpios directamente a DaVinci Resolve, Premiere Pro o Avid; además, genera versiones dobladas para festivales internacionales en más de 70 idiomas desde una única línea de tiempo."
+        }
+      ],
+      "tableTitle": "Comparativa ilustrativa para largometrajes de micro-presupuesto: equipo tradicional frente al modelo híbrido SceneFlow",
+      "tableSubtitle": "Mantén el diálogo del elenco principal en acción real, mientras delegas las localizaciones, la acción de la segunda unidad, los VFX, los rodajes adicionales y la previsualización a SceneFlow AI.",
+      "tableTotalBadge": "Presupuesto total: $140.000–$310.000 → $36.000–$61.000 (reducción de ~75 %)",
+      "colLineItem": "Partida de la línea de producción",
+      "colTraditional": "Sesión de fotos indie tradicional",
+      "colHybrid": "Pipeline híbrido de flujo de escena",
+      "colImpact": "Impacto",
+      "mobileTraditional": "Sesión de fotos tradicional",
+      "mobileHybrid": "SceneFlow Hybrid",
+      "costRows": [
+        {
+          "lineItem": "Localizaciones exóticas o de época, permisos y unidades de desplazamiento",
+          "traditional": "$35.000–$80.000",
+          "sceneflow": "$45–$180 (Placas de localización y escenas generadas por IA)",
+          "savings": "Hasta un 95 %"
+        },
+        {
+          "lineItem": "Secuencias de acción de segunda unidad, especialistas, tomas aéreas y VFX (5–10 min)",
+          "traditional": "$40.000–$100.000",
+          "sceneflow": "$43–$86 (Borrador a 360p → Escalado a 1080p/4K)",
+          "savings": "Hasta un 95 %"
+        },
+        {
+          "lineItem": "Tomas adicionales, nuevas tomas e inserciones de continuidad",
+          "traditional": "$15.000–$35.000",
+          "sceneflow": "$15–$40 (Insertos de IA fijados por fundición)",
+          "savings": "Hasta un 95 %"
+        },
+        {
+          "lineItem": "Animática de previsualización, vídeo promocional para financiación y doblajes para festivales (más de 70 idiomas)",
+          "traditional": "$15.000–$35.000",
+          "sceneflow": "$26–$95 (Presentación y copias el mismo día)",
+          "savings": "Hasta un 95 %"
+        },
+        {
+          "lineItem": "Fotografía de acción real del reparto principal (material conservado en cámara)",
+          "traditional": "$35.000–$60.000",
+          "sceneflow": "$35.000–$60.000 (Jornadas de diálogo centradas en el héroe)",
+          "savings": "Calidad concentrada"
+        }
+      ],
+      "crossLinkPrompt": "¿Ofreces también servicios de vídeo para clientes bajo marca blanca o series recurrentes para redes sociales?",
+      "crossLinkVsp": "Solución VSP de marca blanca",
+      "crossLinkCreators": "Solución para creadores de contenido social"
+    }
   }
 }

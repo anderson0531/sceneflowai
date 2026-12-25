@@ -586,7 +586,11 @@ export function ImaginePossibilitiesHero() {
                 }}
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-slate-300/90 transition-colors hover:text-cyan-200 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
               >
-                <span>See who SceneFlow is built for</span>
+                <span>
+                  {tHero.has('scrollToSolutions')
+                    ? tHero('scrollToSolutions')
+                    : 'See who SceneFlow is built for'}
+                </span>
                 <ChevronDown className="h-4 w-4 text-cyan-300 animate-bounce" aria-hidden />
               </button>
             </motion.div>

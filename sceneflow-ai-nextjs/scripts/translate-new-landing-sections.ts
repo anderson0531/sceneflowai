@@ -39,6 +39,8 @@ const TARGET_NAMESPACES = [
   'nav',
   'hero',
   'landingActs',
+  'audienceSolutions',
+  'solutionPages',
   'productionExamplesExtras',
   'blueprintSpotlight',
   'sceneProductionLine',
@@ -47,6 +49,7 @@ const TARGET_NAMESPACES = [
   'indieMonetization',
   'videoServicesExtras',
   'immersiveTour',
+  'pricing',
   'pricingExtras',
   'trustExtras',
   'forFilmmakers',
@@ -98,6 +101,10 @@ async function syncOneLocale(en: Record<string, unknown>, locale: string) {
   const forcedKeys = new Set(
     forceArg ? forceArg.slice('--force-keys='.length).split(',').filter(Boolean) : []
   )
+  const forcePrefixArg = process.argv.find((a) => a.startsWith('--force-prefixes='))
+  const forcedPrefixes = forcePrefixArg
+    ? forcePrefixArg.slice('--force-prefixes='.length).split(',').filter(Boolean)
+    : []
 
   for (const [path, enVal] of Object.entries(enFlat)) {
     if (shouldSkipTranslation(path, enVal) || !enVal.trim()) {
@@ -105,7 +112,9 @@ async function syncOneLocale(en: Record<string, unknown>, locale: string) {
       continue
     }
     const cur = existingFlat[path]
-    if (cur === undefined || forcedKeys.has(path)) {
+    const isForced =
+      forcedKeys.has(path) || forcedPrefixes.some((prefix) => path.startsWith(prefix))
+    if (cur === undefined || isForced) {
       missingFlat[path] = enVal
     }
   }

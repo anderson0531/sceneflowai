@@ -251,7 +251,7 @@ export function Header() {
               aria-label={t.has('primaryNavigation') ? t('primaryNavigation') : 'Primary navigation'}
               className="flex flex-1 min-w-0 items-center gap-1.5 2xl:gap-2 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto"
             >
-              {/* Primary Persona Button 1: White-Label Video Agencies (VSP) */}
+              {/* Solution Button 1: White-Label Video Agencies (VSP) */}
               <Link
                 href="/for/vsp"
                 data-testid="nav-btn-vsp"
@@ -260,7 +260,7 @@ export function Header() {
                 className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs 2xl:text-[13px] font-semibold transition-all ${
                   isVspPage
                     ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-100 shadow-sm shadow-emerald-500/20'
-                    : 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:border-emerald-300/60 hover:bg-emerald-500/20 hover:text-white'
+                    : 'border-white/15 bg-slate-900/60 text-slate-200 hover:border-emerald-400/50 hover:bg-emerald-500/15 hover:text-white'
                 }`}
               >
                 <Briefcase className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden />
@@ -462,10 +462,12 @@ export function Header() {
                     aria-current={item.active ? 'page' : undefined}
                     className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                       item.active
-                        ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100'
-                        : item.id === 'vsp'
-                          ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:text-white'
-                          : 'border-white/10 bg-slate-900/75 text-gray-200 hover:border-white/25 hover:text-white'
+                        ? item.id === 'vsp'
+                          ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100'
+                          : item.id === 'creators'
+                            ? 'border-indigo-400/60 bg-indigo-500/25 text-white'
+                            : 'border-amber-400/60 bg-amber-500/20 text-amber-100'
+                        : 'border-white/15 bg-slate-900/75 text-gray-200 hover:border-white/30 hover:text-white'
                     }`}
                   >
                     {item.label}
@@ -486,20 +488,15 @@ export function Header() {
               <div className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto pb-5 border-t border-gray-800/70 bg-sf-brand-navy/95">
                 <nav className="flex flex-col space-y-1 pt-3">
                   <p className="px-3 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300/90">
-                    Solutions by Use Case
+                    {tr('solutionsByUseCase', 'Solutions by Use Case')}
                   </p>
                   <Link
                     href="/for/vsp"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center justify-between gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors font-semibold text-sm py-2.5 px-3 rounded-lg"
+                    className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors font-semibold text-sm py-2.5 px-3 rounded-lg"
                   >
-                    <span className="flex items-center gap-2">
-                      <Briefcase className="w-4 h-4 text-emerald-400" />
-                      {personaNavLinks[0].label}
-                    </span>
-                    <span className="rounded bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">
-                      Primary
-                    </span>
+                    <Briefcase className="w-4 h-4 text-emerald-400" />
+                    {personaNavLinks[0].label}
                   </Link>
                   <Link
                     href="/for/creators"
@@ -519,7 +516,7 @@ export function Header() {
                   </Link>
 
                   <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                    Platform &amp; Pricing
+                    {tr('platformAndPricing', 'Platform & Pricing')}
                   </p>
                   <button type="button" onClick={() => scrollToSection('how-it-works')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Sparkles className="w-4 h-4 text-cyan-400" />

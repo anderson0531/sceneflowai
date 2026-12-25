@@ -2,11 +2,10 @@
 
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowRight,
   Briefcase,
-  CheckCircle2,
   Cpu,
   DollarSign,
   ExternalLink,
@@ -26,59 +25,48 @@ import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessMo
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { localizeUsdText } from '@/lib/i18n/landingCurrency'
+import { SOLUTION_PAGES_COPY } from '@/config/landing/landingSectionsI18nCopy'
 
 const PrelaunchAccessModal = dynamic(
   () => import('@/components/landing/PrelaunchAccessModal'),
   { ssr: false }
 )
 
-const VSP_PACKAGES = [
-  {
-    name: '10–15 Min Same-Day Express 4K Tribute',
-    mode: 'Smart 4K Express',
-    clientFee: '$149',
-    compute: '~$17',
-    pmTime: '1 hr ($35)',
-    netProfit: '+$97',
-    margin: '89% pre-labor',
-    highlight: false,
-  },
-  {
-    name: '30–60 Min Express 4K Feature Memoir',
-    mode: 'Smart 4K Express',
-    clientFee: '$349',
-    compute: '$32–$51',
-    pmTime: '2 hrs ($70)',
-    netProfit: '+$238',
-    margin: '88% pre-labor',
-    highlight: false,
-  },
-  {
-    name: '5–15 Min Full-Motion Commercial / Module / Tribute',
-    mode: '360p Draft → 1080p Upscale',
-    clientFee: '$699',
-    compute: '$43–$128',
-    pmTime: '1.5–2 hrs ($53–$70)',
-    netProfit: '+$501 to +$603',
-    margin: '82%–94% pre-labor',
-    highlight: true,
-  },
-  {
-    name: '50 Min Full-Motion Cinematic Feature / Heirloom',
-    mode: '360p Draft → 1080p Upscale',
-    clientFee: '$999–$1,499',
-    compute: '$311–$425',
-    pmTime: '3–4 hrs ($105–$140)',
-    netProfit: '+$434 to +$950+',
-    margin: '58%–79% pre-labor',
-    highlight: false,
-  },
-] as const
+const PILLAR_ICONS = [Zap, ShieldCheck, Cpu] as const
 
 export function VspSolutionPage() {
   const locale = useLocale()
+  const t = useTranslations('solutionPages.vsp')
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
-  const money = (text: string) => localizeUsdText(text, locale)
+  const fb = SOLUTION_PAGES_COPY.vsp
+  const tr = (key: string, fallback: string) =>
+    localizeUsdText(t.has(key) ? t(key) : fallback, locale)
+
+  const rawStats = t.has('stats') ? (t.raw('stats') as unknown) : null
+  const stats =
+    Array.isArray(rawStats) && rawStats.length === fb.stats.length
+      ? (rawStats as Array<{ val: string; label: string; sub: string }>)
+      : fb.stats
+
+  const rawPackages = t.has('packages') ? (t.raw('packages') as unknown) : null
+  const packages =
+    Array.isArray(rawPackages) && rawPackages.length === fb.packages.length
+      ? (rawPackages as Array<{
+          name: string
+          mode: string
+          clientFee: string
+          compute: string
+          pmTime: string
+          netProfit: string
+          margin: string
+        }>)
+      : fb.packages
+
+  const rawPillars = t.has('pillars') ? (t.raw('pillars') as unknown) : null
+  const pillars =
+    Array.isArray(rawPillars) && rawPillars.length === fb.pillars.length
+      ? (rawPillars as Array<{ title: string; body: string }>)
+      : fb.pillars
 
   const handleStartVsp = () => {
     if (prelaunchOnly && openPrelaunchAccessModal({ tier: 'pro', source: 'vsp-solution-hero' })) {
@@ -99,20 +87,18 @@ export function VspSolutionPage() {
           <div className="mx-auto max-w-4xl text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">
               <Briefcase className="h-3.5 w-3.5 text-emerald-300 shrink-0" aria-hidden />
-              <span>White-Label Video Service Providers (VSPs) · 0% Revenue Share</span>
+              <span>{tr('eyebrow', fb.eyebrow)}</span>
             </div>
 
             <h1 className="mt-5 text-balance text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl leading-[1.1]">
-              Turn One-Project Clients Into a{' '}
+              {tr('headlineLead', fb.headlineLead)}{' '}
               <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-cyan-300 bg-clip-text text-transparent">
-                High-Margin Video Production Business.
+                {tr('headlineAccent', fb.headlineAccent)}
               </span>
             </h1>
 
             <p className="mx-auto mt-4 max-w-3xl text-sm sm:text-lg text-slate-300 leading-relaxed">
-              {money(
-                'Families commissioning milestone memoirs, businesses ordering training modules, brands launching 5-minute commercials, and real estate brokerages happily pay $149–$1,499+ instead of $3,500–$25,000 film crews. SceneFlow automates intake, continuity, concurrent generation, and Flow Director QA under your brand—so you deliver in hours and keep 100% of client revenue.'
-              )}
+              {tr('subtitle', fb.subtitle)}
             </p>
 
             <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -123,8 +109,8 @@ export function VspSolutionPage() {
               >
                 <span>
                   {prelaunchOnly
-                    ? 'Request Operator Pro Access ($149/mo)'
-                    : money('Launch Operator Pro ($149/mo)')}
+                    ? tr('ctaPrelaunch', fb.ctaPrelaunch)
+                    : tr('ctaLive', fb.ctaLive)}
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </button>
@@ -133,28 +119,27 @@ export function VspSolutionPage() {
                 className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-amber-400/45 bg-amber-500/15 px-5 py-3 text-sm sm:text-base font-bold text-amber-200 hover:bg-amber-500/25 hover:text-white transition-colors"
               >
                 <Sparkles className="h-4 w-4 shrink-0 text-amber-300" aria-hidden />
-                <span>Preview White-Label Client Storefront</span>
+                <span>{tr('ctaStorefront', fb.ctaStorefront)}</span>
                 <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
               </Link>
             </div>
 
             {/* 4-Card VSP Proof Strip */}
             <div className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {[
-                { val: '0%', label: 'SceneFlow Rev Share', sub: 'Invoice clients directly' },
-                { val: '+$501–$603', label: 'Net Profit / $699 Job', sub: '5–15m Full-Motion after PM' },
-                { val: '10–29 min', label: 'Concurrent Agent Speed', sub: 'DAG waves + Flow Director QA' },
-                { val: '1.30×–1.35×', label: 'Wholesale Compute', sub: 'Locked on Pro & Agency Scale' },
-              ].map((stat) => (
+              {stats.map((stat, idx) => (
                 <div
-                  key={stat.label}
+                  key={idx}
                   className="rounded-2xl border border-emerald-400/25 bg-slate-900/80 p-4 text-center"
                 >
                   <div className="text-xl sm:text-2xl font-extrabold text-emerald-300 tabular-nums">
-                    {money(stat.val)}
+                    {localizeUsdText(stat.val, locale)}
                   </div>
-                  <div className="mt-1 text-xs font-bold text-white">{money(stat.label)}</div>
-                  <div className="mt-0.5 text-[11px] text-slate-400">{money(stat.sub)}</div>
+                  <div className="mt-1 text-xs font-bold text-white">
+                    {localizeUsdText(stat.label, locale)}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-400">
+                    {localizeUsdText(stat.sub, locale)}
+                  </div>
                 </div>
               ))}
             </div>
@@ -168,10 +153,10 @@ export function VspSolutionPage() {
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">
-                Express 4K + Full-Motion Draft-and-Upscale · Operator Pro (1.35× Wholesale)
+                {tr('rateEyebrow', fb.rateEyebrow)}
               </p>
               <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold text-white">
-                {money('Example Client Rate Card ($149 → $1,499) & Net Cash Profit Per Project')}
+                {tr('rateTitle', fb.rateTitle)}
               </h2>
             </div>
             <Link
@@ -179,56 +164,73 @@ export function VspSolutionPage() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25 hover:text-white transition-colors"
             >
               <DollarSign className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span>{money('Founding Operator 90-Day Charter ($299) →')}</span>
+              <span>{tr('charterLink', fb.charterLink)}</span>
             </Link>
           </div>
 
           {/* Mobile Stacked Rate Cards (< md) so Net Profit is visible immediately without horizontal scrolling */}
           <div className="grid grid-cols-1 gap-3 md:hidden" data-testid="vsp-rate-cards-mobile">
-            {VSP_PACKAGES.map((pkg) => (
-              <div
-                key={pkg.name}
-                className={`rounded-2xl border p-4 ${
-                  pkg.highlight
-                    ? 'border-emerald-400/50 bg-emerald-950/35 shadow-lg shadow-emerald-950/30'
-                    : 'border-white/10 bg-slate-900/75'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <h3 className="text-sm font-bold text-white">{money(pkg.name)}</h3>
-                      {pkg.highlight ? (
-                        <span className="rounded bg-emerald-400 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
-                          Signature
-                        </span>
-                      ) : null}
+            {packages.map((pkg, idx) => {
+              const highlight = idx === 2
+              return (
+                <div
+                  key={idx}
+                  className={`rounded-2xl border p-4 ${
+                    highlight
+                      ? 'border-emerald-400/50 bg-emerald-950/35 shadow-lg shadow-emerald-950/30'
+                      : 'border-white/10 bg-slate-900/75'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="text-sm font-bold text-white">
+                          {localizeUsdText(pkg.name, locale)}
+                        </h3>
+                        {highlight ? (
+                          <span className="rounded bg-emerald-400 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                            {tr('signatureBadge', fb.signatureBadge)}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-slate-400">{pkg.mode}</p>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-slate-400">{pkg.mode}</p>
+                    <div className="shrink-0 text-right">
+                      <div className="text-base font-extrabold text-emerald-300 tabular-nums">
+                        {localizeUsdText(pkg.netProfit, locale)}
+                      </div>
+                      <div className="text-[10px] font-medium text-emerald-200/80">{pkg.margin}</div>
+                    </div>
                   </div>
-                  <div className="shrink-0 text-right">
-                    <div className="text-base font-extrabold text-emerald-300 tabular-nums">
-                      {money(pkg.netProfit)}
+                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-[11px]">
+                    <div>
+                      <span className="block text-slate-400">
+                        {tr('mobileClientFee', fb.mobileClientFee)}
+                      </span>
+                      <span className="font-bold text-white tabular-nums">
+                        {localizeUsdText(pkg.clientFee, locale)}
+                      </span>
                     </div>
-                    <div className="text-[10px] font-medium text-emerald-200/80">{pkg.margin}</div>
+                    <div>
+                      <span className="block text-slate-400">
+                        {tr('mobileCompute', fb.mobileCompute)}
+                      </span>
+                      <span className="font-mono text-cyan-300 tabular-nums">
+                        {localizeUsdText(pkg.compute, locale)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-slate-400">
+                        {tr('mobilePmLabor', fb.mobilePmLabor)}
+                      </span>
+                      <span className="text-slate-200 tabular-nums">
+                        {localizeUsdText(pkg.pmTime, locale)}
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-[11px]">
-                  <div>
-                    <span className="block text-slate-400">Client Fee</span>
-                    <span className="font-bold text-white tabular-nums">{money(pkg.clientFee)}</span>
-                  </div>
-                  <div>
-                    <span className="block text-slate-400">Compute</span>
-                    <span className="font-mono text-cyan-300 tabular-nums">{money(pkg.compute)}</span>
-                  </div>
-                  <div>
-                    <span className="block text-slate-400">PM Labor</span>
-                    <span className="text-slate-200 tabular-nums">{money(pkg.pmTime)}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           {/* Desktop & Tablet Comparison Table (md+) */}
@@ -236,80 +238,72 @@ export function VspSolutionPage() {
             <table className="w-full min-w-[680px] text-left text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-white/10 bg-slate-950/90 text-[11px] uppercase tracking-wider text-slate-400">
-                  <th className="py-3.5 px-4">Client Package</th>
-                  <th className="py-3.5 px-3">Pipeline</th>
-                  <th className="py-3.5 px-3 text-right">Client Fee</th>
-                  <th className="py-3.5 px-3 text-right">SceneFlow Compute</th>
-                  <th className="py-3.5 px-3 text-right">PM Labor ($35/hr)</th>
-                  <th className="py-3.5 px-4 text-right">VSP Net Profit</th>
+                  <th className="py-3.5 px-4">{tr('colPackage', fb.colPackage)}</th>
+                  <th className="py-3.5 px-3">{tr('colPipeline', fb.colPipeline)}</th>
+                  <th className="py-3.5 px-3 text-right">{tr('colClientFee', fb.colClientFee)}</th>
+                  <th className="py-3.5 px-3 text-right">{tr('colCompute', fb.colCompute)}</th>
+                  <th className="py-3.5 px-3 text-right">{tr('colPmLabor', fb.colPmLabor)}</th>
+                  <th className="py-3.5 px-4 text-right">{tr('colNetProfit', fb.colNetProfit)}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {VSP_PACKAGES.map((pkg) => (
-                  <tr
-                    key={pkg.name}
-                    className={pkg.highlight ? 'bg-emerald-950/35' : 'hover:bg-white/[0.02]'}
-                  >
-                    <td className="py-3.5 px-4 font-bold text-white">
-                      {money(pkg.name)}
-                      {pkg.highlight ? (
-                        <span className="ml-2 inline-block rounded bg-emerald-400 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
-                          Signature
+                {packages.map((pkg, idx) => {
+                  const highlight = idx === 2
+                  return (
+                    <tr
+                      key={idx}
+                      className={highlight ? 'bg-emerald-950/35' : 'hover:bg-white/[0.02]'}
+                    >
+                      <td className="py-3.5 px-4 font-bold text-white">
+                        {localizeUsdText(pkg.name, locale)}
+                        {highlight ? (
+                          <span className="ml-2 inline-block rounded bg-emerald-400 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                            {tr('signatureBadge', fb.signatureBadge)}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="py-3.5 px-3 text-slate-300">{pkg.mode}</td>
+                      <td className="py-3.5 px-3 text-right font-bold text-white tabular-nums">
+                        {localizeUsdText(pkg.clientFee, locale)}
+                      </td>
+                      <td className="py-3.5 px-3 text-right font-mono text-cyan-300 tabular-nums">
+                        {localizeUsdText(pkg.compute, locale)}
+                      </td>
+                      <td className="py-3.5 px-3 text-right text-slate-300 tabular-nums">
+                        {localizeUsdText(pkg.pmTime, locale)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-extrabold text-emerald-300 tabular-nums">
+                        {localizeUsdText(pkg.netProfit, locale)}{' '}
+                        <span className="block text-[10px] font-medium text-emerald-200/80">
+                          {pkg.margin}
                         </span>
-                      ) : null}
-                    </td>
-                    <td className="py-3.5 px-3 text-slate-300">{pkg.mode}</td>
-                    <td className="py-3.5 px-3 text-right font-bold text-white tabular-nums">
-                      {money(pkg.clientFee)}
-                    </td>
-                    <td className="py-3.5 px-3 text-right font-mono text-cyan-300 tabular-nums">
-                      {money(pkg.compute)}
-                    </td>
-                    <td className="py-3.5 px-3 text-right text-slate-300 tabular-nums">
-                      {money(pkg.pmTime)}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-extrabold text-emerald-300 tabular-nums">
-                      {money(pkg.netProfit)}{' '}
-                      <span className="block text-[10px] font-medium text-emerald-200/80">
-                        {pkg.margin}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
 
           {/* 3 VSP Automation Performance Pillars */}
           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {[
-              {
-                icon: Zap,
-                title: 'Draft Fast at 360p → Upscale Winners Only',
-                body: 'Iterate shots at $0.0232/s (78% cheaper than 1080p) and pay wholesale 1.30×–1.35× upscales strictly on client-approved takes—cutting full-motion compute up to 55% vs. DIY prompt-and-pray tools.',
-              },
-              {
-                icon: ShieldCheck,
-                title: 'Flow Director Visual QA + Credit Caps',
-                body: 'Multimodal visual review audits 11 defect categories (identity drift, wardrobe, 180° axis, audio sync) before upscale while hard per-project credit caps guarantee every client order stays profitable.',
-              },
-              {
-                icon: Cpu,
-                title: 'Concurrent Production Agent Waves',
-                body: 'Run independent beat clips concurrently in parallel DAG waves—delivering 5-min commercials in ~10 min, 15-min training/memoirs in ~29 min, and 50-min features in ~98 min unattended.',
-              },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="rounded-2xl border border-white/10 bg-slate-900/70 p-5"
-              >
-                <item.icon className="h-5 w-5 text-emerald-400" aria-hidden />
-                <h3 className="mt-3 text-base font-bold text-white">{item.title}</h3>
-                <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-300">
-                  {money(item.body)}
-                </p>
-              </div>
-            ))}
+            {pillars.map((item, idx) => {
+              const Icon = PILLAR_ICONS[idx] ?? Zap
+              return (
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-white/10 bg-slate-900/70 p-5"
+                >
+                  <Icon className="h-5 w-5 text-emerald-400" aria-hidden />
+                  <h3 className="mt-3 text-base font-bold text-white">
+                    {localizeUsdText(item.title, locale)}
+                  </h3>
+                  <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-300">
+                    {localizeUsdText(item.body, locale)}
+                  </p>
+                </div>
+              )
+            })}
           </div>
         </div>
       </section>
@@ -322,21 +316,21 @@ export function VspSolutionPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-sm text-slate-300">
             <Layers className="h-4 w-4 text-cyan-400 shrink-0" aria-hidden />
-            <span>Also exploring direct creation or hybrid cinema?</span>
+            <span>{tr('crossLinkPrompt', fb.crossLinkPrompt)}</span>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Link
               href="/for/creators"
               className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 hover:text-white"
             >
-              <span>Social Creators Solution</span>
+              <span>{tr('crossLinkCreators', fb.crossLinkCreators)}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
             <Link
               href="/for/filmmakers"
               className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 hover:text-white"
             >
-              <span>Independent Filmmakers Solution</span>
+              <span>{tr('crossLinkFilmmakers', fb.crossLinkFilmmakers)}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>

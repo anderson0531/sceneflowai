@@ -145,6 +145,15 @@ describe('landing locale copy', () => {
       'proofWalkthrough.ui.watchPromoMasterCta',
       'videoServicesExtras.modularAddons.heading',
       'videoServicesExtras.trustStrip.photosNeverTrainAi',
+      'nav.vspSolutionNav',
+      'nav.creatorsSolutionNav',
+      'hero.scrollToSolutions',
+      'audienceSolutions.eyebrow',
+      'audienceSolutions.headlineAccent',
+      'audienceSolutions.subtitle',
+      'solutionPages.vsp.headlineAccent',
+      'solutionPages.creators.headlineAccent',
+      'solutionPages.filmmakers.headlineAccent',
     ] as const
     for (const code of ['es', 'pt', 'hi', 'zh-CN', 'ar', 'th', 'ja', 'ko', 'de', 'fr', 'it', 'nl', 'ru']) {
       const localeMessages = JSON.parse(readFileSync(join(ROOT, `${code}.json`), 'utf8')) as Record<

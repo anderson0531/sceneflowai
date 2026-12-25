@@ -95,7 +95,7 @@ export default function LandingPageClient() {
       {/* ACT 0 · HERO — Full-Bleed 7-Genre Dubbed Showcase Flowing Directly Into Audience Focus Cards */}
       <ImaginePossibilitiesHero />
 
-      {/* ACT 1 · THREE SOLUTIONS GATEWAY — VSP (Primary), Social Creators, Independent Filmmakers */}
+      {/* ACT 1 · THREE SOLUTIONS GATEWAY — VSPs, Social Media Creators, Independent Filmmakers */}
       <div id="what-is-sceneflow" className="scroll-mt-24">
         <AudiencePathwaysSection />
       </div>

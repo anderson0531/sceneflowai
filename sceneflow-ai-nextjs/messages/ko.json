@@ -1580,7 +1580,14 @@
     "footerAboutLeadership": "소개 및 경영진",
     "requestAccess": "액세스 요청",
     "threeStepWorkflow": "3단계 워크플로 (자동화 + 디렉터 제어)",
-    "twoPerspectives": "크리에이터 & 화이트라벨 스튜디오"
+    "twoPerspectives": "크리에이터 & 화이트라벨 스튜디오",
+    "vspSolutionNav": "비디오 에이전시 (VSP)",
+    "creatorsSolutionNav": "소셜 크리에이터",
+    "filmmakersSolutionNav": "영화 제작자들",
+    "solutionsByUseCase": "사용 사례별 솔루션",
+    "platformAndPricing": "플랫폼 및 요금",
+    "realEstate360Sub": "부동산 360° & 리빙 투어",
+    "footerLiveCondoTour": "실시간 360° 부동산 투어 데모"
   },
   "floatingNav": {
     "whoItsFor": "경로",
@@ -2073,7 +2080,7 @@
           ],
           "retailRangeLabel": "$199–$1,200",
           "estComputeUsd": 28,
-          "estOperatorUsd": 88,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "약 1.75시간",
           "keyAdvantage": "지역 웹·광고 대행사를 위한 화이트라벨 제작 납품: $199 당일 Express 4K 브랜드 필름(원가 약 $22, 약 89% 마진) 또는 9:16 컷다운 포함 $650 풀모션 팩."
         }
@@ -2580,7 +2587,8 @@
     "videoLanguageCount": "{count, plural, =1 {# language} other {# languages}}",
     "supportingCreditsLine": "사용량 기반 크레딧 · 대행사 수익 공유 없음 · 14개 인터페이스 언어 및 70개 이상의 오디오 트랙",
     "pricingShort": "가격",
-    "renderedViaCredits": "SceneFlow 크레딧으로 렌더링됨"
+    "renderedViaCredits": "SceneFlow 크레딧으로 렌더링됨",
+    "scrollToSolutions": "SceneFlow가 누구를 위해 만들어졌는지 확인해 보세요."
   },
   "twoModes": {
     "eyebrow": "우리가 제거하는 마찰",
@@ -4708,86 +4716,86 @@
     },
     "plans": {
       "explorer": {
-        "name": "Explorer — 첫 번째 영화를 시작하세요",
-        "description": "아이디어를 구조화된 Blueprint으로 바꾸고, 캐릭터를 캐스팅하고, 첫 번째 음성 장면을 미리 본 다음, 영화를 완성하면서 구독하고 크레딧을 추가하세요.",
+        "name": "익스플로러 — 첫 번째 영화 시작하기",
+        "description": "아이디어를 체계적인 청사진(Blueprint)으로 구체화하고 캐릭터를 캐스팅한 뒤, 음성이 포함된 첫 번째 'Smart 4K Express' 장면을 미리 확인해 보세요. 그 후 구독을 통해 도매가 수준의 컴퓨팅 리소스를 이용할 수 있습니다.",
         "features": [
-          "일회성 구매(30일 Studio 테스트 비행)",
+          "일회성 구매 (30일 Studio Test Flight)",
           "750 크레딧 (구매 후 90일간 유효)",
-          "5GB 평가판 스토리지(30일 - Vault 유지 구독)",
-          "전체 스튜디오 액세스 + 프로덕션 스크립트 내보내기(PDF, FDX, Fountain)",
-          "MP4 내보내기 (모든 해상도)"
+          "5GB 체험용 저장 공간 (30일 — 보관함을 유지하려면 구독 필요)",
+          "스마트 4K 고속 미리보기 + 제작용 대본 내보내기(PDF, FDX, Fountain)",
+          "MP4 내보내기 및 AI 음성 해설(70개 이상 언어)"
         ]
       },
       "subscriptions": [
         {
           "id": "hobbyist",
-          "name": "크리에이터 & 볼트",
-          "description": "1인 스토리텔러를 위한 제작 및 보관(Vault) 호스팅 — 별도의 영상 제작 기술 없이도 자신의 비전을 표현하고, 캐릭터, 음성 복제본, 상영관(Screening Room) 링크를 연중 내내 안전하게 호스팅하세요.",
+          "name": "크리에이터 스타터 (종량제)",
+          "description": "트랙 1 · 크리에이터(종량제) — 12개월간 유효한 2,000 크레딧을 사용하여 월별 약정 부담 없이 단독으로 Smart 4K Express 영화, 예고편, 음성 포함 프리비즈(pre-vis)를 제작하세요.",
           "features": [
-            "Active Studio Platform 및 Continuity Vault 호스팅",
-            "월 2,000 크레딧 포함",
-            "사용하지 않은 월간 크레딧은 해당 기간 종료 시 소멸됩니다.",
+            "선불형 요금제 — 매월 청구되는 요금 없음",
+            "2,000 사용 크레딧 포함 (소매 컴퓨팅 요율의 1.8배)",
+            "각 팩은 구매 시점부터 12개월간 사용할 수 있습니다.",
+            "Smart 4K Express Cinema 언락 버전 (당일 2~4시간 내 배송)",
             "25GB 활성 연속성 보관소 (출연진, 의상 및 세트 정보 보존)",
             "맞춤형 음성 복제 1개 및 70개 이상 언어의 AI 더빙",
-            "25달러 및 100달러 12개월 구독자 추가 팩 잠금 해제",
-            "제작용 대본 내보내기(PDF, FDX, Fountain) 및 MP4 내보내기"
+            "언제든지 Creator Express(월 $29)로 업그레이드하여 1.40배 도매가 컴퓨팅을 이용해 보세요."
           ]
         },
         {
           "id": "express",
-          "name": "Creator Express",
-          "description": "Track 1 · 4K Express Creators — built for weekly YouTube storytellers & documentary channels with 1.40× wholesale compute (~$21/15-min ep, ~$68/50-min doc) and 50 GB Continuity Vault",
+          "name": "크리에이터 익스프레스",
+          "description": "Track 1 · 4K Express Creators — 주간 YouTube 스토리텔러 및 다큐멘터리 채널을 위해 설계된 상품으로, 도매가 기준 1.40배의 컴퓨팅 성능(15분 에피소드당 약 21달러, 50분 다큐멘터리당 약 68달러)과 50GB 용량의 Continuity Vault를 제공합니다.",
           "features": [
-            "Unbundled SaaS + Wholesale Compute (1.40× COGS on all generations)",
-            "1,000 starter credits/month included + $0.01/cr 12-month top-ups",
-            "Smart 4K Express + Native 4K Hero Stills (Same-Day 2–4 hr delivery)",
-            "50 GB Active Continuity Vault for recurring host & character locks",
-            "1080p Documentary Hybrid hero clips & live-action clip mixing",
-            "2 custom voice clones & 70+ language stem-separated dubbing",
-            "Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs"
+            "개별 구성 SaaS + 도매가 컴퓨팅 (모든 세대 기준 매출원가(COGS)의 1.40배)",
+            "월 1,000 스타터 크레딧 포함 + 크레딧당 $0.01(12개월 충전 옵션)",
+            "스마트 4K 익스프레스 + 네이티브 4K 히어로 스틸 (당일 2~4시간 내 제공)",
+            "반복적인 호스트 및 캐릭터 잠금 처리를 위한 50GB 규모의 활성 연속성 보관소",
+            "1080p 다큐멘터리: 하이브리드 히어로 영상과 실사 영상 혼합",
+            "맞춤형 음성 복제 2개 및 70개 이상 언어의 스템 분리 더빙",
+            "$25(2,500 cr) 및 $100(10,000 cr) 도매가 추가 상품 팩을 잠금 해제합니다."
           ]
         },
         {
           "id": "starter",
-          "name": "영화 제작자 및 프리비즈",
-          "description": "챕터별 콘텐츠 공개, 팟캐스터 및 투자자용 프리비주얼(Pre-Vis) — 초기 스튜디오 구축 비용 부담 없이 5~15분 분량의 에피소드를 발행하고, 스튜디오 촬영 영상을 삽입하며, 투자 제안용 패키지를 제작해 보세요.",
+          "name": "크리에이터 스튜디오",
+          "description": "트랙 1 · 파워 크리에이터 및 주간 채널 — 모든 4K Express 및 Full-Motion 모델에 대해 1.35배 저렴한 도매 컴퓨팅 비용, 100GB Vault, 음성 복제 5개, 사용자 계정 2개 제공",
           "features": [
-            "Creator 및 Vault의 모든 기능에 더해:",
-            "월 4,500 크레딧 포함 (Creator 컴퓨팅 성능 2.25배)",
-            "사용하지 않은 월간 크레딧은 해당 기간 종료 시 소멸됩니다.",
-            "다중 챕터의 출연진 및 세트 고정(lock)을 위한 50GB 용량의 액티브 컨티뉴이티 볼트",
-            "실사 스튜디오 영상을 업로드하고 AI 시네마틱 장면과 혼합하세요.",
-            "5~15분 분량의 에피소드형 챕터 및 프리비즈(Pre-Vis) 투자 유치 패키지용으로 제작됨",
-            "맞춤형 음성 복제 2개 및 70개 이상 언어의 음원 분리 기반 더빙"
+            "Creator Express의 모든 기능에 더해:",
+            "1.35배 도매가 컴퓨팅 비용 (15분 에피소드당 약 $20.70 · 50분 Smart 4K 영화당 약 $65)",
+            "월 1,500 스타터 크레딧 포함 + 크레딧당 $0.01(12개월 충전 옵션)",
+            "100GB Active Continuity Vault + 팀용 시트 2개",
+            "모든 4K Express 및 Full-Motion 모델(Omni, Veo 3.1, Kling) + 우선 대기열",
+            "5개의 맞춤형 음성 복제 및 70개 이상 언어의 음원 분리 기반 더빙",
+            "우선 이메일 지원"
           ]
         },
         {
           "id": "pro",
           "name": "Operator Pro — 화이트 라벨 비즈니스",
-          "description": "주력 화이트 라벨(White-Label) 영상 서비스 사업 — 150GB 클라이언트 호스팅 및 4K AI 영상 제작 기능을 활용해, 귀하만의 브랜드로 고수익의 인생 회고록, 부동산, 또는 기업 교육 영상 스튜디오를 운영해 보세요.",
+          "description": "주력 화이트 라벨(White-Label) 영상 서비스 사업 — 1.35배 도매가 컴퓨팅 리소스, 150GB 저장 공간(Vault) 및 25개의 클라이언트 포털을 활용하여 회고록, 다큐멘터리, 부동산 또는 교육용 영상 스튜디오를 귀하만의 브랜드로 운영해 보세요. 높은 수익성을 자랑합니다.",
           "features": [
-            "Filmmaker 및 Pre-Vis의 모든 기능에 더해:",
-            "월 10,000 크레딧 포함 + $250 대량 구매 요금($0.010/크레딧)",
+            "Creator Studio의 모든 기능에 더해:",
+            "월 3,500 스타터 크레딧 + 도매가 대비 1.35배 컴퓨트 요금 및 250달러 대량 구매 팩(크레딧당 0.01달러)",
             "사용하지 않은 월간 크레딧은 해당 기간 종료 시 소멸됩니다.",
-            "150GB 활성 고객 및 업무 연속성 보관소 (브랜드 적용 고객 포털 25개)",
-            "100% 화이트 라벨 방식의 인테이크(접수), 블루프린트 패스, 컨티뉴이티 및 스크리닝 룸",
+            "150GB 활성 고객 및 연속성 보관소 (브랜드 적용 고객 포털 25개)",
+            "100% 화이트 라벨 고객 접수, 29달러 블루프린트 패스, 지속 관리 및 스크리닝 룸",
             "모바일 컴패니언 PWA + 자동 EXIF GPS 정보 제거 및 동의 기록 관리",
-            "Veo 3.1 품질(4K), 5개의 맞춤형 음성 복제 및 BYOK 오케스트레이션",
-            "팀 계정 3개(Kanban SLA, Client CRM, QA Reviewer) 및 우선 지원"
+            "4K Express 및 Full-Motion(Veo 3.1 4K), 5개 음성 복제 및 BYOK(수수료 20%)",
+            "3개 팀용 시트(Kanban SLA, Client CRM, QA Reviewer) 및 우선 지원"
           ]
         },
         {
           "id": "studio",
           "name": "에이전시 규모 — 멀티 PM 스튜디오",
-          "description": "다수 PM 운영 화이트 라벨 에이전시, 기업 L&D 팀 및 콘텐츠 라인업 — 맞춤형 도메인 브랜딩, 크레딧 사용 제한 기능이 포함된 PM 계정 10개, 750GB 볼트(Vault) 스토리지, 그리고 우선순위 4K 스케일링 지원",
+          "description": "다수 PM 운용 화이트 라벨 에이전시, 기업 L&D 팀 및 대규모 프로젝트 수행 조직 — 커스텀 도메인 브랜딩, 크레딧 한도 설정이 가능한 PM 계정 10개, 750GB 볼트(Vault) 저장소, 그리고 최저 수준인 1.30배 도매가 컴퓨팅 요율 제공",
           "features": [
             "Operator Pro의 모든 기능에 더해:",
-            "월 45,000 크레딧 포함 + 최저가 대량 추가 구매 요금",
+            "월 12,000 스타터 크레딧 + 최저 1.30배 도매가 컴퓨팅 및 크레딧당 $0.01의 대량 구매가",
             "사용하지 않은 월간 크레딧은 해당 기간 종료 시 소멸됩니다.",
-            "750GB 활성 클라이언트 및 연속성 보관소 (무제한 클라이언트 포털)",
-            "커스텀 도메인 포털 + 다중 PM RBAC, 로케일 자동 라우팅 및 고객 CRM 스코어카드",
-            "Veo 3.1 4K 우선 처리 대기열, 25개 음성 복제, 시리즈 위임 및 원클릭 초안 일괄 삭제",
-            "팀용 시트 10개(워크스페이스 전환 및 QA 검토자) + 전담 계정 관리자",
+            "750GB Active Client 및 Continuity Vault (무제한 클라이언트 포털)",
+            "맞춤형 도메인 포털 + 다중 PM RBAC, 로케일 자동 라우팅 및 고객 CRM 스코어카드",
+            "Veo 3.1 4K 우선 대기열, 25개 음성 복제, 시리즈 위임 및 15% BYOK 수수료",
+            "10개 팀 시트(워크스페이스 전환 및 QA 검토자) + 전담 계정 관리자",
             "요청 시 엔터프라이즈 SLA 제공"
           ]
         }
@@ -5421,71 +5429,71 @@
   "videoServicesExtras": {
     "pathBadge": "경로 2 · 화이트 라벨 클라이언트 스튜디오",
     "mobileStrip": {
-      "blueprint": "블루프린트",
-      "express4k": "스토리보드 MP4 / 익스프레스",
-      "fullMotion": "풀 모션 4K",
-      "netSuffix": "순익"
+      "blueprint": "청사진",
+      "express4k": "10–15m Express 4K",
+      "fullMotion": "하이브리드 4K 기능",
+      "netSuffix": "순(純)"
     },
-    "ladderDisclosureTitle": "고객 판매가 예시 ($49 / $149 / $699 직접 책정) & 마진 계산",
-    "ladderDisclosureSubtitle": "83%–92% 순마진 · 수수료 0% · 플랫폼 비용 $149/월 Pro · $499/월 Scale 대비",
-    "ladderEyebrow": "직접 설정하는 고객 가격 예시 ($49 / $149 / $699) · SceneFlow SaaS 구독료와 별개",
-    "ladderTitle": "자동 블루프린트부터 견적형 4K 본 제작까지 83%–92% 순마진 확보",
-    "zeroRevShare": "0% SceneFlow 수익 배분",
-    "creditTiersLink": "플랫폼 요금제 ($149 Pro · $499 Scale) →",
+    "ladderDisclosureTitle": "고객 제안 단계 예시($49 / $149 / $699 - 직접 설정) 및 마진 계산",
+    "ladderDisclosureSubtitle": "인건비 제외 마진 86~92% · SceneFlow 수익 배분 0% · 플랫폼 비용 월 149달러(Pro) 및 월 499달러(Scale)와 비교",
+    "ladderEyebrow": "직접 설정하는 고객 요금 예시 ($49 / $149 / $699) · SceneFlow SaaS 요금과는 별도",
+    "ladderTitle": "자동화된 설계도부터 견적 기반의 4K 생산에 이르기까지 86~92%의 인건비 제외 마진을 확보하세요.",
+    "zeroRevShare": "SceneFlow 수익 배분 0%",
+    "creditTiersLink": "SceneFlow 플랫폼 요금제 ($149 Pro · $499 Scale) →",
     "tiers": [
       {
-        "price": "$49",
-        "offer": "자동 블루프린트 + 실사 사진 반영 패스",
-        "badge": "고객가 예시 · 수익형 리드 접수",
-        "compute": "~$4 연산비",
-        "pm": "PM 0분 ($0)",
-        "profit": "+$45 순이익",
-        "margin": "~92% 마진",
-        "detail": "자동 고객 접수, 15챕터 내레이션 스토리보드, 선택형 실사 사진 반영 및 AR 점검. 본 제작 예산 지출 전 견적 요청에서 멈춥니다."
+        "price": "49달러",
+        "offer": "자동 설계도 + 사진 유사성 검토",
+        "badge": "고객 비용 예시 · 자비 부담 초기 상담",
+        "compute": "약 4달러의 컴퓨팅 비용",
+        "pm": "오후 0분 ($0)",
+        "profit": "+45달러 순이익",
+        "margin": "약 92%의 마진",
+        "detail": "자동화된 고객 정보 접수, 내레이션이 포함된 15개 챕터 구성의 스토리보드, 그리고 선택 사항인 실사 이미지 기반의 디테일 수정 및 AR 확인 기능을 제공합니다. 렌더링 예산을 확정하기 전, '견적 요청' 단계에서 깔끔하게 절차가 마무리됩니다."
       },
       {
         "price": "$149",
-        "offer": "1080p 스토리보드 MP4 / 익스프레스 4K 컷",
-        "badge": "고객가 예시 · 당일 납품 패키지",
-        "compute": "~$7 연산비",
-        "pm": "PM ~15분 (~$12)",
-        "profit": "+$110 순이익",
-        "margin": "~85% 마진",
-        "detail": "행사·이벤트용 단독 1080p 스토리보드 MP4(제공자 설정 가능) 또는 견적 승인 후 당일 완성되는 익스프레스 4K 컷."
+        "offer": "4K 달성 기념 헌정 영상 (10~15분)",
+        "badge": "고객 수수료 예시 · 당일 제공 결과물",
+        "compute": "약 17달러의 컴퓨팅 비용",
+        "pm": "오후 약 1시간 (약 $35)",
+        "profit": "+97달러 순이익",
+        "margin": "분만 전 약 89%",
+        "detail": "당일 완성되는 10~15분 분량의 4K 헌정 영상(약 110개의 연출된 장면, 음성 복제 및 배경음악 포함, 2~4시간 내 준비 완료) 또는 30~60분 분량의 본격적인 회고록 영상($299~$399 · 컴퓨팅 비용 $32~$51)을 선택하실 수 있습니다."
       },
       {
         "price": "$699",
-        "offer": "견적 승인형 풀모션 4K 본 제작",
-        "badge": "고객가 예시 · 플래그십 패키지",
-        "compute": "~$38 연산비",
-        "pm": "PM ~90분 (~$88)",
-        "profit": "+$624 순이익",
-        "margin": "~83% 마진",
-        "detail": "블루프린트 검토 후 고객 가격과 크레딧 상한을 설정하고 병렬 에이전트, FlowDirector QA, 스크리닝 룸 승인 및 70+ 언어 더빙을 실행합니다."
+        "offer": "하이브리드 풀모션 4K 다큐멘터리 (30~50분)",
+        "badge": "고객 수수료 예시 · 플래그십 패키지",
+        "compute": "약 98달러 규모의 컴퓨팅",
+        "pm": "오후 약 3시간 (약 $105)",
+        "profit": "+496달러 순이익",
+        "margin": "분만 전 약 86%",
+        "detail": "15% 풀 모션 옴니(Omni) 히어로 장면 + 85% 스마트 4K 익스프레스, 클라이언트 크레딧 한도 설정, FlowDirector QA, 스크리닝 룸 최종 승인 및 70개 이상 언어 더빙."
       }
     ],
-    "previewStorefrontDemo": "샘플 화이트라벨 클라이언트 스토어 보기 →",
+    "previewStorefrontDemo": "화이트 라벨 고객 스토어프론트 샘플 미리보기 →",
     "previewStorefrontShort": "화이트 라벨 고객 스토어프론트 샘플 미리보기 →",
     "proMath": {
-      "title": "플랫폼 비용: $149/월 Operator Pro · 3,500 cr/월",
-      "badge": "크레딧당 $0.0100 대용량 팩 잠금 해제",
-      "item1Lead": "스토리보드 MP4 / 익스프레스 4K:",
-      "item1Body": "~700 cr (~$7) + PM ~15분 → 고객가 예시 $149 = +$110 순익 (~85% 마진). 월 3,500 cr로 약 14건($1,806/월 매출).",
-      "item2Lead": "견적 승인 풀모션 4K 제작:",
-      "item2Body": "~3,800 cr (~$38) + PM ~90분 → 고객가 예시 $699 = +$624 순익 (~83% 마진). 첫 주문으로 Pro 월 구독료의 4배 회수."
+      "title": "플랫폼 비용: 월 $149 Operator Pro · 월 3,500 크레딧",
+      "badge": "도매 컴퓨팅 비용의 1.35배 + 크레딧당 $0.01의 추가 충전",
+      "item1Lead": "10~15분 트리뷰트($149) · 30~60분 피처($299~$399):",
+      "item1Body": "149달러짜리 10~15분 분량 'Tribute' 상품의 경우 약 17달러(인건비 제외 마진 약 89%), 299~399달러짜리 30~60분 분량 'Feature' 상품의 경우 32~51달러(인건비 제외 마진 약 87~89%)의 컴퓨팅 비용이 발생합니다.",
+      "item2Lead": "하이브리드 풀 모션 4K 다큐멘터리 ($699):",
+      "item2Body": "컴퓨팅 비용 약 $98(Omni 15% + Smart 4K 85%) + PM(프로젝트 관리) 약 3시간 → 고객 청구액 예시 $699 = 순수익 +$496(인건비 제외 마진 약 86%). 첫 번째 주문만으로 Operator Pro 비용의 3배를 충당할 수 있습니다."
     },
     "scaleMath": {
-      "title": "플랫폼 비용: $499/월 Agency Scale · 12,000 cr/월",
-      "badge": "10 PM Seats · 맞춤형 도메인",
-      "item1Lead": "대량 익스프레스 / 스토리보드 제작:",
-      "item1Body": "월 12,000 cr로 ~64건 익스프레스(~700 cr/건) $149 납품 = 수수료 0%로 월 $8,256 매출.",
-      "item2Lead": "에이전시 혼합 포트폴리오:",
-      "item2Body": "풀모션 4K 9건(~34,200 cr @ $699) + 익스프레스 15건(~10,500 cr @ $149) = 월 $8,685 매출."
+      "title": "플랫폼 비용: 월 $499 (에이전시 규모) · 월 12,000 크레딧",
+      "badge": "도매가 1.30배 · 오후 10시 좌석 · BYOK 15%",
+      "item1Lead": "대량 처리용 Express 4K 슬레이트:",
+      "item1Body": "월 12,000 크레딧(cr) 제공 및 최저 수준의 1.30배 도매가 컴퓨팅 비용 적용 — 크레딧 소진 시 크레딧당 $0.01에 대량 충전 가능하며, 추가 비용 없이 10~15분 분량의 'Tribute' 영상 7편 이상($149 상당) 또는 60분 분량의 'Feature' 영상 3편($349 상당)을 제작할 수 있습니다(수익 공유 0%).",
+      "item2Lead": "대행사 및 중개사 혼합 구성:",
+      "item2Body": "하이브리드 풀모션 4K 기능(소매가 $699, 연산 비용 약 $98)과 30~60분 분량의 익스프레스 기능(소매가 $349, 연산 비용 약 $42)은 월 $5,000~$10,000 이상의 총수익을 창출합니다(단, $250/25,000 크레딧(크레딧당 $0.0100) 단위의 대량 충전 비용은 제외)."
     },
-    "realEstateHubEyebrow": "전용 화이트 라벨 솔루션 · 부동산 8K 360° 투어™ 및 메모아(Memoirs)",
-    "realEstateHubTitle": "부동산 8K 360° 투어 스튜디오, 인생 회고록 서비스, 또는 인디 에이전시를 시작해 보세요.",
-    "realEstateHubDesc": "부동산 전용 허브에서 인터랙티브 8K 360° 룸 뷰어, 리모델링 전후 비교(스테이징), 그리고 영어·스페인어·일본어·태국어 원어민 에이전트 연동 기능(Agent Sync) 등 부동산 분야 특화 솔루션을 확인해 보세요.",
-    "realEstateHubCta": "부동산 및 8K 360° 투어",
+    "realEstateHubEyebrow": "맞춤형 화이트 라벨 솔루션 · 부동산 실공간 360° 및 리빙 투어",
+    "realEstateHubTitle": "화이트 라벨 방식의 부동산 360° 및 리빙 투어 스튜디오, 회고록 서비스 또는 에이전시를 시작해 보세요.",
+    "realEstateHubDesc": "15만 달러 상당의 콘도부터 1천만 달러 규모의 대저택에 이르기까지, 별도의 준비 없이 스마트폰으로 촬영한 원본 사진을 활용해 보세요. 이를 통해 이음새 없는 'True-Space' 360° 공간, 가상 정리 및 홈 스타일링, 생동감 넘치는 라이프스타일 영상, 그리고 15분 분량의 다국어(영어/스페인어/일본어/태국어) 소셜 투어 콘텐츠를 제작할 수 있습니다.",
+    "realEstateHubCta": "부동산 360° & 리빙 투어",
     "memoirHubCta": "영상 회고록",
     "indieStudiosHubCta": "인디 & 브랜드 스튜디오",
     "modularAddons": {
@@ -5508,7 +5516,7 @@
         {
           "title": "Vault 호스팅 일시 중지 모드",
           "price": "월 $19",
-          "detail": "비수기에는 고객의 Screening Room 링크와 Continuity Vault를 읽기 전용 상태로 유지하십시오."
+          "detail": "계절적 비수기에는 클라이언트용 스크리닝 룸 링크와 컨티뉴이티 볼트를 읽기 전용 상태로 유지하십시오."
         },
         {
           "title": "맞춤형 도메인 및 추가 PM 좌석",
@@ -5524,8 +5532,8 @@
     },
     "expand": "확장",
     "collapse": "접기",
-    "longformCraftDisclosureTitle": "클라이언트 납품 품질 확인 · 68분 인생 스토리 & 부동산 리모델링 제작기",
-    "condoLiveCta": "Try $185K Condo 360°"
+    "longformCraftDisclosureTitle": "고객 제공용 결과물 시안 검토 · 68분 분량의 인생 이야기 및 부동산 리모델링 영상 제작",
+    "condoLiveCta": "18만 5천 달러 콘도 360° 뷰를 확인해 보세요."
   },
   "immersiveTour": {
     "eyebrowPrimary": "부동산용 선택 추가 상품 · SceneFlow Immersive Tour™",
@@ -5641,118 +5649,118 @@
     "disclaimerBody": "SceneFlow Immersive Tour™의 장면은 실제 매물 사진, 구조적 치수 및 기존 건축적 특징을 기반으로 하며, 구매자가 공간을 시각화하고 라이프스타일에 대한 영감을 얻을 수 있도록 AI 기술로 보강되었습니다. 구매자는 언제든지 '원본(As-Is)' 또는 '원본 비교' 기능을 전환하여 가공되지 않은 매물 사진을 확인할 수 있습니다."
   },
   "pricingExtras": {
-    "prelaunchBannerLead": "사전 출시 초청 접속 권한:",
-    "prelaunchBannerBody": "현재 셀프 서비스 결제 기능이 일시 중단되었습니다. 아래 요금제 중 하나를 선택하여 Studio 조기 이용 및 관리자 배정 크레딧을 요청해 주십시오. 오늘 결제는 이루어지지 않습니다.",
-    "explorerRateLine": "일회성 · $0.0120/cr · 90일",
+    "prelaunchBannerLead": "사전 출시 초청 접속:",
+    "prelaunchBannerBody": "현재 셀프 서비스 결제 기능이 일시 중단되었습니다. 아래 요금제 중 하나를 선택하여 Studio 조기 이용 및 관리자 배정 크레딧을 요청해 주십시오. (오늘 결제는 이루어지지 않습니다.)",
+    "explorerRateLine": "1회성 · 소매가의 2.0배 · 90일",
     "mobileFilterAll": "모든 플랜 (5)",
     "mobileFilterCreators": "크리에이터 ($29–$49)",
     "mobileFilterVsps": "VSP ($149–$499)",
     "track1Header": "트랙 1 · 크리에이터 및 인디 영화 제작자",
-    "track1Sub": "$29 종량제 · 월 $49 스튜디오",
+    "track1Sub": "$29 종량제 · 월 $29 Express · 월 $49 Studio",
     "track2Header": "트랙 2 · 화이트 라벨 비디오 스튜디오(VSP)",
-    "track2Sub": "대행사 수익 배분 0% · 월 $149–$499",
+    "track2Sub": "에이전시 수익 배분 0% · 월 $149–$499",
     "track1Pill": "트랙 1 · 크리에이터",
     "track2Pill": "트랙 2 · 화이트 라벨 VSP",
     "oneTimePayg": "일회성 · 종량제",
-    "noMonthlyBill": "월 청구서 없음 · 12개월간 크레딧 유효",
+    "noMonthlyBill": "월 청구서 없음 · 12개월 크레딧 유효 기간",
     "annualSaveSuffix": "/년 · 2개월 무료",
     "creditsPayg": "크레딧 (종량제)",
     "compareDisclosureTitle": "6가지 신용 등급을 모두 나란히 비교해 보세요.",
-    "compareDisclosureSubtitle": "크레딧, 크레딧당 요율, Continuity Vault 스토리지 및 VSP 마진 산출",
+    "compareDisclosureSubtitle": "포함된 크레딧, 도매가 컴퓨팅 승수, Vault 스토리지 및 VSP 산출 방식",
     "compareDisclosureBadge": "표",
-    "tableEyebrow": "이원화 크레딧 등급 비교 · 크리에이터 및 화이트 라벨 영상 스튜디오",
-    "tableTitle": "사용 크레딧, Continuity Vault 저장소 및 화이트 라벨 권한 비교",
-    "seeVspMargins": "고객 가격 예시 및 마진 보기 →",
-    "previewStorefront": "화이트 라벨 고객용 스토어프론트 샘플 미리보기 →",
+    "tableEyebrow": "이원화된 개별 구성 요금제 · 크리에이터 및 화이트 라벨 비디오 스튜디오",
+    "tableTitle": "도매용 컴퓨팅 승수, Continuity Vault 스토리지 및 화이트 라벨 권한 비교",
+    "seeVspMargins": "고객 수수료 및 마진 예시 보기 →",
+    "previewStorefront": "화이트 라벨 고객 스토어프론트 샘플 미리보기 →",
     "tableCols": {
       "tier": "단계",
       "track": "추적하다",
       "price": "가격 및 결제",
       "credits": "포함된 크레딧 및 요율",
       "vault": "컨티뉴이티 볼트",
-      "capabilities": "역량 및 VSP 크레딧 비용 대 고객 수수료 산출"
+      "capabilities": "역량 및 도매 컴퓨팅 대 고객 수수료 산정"
     },
     "tableRows": [
       {
         "tier": "$9 익스플로러",
         "track": "시험 비행",
         "price": "일회성 $9",
-        "credits": "750 크레딧 ($0.0120/크레딧 · 90일)",
+        "credits": "750 cr (소매가의 2.0배 · 90일)",
         "vault": "5GB (30일 체험판)",
-        "bestFor": "4개 룸 스튜디오 전체 테스트 주행, 블루프린트 AR 및 첫 음성 포함 장면"
+        "bestFor": "4개 룸 스튜디오 전체 체험 및 Blueprint AR & Smart 4K Express 미리보기"
       },
       {
         "tier": "$29 크리에이터 스타터 PAYG",
         "track": "트랙 1 · 크리에이터",
         "price": "29달러 종량제",
-        "credits": "2,000 cr ($0.0145/cr · 12개월)",
+        "credits": "2,000크레딧 (소매가의 1.8배 · 12개월)",
         "vault": "25GB · 음성 복제 1개",
-        "bestFor": "월간 의무 약정 없는 1인 영화 제작자 및 트레일러"
+        "bestFor": "월별 약정 없는 Smart 4K Express (언락 제품)"
       },
       {
-        "tier": "$29/mo Creator Express",
-        "track": "Track 1 · Creators",
-        "price": "$29/mo ($290/yr)",
-        "credits": "1,000 cr/mo · 1.40× wholesale",
-        "vault": "50 GB · 2 voice clones",
-        "bestFor": "Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)"
+        "tier": "월 $29 Creator Express",
+        "track": "트랙 1 · 크리에이터",
+        "price": "월 $29 (연 $290)",
+        "credits": "월 1,000 크레딧 · 도매가의 1.40배",
+        "vault": "50 GB · 음성 복제 2개",
+        "bestFor": "주간 유튜브 스토리텔링 및 다큐멘터리 (~$21 / 15분 에피소드 · ~$68 / 50분 스마트 4K 다큐멘터리, 2~4시간 소요)"
       },
       {
         "tier": "월 $49 크리에이터 스튜디오",
         "track": "트랙 1 · 크리에이터",
         "price": "월 $49 (연 $490)",
-        "credits": "월 1,500 크레딧($0.0109/크레딧)",
-        "vault": "50GB · 음성 복제 2개",
-        "bestFor": "에피소드형 챕터, 팟캐스트, 실사 하이브리드 믹싱 및 프리비즈(Pre-Vis)"
+        "credits": "월 1,500 크레딧 · 도매가의 1.35배",
+        "vault": "100 GB · 클론 5개 · 사용자 2명",
+        "bestFor": "모든 4K Express 및 Full-Motion 모델, 우선 처리(Priority Queue) (~$20.70 / 15분 · ~$65 / 50분 Smart 4K)"
       },
       {
         "tier": "월 $149 Operator Pro",
         "track": "트랙 2 · 화이트 라벨 VSP",
         "price": "월 $149 (연 $1,490)",
-        "credits": "월 3,500 cr · 대량 구매 시 cr당 $0.0100",
+        "credits": "월 3,500 크레딧 · 도매가의 1.35배",
         "vault": "150GB · 클라이언트 포털 25개",
-        "bestFor": "화이트라벨 포털, 4K Veo 3.1, 3좌석, BYOK, 수수료 0% · 예시: ~700 cr (~$7) 익스프레스 → $149 고객가(~85% 순익); 월 10k cr로 ~14 익스프레스 또는 2–3 풀모션($699)"
+        "bestFor": "화이트 라벨 포털, 모바일 PWA, 사용자 3명, BYOK(20%), 수익 배분 0% · 예시: 컴퓨팅 비용 약 $17 (10~15분 분량 Tribute, $149) · 컴퓨팅 비용 $32~$51 (30~60분 분량 Feature, $299~$399)"
       },
       {
         "tier": "월 $499 에이전시 스케일",
         "track": "트랙 2 · 화이트 라벨 VSP",
         "price": "월 $499 (연 $4,990)",
-        "credits": "월 12,000 cr · 대량 구매 시 cr당 $0.0100",
+        "credits": "월 12,000 크레딧 · 도매가의 1.30배",
         "vault": "750 GB · 무제한 포털",
-        "bestFor": "커스텀 도메인, 크레딧 상한 포함 PM/QA 10좌석, 4K+ 우선 큐 · 예시: 월 12k cr로 ~64 익스프레스($149=$8.2k) 또는 풀모션 9건($699)+익스프레스 15건($8.6k)"
+        "bestFor": "커스텀 도메인, 크레딧 한도가 적용된 PM/QA용 계정 10개, 4,000개 이상의 우선순위 대기열, 15% BYOK 수수료 · 최저가 에이전시 컴퓨팅 요금 + $250 대량 구매 팩(크레딧당 $0.0100)"
       }
     ],
-    "creditGuideEyebrow": "알기 쉬운 신용 거래 가이드 · 서비스 제공 전 정확한 비용 확인하기",
-    "creditGuideNote": "Pro/Scale 대량 구매 팩: $0.0100/cr ($250 / 25,000 cr) · $9 Explorer: 750 cr ($0.0120/cr) · BYOK = 20% 플랫폼 수수료",
+    "creditGuideEyebrow": "알기 쉬운 신용 거래 가이드 · 이용 전 정확한 비용 확인하기",
+    "creditGuideNote": "구독자 크레딧 충전: $0.0100/cr (대량 구매 시 $25 / $100 / $250) · 도매가: 매출원가(COGS)의 1.30~1.40배 · BYOK: Pro 20% / Scale 15%",
     "creditGuideItems": [
       {
         "label": "청사진 및 스토리 바이블",
-        "cost": "약 25~60 크로어",
+        "cost": "약 25~60 크레딧",
         "note": "프레임을 렌더링하기 전에 스크립트, 관객 공감도 점수 및 비트(beats)를 반복적으로 수정·보완하십시오."
       },
       {
-        "label": "스틸 및 4면 스테이징",
-        "cost": "프레임당 약 10~30 cr",
-        "note": "교차 앵글로 고정된 4면 룸 스테이징(총 약 120 크레딧)."
+        "label": "나노 바나나 3 스틸 및 스테이징",
+        "cost": "프레임당 약 5~23 cr",
+        "note": "구독자 도매 컴퓨팅 요율(1.30배~1.40배)이 적용되는 Smart 4K Express(1K 초안 + 2K/4K 업스케일링)."
       },
       {
-        "label": "4K / 1080p 시네마 클립",
+        "label": "4K / 1080p 시네마틱 영상",
         "cost": "약 120~220 크레딧 / 8초",
         "note": "사전 렌더링 비용 미리보기가 포함된 Veo 3.1 모션 및 네이티브 립싱크 샷."
       },
       {
         "label": "전체 오디오 및 투어 재생",
         "cost": "저연산 · 0 크레딧 재생",
-        "note": "영상 재렌더링 없이 70개 이상의 보이스오버 트랙 교체 · 시청자 조회수 0회."
+        "note": "영상 재렌더링 없이 70개 이상의 보이스오버 트랙 교체 · 0회 시청."
       }
     ],
-    "vspExampleLabel": "플랫폼 크레딧 vs. 직접 책정하는 고객 가격 예시",
-    "vspExamplePro": "~700 cr (~$7) 익스프레스 / MP4 → 고객가 예시 $149 (~85% 순익). 월 3,500 cr로 ~14건 또는 풀모션($699) 2–3건.",
-    "vspExampleScale": "월 12,000 cr로 익스프레스($149) ~64건 또는 풀모션($699) 11건 처리 — 월 $8k+ 매출.",
+    "vspExampleLabel": "도매 컴퓨팅 비용 대 설정 가능한 고객 요금 예시",
+    "vspExamplePro": "컴퓨팅 비용 도매가의 1.35배 + 월 3,500 크레딧 제공 → 149달러 상당의 10~15분 분량 'Tribute' 영상(인건비 제외 비용의 약 89%)의 경우 컴퓨팅 비용 약 17달러, 299~399달러 상당의 30~60분 분량 'Feature' 영상의 경우 32~51달러 소요.",
+    "vspExampleScale": "최저가 에이전시 컴퓨팅 비용의 1.30배 + 월 12,000 크레딧 + 15% BYOK → 크레딧 추가 구매(크레딧당 $0.01) 전 기준으로 7개 이상의 Tributes($149) 또는 60분 분량의 Feature 3개($349)를 생성할 수 있습니다.",
     "showFewer": "간략히 보기",
     "moreIncluded": "+{count}개 추가 포함",
-    "byokDisclosureTitleSuffix": "추가 팩($25–$250) 및 BYOK",
-    "byokDisclosureSubtitle": "Continuity Vault 호스팅, 12개월 추가 충전 팩 및 20% BYOK 오케스트레이션"
+    "byokDisclosureTitleSuffix": "도매용 충전 팩($25–$250) 및 BYOK",
+    "byokDisclosureSubtitle": "Continuity Vault 호스팅, 크레딧당 $0.01 충전 팩 및 15~20% BYOK 오케스트레이션"
   },
   "trustExtras": {
     "disclosureSubtitle": "고객의 사진, 음성, 이야기는 공유 AI 학습에 절대 사용되지 않음 · EXIF GPS 정보 제거 · 클릭 한 번으로 데이터 완전 삭제",
@@ -6121,5 +6129,302 @@
         "detail": "에이전트가 자동 제작하며 원하는 샷만 즉시 수정"
       }
     ]
+  },
+  "audienceSolutions": {
+    "ariaLabel": "SceneFlow 솔루션 선택하기",
+    "eyebrow": "지능형 자동 영상 제작 플랫폼 · 기획부터 발행까지",
+    "headlineLead": "강력한 동력을 위한 설계",
+    "headlineAccent": "영상 제작사, 소셜 크리에이터 및 독립 영화 제작자.",
+    "subtitle": "자동화된 스크립트 생성 및 최적화, 신속한 엔드투엔드 제작, 자동화된 비주얼 검토 및 편집, 그리고 자동화된 게시 기능을 통해 스튜디오급 영상을 대규모로 제작 및 배포하세요. 아래에서 관심 분야를 선택하여 워크플로를 확인해 보실 수 있습니다.",
+    "cards": {
+      "vsp": {
+        "badge": "화이트 라벨 클라이언트 스튜디오 · 수익 배분 0%",
+        "title": "비디오 서비스 제공업체(VSP)",
+        "subtitle": "회고록, 교육 영상, 브랜드 광고, 부동산 등 단발성 프로젝트 고객을 고수익 화이트 라벨 스튜디오 모델로 전환하여, SceneFlow 수익 공유 부담 없이 지속적인 비즈니스를 창출하세요.",
+        "proofMetric": "80%~94%",
+        "proofLabel": "149~1,499달러 규모 고객 작업의 인건비 제외 마진",
+        "bullets": [
+          "149달러짜리 Express 4K Tributes(컴퓨팅 비용 약 17달러) 및 699달러짜리 Full-Motion Signature films(컴퓨팅 비용 43~128달러) 판매",
+          "100% 화이트라벨 고객 접수, 견적 확인 절차, 크레딧 한도 설정 및 로그인 불필요 스크리닝 룸",
+          "Concurrent Production Agent와 Flow Director QA를 통해 작업당 PM 소요 시간을 1.5~2시간 미만으로 유지합니다."
+        ],
+        "ctaLabel": "VSP 솔루션 살펴보기",
+        "recommendedPlans": "Operator Pro (월 $149) · Agency Scale (월 $499)"
+      },
+      "creators": {
+        "badge": "유튜브, 팟캐스트, 다큐멘터리 및 숏폼",
+        "title": "소셜 미디어 크리에이터",
+        "subtitle": "기존 출연진을 유지하면서 40시간 분량의 에피소드를 2~4시간으로 압축하고 70개 이상의 언어로 확장하는, 지속 가능하고 높은 시청자 유지율을 보장하는 다중 플랫폼 발행 프로세스를 자동화하십시오.",
+        "proofMetric": "$21 / $66",
+        "proofLabel": "올인 스마트 4K (15분 에피소드 / 50분 다큐멘터리)",
+        "bullets": [
+          "정기 에피소드, 팟캐스트, 다큐멘터리 시리즈 전반에 걸쳐 단일 '시리즈 바이블(Series Bible)' 및 '컨티뉴이티 볼트(Continuity Vault)'를 확립하고 관리하세요.",
+          "YouTube 파트너 프로그램 및 스마트 TV RPM을 보호하기 위해 구축된 Audience Resonance™ 스토리 QA",
+          "원본 영상 하나로 70개 이상 언어 더빙 및 Shorts/Reels 하이라이트 팩 자동 생성 (원클릭)"
+        ],
+        "ctaLabel": "소셜 크리에이터 솔루션 살펴보기",
+        "recommendedPlans": "Creator Express (월 $29) · Creator Studio (월 $49)"
+      },
+      "filmmakers": {
+        "badge": "할리우드 하이브리드 실사 + AI",
+        "title": "독립 영화 제작자",
+        "subtitle": "할리우드의 AI와 실사 촬영을 결합한 제작 파이프라인을 독립 영화에 도입하여 로케이션, 액션 촬영, 시대극 세트, VFX 및 재촬영 비용을 최대 75%까지 절감합니다.",
+        "proofMetric": "최대 75%",
+        "proofLabel": "로케이션, 액션, VFX 및 재촬영 비용 절감",
+        "bullets": [
+          "실제 배우의 헤드샷과 촬영 현장 소스를 업로드하여, 연속성이 유지되는 AI 장면 및 추가 촬영분(픽업)을 생성하세요.",
+          "360p로 빠르게 초안 생성($0.0232/초) → Flow Director QA로 검증 → 선정된 결과물을 1080p/4K로 업스케일링",
+          "DaVinci Resolve 및 Premiere Pro용 클린 플레이트(clean plates)를 내보내거나, 피치용 시즐 릴(pitch sizzles) 및 영화제 출품용 버전(festival dubs)을 제작하세요."
+        ],
+        "ctaLabel": "필름메이커 솔루션 살펴보기",
+        "recommendedPlans": "크리에이터 스튜디오(월 $49) · 에이전시 스케일(월 $499)"
+      }
+    }
+  },
+  "solutionPages": {
+    "vsp": {
+      "eyebrow": "화이트 라벨 비디오 서비스 제공업체(VSP) · 수익 배분 0%",
+      "headlineLead": "단발성 프로젝트 고객을 ~로 전환하세요",
+      "headlineAccent": "고수익 영상 제작 사업",
+      "subtitle": "가족의 소중한 추억을 담은 영상, 기업 교육용 콘텐츠, 5분 분량의 브랜드 광고, 부동산 홍보 영상 등을 제작하려는 고객들은 3,500~25,000달러에 달하는 전문 촬영팀 비용 대신 149~1,499달러(또는 그 이상)의 합리적인 비용을 기꺼이 지불합니다. SceneFlow는 귀사의 브랜드로 의뢰 접수, 영상 연속성 유지, 동시 생성, 그리고 'Flow Director'를 통한 품질 검수(QA) 과정을 자동화해 줍니다. 덕분에 귀사는 단 몇 시간 만에 결과물을 납품하고 고객으로부터 발생한 수익 전액을 온전히 가져갈 수 있습니다.",
+      "ctaPrelaunch": "Operator Pro 이용 권한 요청 (월 $149)",
+      "ctaLive": "Launch Operator Pro (월 $149)",
+      "ctaStorefront": "화이트 라벨 고객 스토어프론트 미리보기",
+      "stats": [
+        {
+          "val": "0%",
+          "label": "SceneFlow 수익 공유",
+          "sub": "고객에게 직접 청구서를 발행하세요."
+        },
+        {
+          "val": "+$501~$603",
+          "label": "순이익 / $699 작업",
+          "sub": "PM(예방 정비) 후 5~15m 풀 모션(Full-Motion)"
+        },
+        {
+          "val": "10~29분",
+          "label": "동시 에이전트 속도",
+          "sub": "병렬 웨이브 + 시각적 QA"
+        },
+        {
+          "val": "1.30배–1.35배",
+          "label": "대규모 컴퓨팅",
+          "sub": "Pro 및 Agency Scale에 고정됨"
+        }
+      ],
+      "rateEyebrow": "Express 4K + 풀모션 초안 및 업스케일 · Operator Pro (도매가 1.35배)",
+      "rateTitle": "고객용 요금표 예시($149 → $1,499) 및 프로젝트당 순현금 수익",
+      "charterLink": "창립 운영자 90일 차터 ($299) →",
+      "signatureBadge": "서명",
+      "colPackage": "고객용 패키지",
+      "colPipeline": "파이프라인",
+      "colClientFee": "고객 수수료",
+      "colCompute": "SceneFlow Compute",
+      "colPmLabor": "예방 정비 인건비 (시간당 $35)",
+      "colNetProfit": "VSP 순이익",
+      "mobileClientFee": "고객 수수료",
+      "mobileCompute": "계산하다",
+      "mobilePmLabor": "PM 인력",
+      "packages": [
+        {
+          "name": "10~15분 분량 4K 추모 영상 당일 초고속 제작",
+          "mode": "스마트 4K 익스프레스",
+          "clientFee": "$149",
+          "compute": "약 17달러",
+          "pmTime": "1시간 ($35)",
+          "netProfit": "+$97",
+          "margin": "분만 전 89%"
+        },
+        {
+          "name": "30~60분 4K 속성 회고 영상",
+          "mode": "스마트 4K 익스프레스",
+          "clientFee": "349달러",
+          "compute": "$32~$51",
+          "pmTime": "2시간 ($70)",
+          "netProfit": "+$238",
+          "margin": "분만 전 88%"
+        },
+        {
+          "name": "5~15분 분량의 풀 모션 광고 / 모듈 / 헌정 영상",
+          "mode": "360p 초안 → 1080p 업스케일",
+          "clientFee": "$699",
+          "compute": "$43~$128",
+          "pmTime": "1.5~2시간 ($53~$70)",
+          "netProfit": "+$501 ~ +$603",
+          "margin": "분만 전 82%–94%"
+        },
+        {
+          "name": "50분 분량의 시네마틱 영상 / 가보(Heirloom)",
+          "mode": "360p 초안 → 1080p 업스케일",
+          "clientFee": "$999~$1,499",
+          "compute": "$311~$425",
+          "pmTime": "3~4시간 ($105~$140)",
+          "netProfit": "+$434 ~ +$950 이상",
+          "margin": "분만 전 58%~79%"
+        }
+      ],
+      "pillars": [
+        {
+          "title": "360p로 빠르게 초안 작업 → 선정된 결과물만 업스케일링",
+          "body": "초당 $0.0232(1080p 대비 78% 저렴)의 비용으로 샷을 반복 수정하고, 고객이 승인한 결과물에 대해서만 1.30~1.35배 업스케일링 비용(도매가)을 지불하세요. 이를 통해 프롬프트 입력 후 결과를 기다려야 하는 기존 DIY 도구 대비 전체 영상 생성 연산 비용을 최대 55%까지 절감할 수 있습니다."
+        },
+        {
+          "title": "Flow Director 비주얼 QA + 크레딧 한도",
+          "body": "업스케일링 전 다중 모드 시각 검토를 통해 11가지 결함 유형(인물 일관성 저하, 의상, 180도 축 법칙 위반, 오디오 싱크 등)을 점검하는 한편, 프로젝트별 엄격한 크레딧 사용 한도를 설정하여 모든 고객 주문의 수익성을 보장합니다."
+        },
+        {
+          "title": "동시 생산 에이전트 웨이브",
+          "body": "독립적인 비트 클립(beat clips)을 병렬로 동시 실행하여, 5분짜리 광고는 약 10분, 15분짜리 교육/회고록 영상은 약 29분, 50분짜리 장편 영상은 약 98분 만에 무인(unattended)으로 처리합니다."
+        }
+      ],
+      "crossLinkPrompt": "직접 제작이나 하이브리드 시네마도 탐구하고 계신가요?",
+      "crossLinkCreators": "소셜 크리에이터 솔루션",
+      "crossLinkFilmmakers": "독립 영화 제작자 솔루션"
+    },
+    "creators": {
+      "eyebrow": "소셜 미디어 및 유튜브 크리에이터 · 지속 가능한 자동화 배송",
+      "headlineLead": "~를 자동화하다",
+      "headlineAccent": "지속 가능한 소셜 콘텐츠 엔진",
+      "headlineEnd": "— 번아웃 없이.",
+      "subtitle": "YouTube 다큐멘터리, 미스터리 스토리텔링, 비디오 팟캐스트, 또는 다양한 플랫폼용 숏폼(Shorts 및 Reels) 등 어떤 콘텐츠를 제작하든, SceneFlow는 40시간이 소요되던 수작업 제작 과정을 2~4시간으로 단축해 줍니다. 이를 통해 15분 분량 에피소드당 약 21달러(50분 분량 Smart 4K 다큐멘터리당 약 66달러)의 비용으로 모든 에피소드에서 호스트의 외형과 고유한 비주얼 스타일을 일관되게 유지할 수 있습니다.",
+      "ctaPrelaunch": "Creator Express 이용 신청 (월 $29)",
+      "ctaLive": "Creator Express 시작하기 (월 $29)",
+      "ctaCompare": "비교하기: $29 PAYG · $29 Express · $49 Studio",
+      "stats": [
+        {
+          "val": "20.86달러",
+          "label": "15분 스마트 4K 에피소드",
+          "sub": "중간값 RPM 기준 약 1만 회 조회수로 손익분기점 달성"
+        },
+        {
+          "val": "$66.46",
+          "label": "50분 스마트 4K 다큐멘터리",
+          "sub": "2~4시간 동기화 · $500 FM 대비 -87%"
+        },
+        {
+          "val": "40시간 → 4시간",
+          "label": "90% 더 빠른 배송",
+          "sub": "월간 에피소드 처리량 10배"
+        },
+        {
+          "val": "70개 이상의 언어",
+          "label": "글로벌 오디오 더빙",
+          "sub": "클릭 한 번으로 다국어 도달"
+        }
+      ],
+      "pillars": [
+        {
+          "title": "주간 단위 진행, 월 약 102달러(모든 비용 포함)",
+          "body": "Creator Express(월 29달러, 1,000 크레딧 포함 및 도매가 1.40배 적용)를 이용하면 주간 채널의 경우 월 4편의 15분짜리 'Smart 4K' 에피소드를 총비용 약 102달러(편당 25.61달러)에 제작할 수 있는데, 이는 편집자와 성우를 직접 고용하는 비용보다 90% 저렴한 수준입니다."
+        },
+        {
+          "title": "Audience Resonance™ YPP 보호",
+          "body": "단 한 프레임도 렌더링하기 전에 후크의 강도, 속도감, 스토리의 독창성, 사실적 일관성을 최적화하십시오. 이는 YouTube 파트너 프로그램의 독창성 기준을 충족하고 AVD(평균 시청 지속 시간)를 극대화하기 위해 특별히 설계되었습니다."
+        },
+        {
+          "title": "단 한 번의 생산으로 옴니채널 도달",
+          "body": "16:9 비율의 스마트 TV용 에피소드를 게시하고 세로형 숏폼(Shorts/Reels/TikTok) 클립을 추출한 뒤 70개 이상의 더빙 오디오 트랙을 적용하면, 별도의 재편집 없이도 높은 RPM을 창출하는 글로벌 Tier-1 국가의 시청자층을 확보할 수 있습니다."
+        }
+      ],
+      "crossLinkPrompt": "고객을 위한 제작물을 수익화하거나, AI와 실사 영상을 결합할 준비가 되셨나요?",
+      "crossLinkVsp": "화이트 라벨 VSP 솔루션",
+      "crossLinkFilmmakers": "독립 영화 제작자 솔루션"
+    },
+    "filmmakers": {
+      "eyebrow": "독립 영화 제작자 · 실사 및 AI 하이브리드 스튜디오",
+      "headlineLead": "할리우드의 AI와 실사 결합형 파이프라인 —",
+      "headlineAccent": "생산 비용을 최대 75% 절감하세요.",
+      "subtitle": "대형 스튜디오들은 이미 본 촬영에 AI로 생성한 로케이션, 세컨드 유닛 액션, VFX 플레이트, 그리고 신속한 프리비즈(pre-vis)를 결합하여 작업하고 있습니다. SceneFlow는 이러한 하이브리드 워크플로를 독립 영화 감독들도 활용할 수 있게 해줍니다. 실제 배우, 의상, 세트 정보를 '컨티뉴이티 볼트(Continuity Vault)'에 고정함으로써, 실제 촬영 장면과 AI 생성 샷이 매끄럽게 연결되도록 지원합니다.",
+      "ctaPrelaunch": "크리에이터 스튜디오 액세스 요청 (월 $49)",
+      "ctaLive": "Creator Studio 시작하기 (월 $49)",
+      "ctaSeed": "오리지널스 시드 프로그램에 지원하세요",
+      "stats": [
+        {
+          "val": "최대 75%",
+          "label": "총 촬영 비용 절감",
+          "sub": "촬영 장소 및 액션 변경, 재촬영"
+        },
+        {
+          "val": "$43 / 5m",
+          "label": "AI 액션 / VFX 유닛",
+          "sub": "360p 초안 → 1080p 업스케일"
+        },
+        {
+          "val": "11가지 점검 사항",
+          "label": "Flow Director 시각적 QA",
+          "sub": "얼굴, 의상, 180도 축 및 조명"
+        },
+        {
+          "val": "100% IP",
+          "label": "모든 프레임이 당신의 것입니다.",
+          "sub": "NLE로 깔끔한 1080p/4K 영상을 내보내세요."
+        }
+      ],
+      "workflowEyebrow": "인디 영화 감독들이 본 촬영과 SceneFlow AI를 결합하는 방법",
+      "workflowTitle": "핵심 퍼포먼스는 카메라로 촬영하고, 그 주변의 비용이 많이 드는 환경은 자동화하세요.",
+      "stepPrefix": "단계",
+      "steps": [
+        {
+          "title": "Lock Real 캐스트 & 세트 플레이트",
+          "body": "배우의 헤드샷, 의상 사진, 그리고 실제 촬영본의 스틸 이미지를 SceneFlow의 Continuity Vault에 업로드하여, 모든 AI 생성 샷이 실제 카메라 패키지와 일치하도록 하세요."
+        },
+        {
+          "title": "비용이 많이 드는 장면을 빠르게 초안으로 제작하기 (360p)",
+          "body": "Audience Resonance™로 스크립트를 최적화한 다음, 항공 촬영, SF/시대극 배경, 군중 장면, 스턴트, 픽업 샷(추가 촬영분)을 초당 $0.0232의 비용으로 동시에 제작하십시오. 이는 네이티브 1080p 대비 78% 저렴한 가격입니다."
+        },
+        {
+          "title": "유동 방향 제어 장치 연속성 감사",
+          "body": "멀티모달 시각적 검토 기능은 업스케일 크레딧을 소모하기 전인 360p 초안 단계에서 인물 일관성 저하, 의상 불일치, 조명 급변, 180도 법칙 위반 등의 문제를 감지하여 알려줍니다."
+        },
+        {
+          "title": "업스케일 후 NLE로 가져오기",
+          "body": "편집이 확정된 테이크를 1080p 또는 4K로 업스케일링하여 DaVinci Resolve, Premiere Pro, Avid로 바로 가져올 수 있으며, 단일 타임라인에서 70개 이상의 언어로 된 해외 영화제용 더빙 버전까지 제작할 수 있습니다."
+        }
+      ],
+      "tableTitle": "초저예산 장편 영화 비교 예시: 전통적 제작진 구성 vs. SceneFlow 하이브리드 방식",
+      "tableSubtitle": "주연 배우의 대사는 실사로 유지하되, 로케이션, 세컨드 유닛 액션, VFX, 재촬영 및 프리비즈 작업은 SceneFlow AI에 맡기십시오.",
+      "tableTotalBadge": "총 예산: $140,000–$310,000 → $36,000–$61,000 (약 75% 절감)",
+      "colLineItem": "생산 라인 품목",
+      "colTraditional": "전통적인 인디 촬영",
+      "colHybrid": "SceneFlow 하이브리드 파이프라인",
+      "colImpact": "영향",
+      "mobileTraditional": "전통 방식 촬영",
+      "mobileHybrid": "SceneFlow Hybrid",
+      "costRows": [
+        {
+          "lineItem": "이색적/시대극 촬영지, 촬영 허가 및 출장 촬영팀",
+          "traditional": "35,000달러~80,000달러",
+          "sceneflow": "$45–$180 (AI 로케이션 플레이트 및 장면)",
+          "savings": "최대 95%"
+        },
+        {
+          "lineItem": "제2유닛 액션, 스턴트, 항공 촬영 및 VFX 시퀀스 (5~10분)",
+          "traditional": "40,000달러~100,000달러",
+          "sceneflow": "$43–$86 (360p 초안 → 1080p/4K 업스케일)",
+          "savings": "최대 95%"
+        },
+        {
+          "lineItem": "추가 촬영, 재촬영 및 연속성 보완용 삽입 촬영",
+          "traditional": "15,000달러~35,000달러",
+          "sceneflow": "$15–$40 (주조 고정형 AI 인서트)",
+          "savings": "최대 95%"
+        },
+        {
+          "lineItem": "프리비즈 애니매틱, 투자 유치용 피치 영상 및 영화제 출품용 더빙(70개 이상 언어)",
+          "traditional": "15,000달러~35,000달러",
+          "sceneflow": "$26~$95 (당일 피치 및 더빙)",
+          "savings": "최대 95%"
+        },
+        {
+          "lineItem": "주요 출연진 실사 촬영 (카메라에 담긴 모습 유지)",
+          "traditional": "35,000달러~60,000달러",
+          "sceneflow": "$35,000–$60,000 (집중 히어로 대화의 날)",
+          "savings": "응축된 품질"
+        }
+      ],
+      "crossLinkPrompt": "화이트 라벨 방식의 고객용 영상 서비스나 정기적인 소셜 미디어 영상 시리즈도 제공하고 계신가요?",
+      "crossLinkVsp": "화이트 라벨 VSP 솔루션",
+      "crossLinkCreators": "소셜 크리에이터 솔루션"
+    }
   }
 }

@@ -1582,7 +1582,14 @@
     "footerAboutLeadership": "关于我们与领导团队",
     "requestAccess": "申请访问权限",
     "threeStepWorkflow": "三步工作流（自动模式 + 导演控制）",
-    "twoPerspectives": "创作者与白标工作室"
+    "twoPerspectives": "创作者与白标工作室",
+    "vspSolutionNav": "视频代理机构 (VSP)",
+    "creatorsSolutionNav": "社交创作者",
+    "filmmakersSolutionNav": "电影制作人",
+    "solutionsByUseCase": "按应用场景划分的解决方案",
+    "platformAndPricing": "平台与定价",
+    "realEstate360Sub": "360° 房产与生活导览",
+    "footerLiveCondoTour": "360° 房产实景导览演示"
   },
   "floatingNav": {
     "whoItsFor": "受众路径",
@@ -2075,7 +2082,7 @@
           ],
           "retailRangeLabel": "$199–$1,200",
           "estComputeUsd": 28,
-          "estOperatorUsd": 88,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "~1.75 小时",
           "keyAdvantage": "专为本地建站与广告公司提供白标视频履约（总成本仅 ~$116）— 自动输出全套 9:16 社媒竖屏短片。"
         }
@@ -2582,7 +2589,8 @@
     "videoLanguageCount": "{count, plural, other {# 种语言}}",
     "supportingCreditsLine": "按使用量计费 · 无需向代理商分成 · 支持 14 种界面语言及 70 多条音轨",
     "pricingShort": "定价",
-    "renderedViaCredits": "使用 SceneFlow 积分渲染"
+    "renderedViaCredits": "使用 SceneFlow 积分渲染",
+    "scrollToSolutions": "了解 SceneFlow 的适用对象"
   },
   "twoModes": {
     "eyebrow": "我们消除的阻力",
@@ -4710,87 +4718,87 @@
     },
     "plans": {
       "explorer": {
-        "name": "Explorer — 开始你的第一部电影",
-        "description": "将您的想法转化为结构化的 Blueprint，选择角色并预览您的第一个配音场景，然后在完成电影时订阅并添加制作人员。",
+        "name": "探索者 —— 开启你的第一部影片",
+        "description": "将您的创意转化为结构化的蓝图，选定角色，并预览首个包含配音的 Smart 4K Express 场景——随后订阅即可解锁批发级算力。",
         "features": [
-          "一次性购买（30天工作室试飞）",
+          "一次性购买（30 天 Studio Test Flight）",
           "750 点数（购买后 90 天到期）",
-          "5 GB 试用存储（30 天 — 订阅以保留保管库）",
-          "完全工作室访问 + 制作脚本导出（PDF、FDX、Fountain）",
-          "MP4 导出（任意分辨率）"
+          "5 GB 试用存储空间（30 天——订阅以保留保险库）",
+          "智能 4K 快速预览 + 制作剧本导出（PDF、FDX、Fountain）",
+          "MP4 导出与 AI 配音（支持 70 多种语言）"
         ]
       },
       "subscriptions": [
         {
           "id": "hobbyist",
-          "name": "Creator & Vault 创作者版",
-          "description": "独立创作者与资产库托管 — 零门槛创作并全年托管角色、克隆音色与放映室链接",
+          "name": "创作者入门版（按需付费）",
+          "description": "方案 1 · 创作者（按需付费）——利用 2,000 点（有效期 12 个月）的额度，独立制作 Smart 4K Express 影片、预告片及配音预演（pre-vis），无需每月承诺付费。",
           "features": [
-            "完整工作室平台权限与连贯性资产库托管",
-            "每月含 2,000 积分",
-            "未使用的月度积分在周期结束时到期",
-            "25 GB 活跃连贯性资产库",
-            "1 个自定义音色克隆与 70+ 语言 AI 配音",
-            "解锁 $25 与 $100 12个月有效期加购积分包",
-            "随时扩容存储（+$15/月每100GB）或 $19/月暂停托管"
+            "预付费套餐——无需按月缴纳账单",
+            "包含 2,000 点使用额度（按零售计算费率的 1.8 倍计算）",
+            "每包自购买之日起有效期为 12 个月。",
+            "智能 4K 极速影院（无锁版，支持当日 2–4 小时送达）",
+            "25 GB 动态连续性存储库（保留演员阵容、服装及布景）",
+            "1个定制语音克隆与70多种语言AI配音",
+            "随时升级至 Creator Express（每月 29 美元），即可解锁 1.40 倍批发算力。"
           ]
         },
         {
           "id": "express",
-          "name": "Creator Express",
-          "description": "Track 1 · 4K Express Creators — built for weekly YouTube storytellers & documentary channels with 1.40× wholesale compute (~$21/15-min ep, ~$68/50-min doc) and 50 GB Continuity Vault",
+          "name": "创作者快车",
+          "description": "方案 1 · 4K Express 创作者版 —— 专为每周更新的 YouTube 叙事类及纪录片频道打造，包含 1.40 倍批发价算力（约 21 美元/15 分钟剧集，约 68 美元/50 分钟纪录片）及 50 GB Continuity Vault 存储空间。",
           "features": [
-            "Unbundled SaaS + Wholesale Compute (1.40× COGS on all generations)",
-            "1,000 starter credits/month included + $0.01/cr 12-month top-ups",
-            "Smart 4K Express + Native 4K Hero Stills (Same-Day 2–4 hr delivery)",
-            "50 GB Active Continuity Vault for recurring host & character locks",
-            "1080p Documentary Hybrid hero clips & live-action clip mixing",
-            "2 custom voice clones & 70+ language stem-separated dubbing",
-            "Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs"
+            "解耦 SaaS + 批发算力（各代产品均为 1.40 倍销售成本）",
+            "每月包含 1,000 点初始额度 + 12 个月内每点 0.01 美元的充值费率",
+            "智能 4K 极速视频 + 原生 4K 精选静态图（当日 2–4 小时交付）",
+            "用于主机与角色定期锁定的 50 GB 活跃连续性存储库",
+            "1080p 纪录片：混合型“英雄”片段与实拍片段的混剪",
+            "2个定制语音克隆与70多种语言的分轨配音",
+            "解锁 25 美元（2,500 信用点）和 100 美元（10,000 信用点）的批发附加包"
           ]
         },
         {
           "id": "starter",
-          "name": "Filmmaker & Pre-Vis 制片人版",
-          "description": "分章发布、视频播客与融资预演 — 打造 5–15 分钟剧集并混合实拍与 AI 镜头",
+          "name": "创作者工作室",
+          "description": "方案 1 · 资深创作者与周更频道 —— 所有 4K Express 及 Full-Motion 模型均享 1.35 倍更低算力成本，包含 100 GB 存储空间、5 个语音克隆及 2 个使用席位。",
           "features": [
-            "包含 Creator & Vault 全部功能，并新增：",
-            "每月含 4,500 积分",
-            "未使用的月度积分在周期结束时到期",
-            "50 GB 活跃连贯性资产库",
-            "支持实拍素材上传与 AI 电影片段混编",
-            "2 个自定义音色克隆与优先邮件支持",
-            "专为 5–15 分钟分章剧集与 Pre-Vis 融资演示打造"
+            "包含 Creator Express 的所有内容，外加：",
+            "1.35倍批发算力（约20.70美元/15分钟剧集 · 约65美元/50分钟智能4K影片）",
+            "每月包含 1,500 点初始额度 + 12 个月内每点 0.01 美元的充值费率",
+            "100 GB 活跃连续性存储库 + 2 个团队席位",
+            "所有 4K 极速与全动态模型（Omni、Veo 3.1、Kling）+ 优先队列",
+            "5个定制语音克隆与70多种语言的分轨配音",
+            "优先电子邮件支持"
           ]
         },
         {
           "id": "pro",
-          "name": "Operator Pro — 白标视频服务旗舰版",
-          "description": "白标视频服务商旗舰方案 — 以自有品牌运营回忆录、房产与企业培训业务，含 150 GB 客户资产库与 4K 制作",
+          "name": "Operator Pro — 白标业务",
+          "description": "旗舰级白标视频服务业务——以自有品牌运营高利润的工作室（涵盖回忆录、纪录片、房地产或培训视频领域），并享有 1.35 倍算力资源、150 GB 安全存储空间及 25 个客户专属门户。",
           "features": [
-            "包含 Filmmaker & Pre-Vis 全部功能，并新增：",
-            "每月含 10,000 积分 + 专享 $250 大额积分包（$0.010/分）",
-            "未使用的月度积分在周期结束时到期",
-            "150 GB 客户与连贯性资产库（25 个品牌客户门户）",
-            "100% 白标客户门户 + 移动端 PWA 与 EXIF GPS 自动清理",
-            "Veo 3.1 4K 画质、5 个音色克隆与 BYOK 自有密钥支持",
-            "3 个团队席位与优先技术支持",
-            "3 个团队席位（看板 SLA、客户 CRM、QA 审片员）与优先支持"
+            "创作者工作室的所有功能，外加：",
+            "每月 3,500 点初始额度 + 1.35 倍批发算力费率及 250 美元批量包（0.01 美元/点）",
+            "未使用的月度额度将在周期结束时失效。",
+            "150 GB 活跃客户与业务连续性存储库（25 个品牌化客户门户）",
+            "100%白标客户准入流程、29美元“蓝图”通行证、持续服务与筛选室",
+            "移动端配套 PWA + 自动移除 EXIF GPS 信息及授权记录账本",
+            "4K 极速与全动态模式 (Veo 3.1 4K)、5 个语音克隆及 BYOK（20% 费用）",
+            "3 个团队席位（看板 SLA、客户 CRM、QA 审核员）及优先支持服务"
           ]
         },
         {
           "id": "studio",
-          "name": "Agency Scale — 多PM机构版",
-          "description": "多项目经理白标代理机构与企业团队 — 自定义域名、10 个带额度管控的 PM 席位与 750 GB 资产库",
+          "name": "代理机构规模 —— 多项目经理工作室",
+          "description": "支持多项目经理（PM）的白标代理机构、企业学习与发展（L&D）团队及高产量项目组 —— 提供自定义域名品牌标识、10个带额度限制的PM席位、750 GB云端存储空间，以及低至1.30倍的批发算力费率。",
           "features": [
-            "包含 Operator Pro 全部功能，并新增：",
-            "每月含 45,000 积分与最低大额加购单价",
-            "未使用的月度积分在周期结束时到期",
-            "750 GB 客户资产库（不限客户门户数量）",
-            "自定义域名门户 + 多 PM 权限隔离、语种自动派单与客户 CRM 记分卡",
-            "Veo 3.1 4K 优先队列、25 个音色克隆、剧集整套委派与一键草稿清理",
-            "10 个团队席位（工作空间切换器与 QA 审片员）+ 专属客户经理",
-            "可按需提供企业级 SLA"
+            "包含 Operator Pro 的所有功能，外加：",
+            "每月 12,000 点初始额度 + 最低 1.30 倍批发算力费率及 0.01 美元/点的批量购买价",
+            "未使用的月度额度将在周期结束时失效。",
+            "750 GB 活跃客户与业务连续性存储库（无限量客户门户）",
+            "自定义域名门户 + 多项目经理（PM）RBAC 权限控制、区域/语言自动路由及客户 CRM 评分卡",
+            "Veo 3.1 4K 优先队列、25 个语音克隆、Series 委托及 15% BYOK 费用",
+            "10 个团队席位（支持工作区切换与 QA 审核）+ 专属客户经理",
+            "可应要求提供企业级 SLA"
           ]
         }
       ]
@@ -5424,70 +5432,70 @@
     "pathBadge": "路径 2 · 客户专属白标工作室",
     "mobileStrip": {
       "blueprint": "蓝图",
-      "express4k": "故事板 MP4 / 极速版",
-      "fullMotion": "全动态 4K",
-      "netSuffix": "净利"
+      "express4k": "10–15米 Express 4K",
+      "fullMotion": "混合 4K 功能",
+      "netSuffix": "净"
     },
-    "ladderDisclosureTitle": "客户报价示例梯队（你自定 $49 / $149 / $699）与利润测算",
-    "ladderDisclosureSubtitle": "83%–92% 净利润率 · 0% 平台抽成 · 对比 $149/月 Pro 与 $499/月 Scale 平台成本",
-    "ladderEyebrow": "客户零售报价示例（$49 / $149 / $699）· 独立于 SceneFlow 平台订阅费",
-    "ladderTitle": "从自动化蓝图到报价门控 4K 成片，稳享 83%–92% 净利润率",
-    "zeroRevShare": "0% SceneFlow 收入分成",
-    "creditTiersLink": "查看平台方案（$149 Pro · $499 Scale）→",
+    "ladderDisclosureTitle": "客户报价阶梯示例（$49 / $149 / $699，由您设定）及利润率测算",
+    "ladderDisclosureSubtitle": "86%–92% 扣除人工前利润率 · 0% SceneFlow 收入分成 · 对比每月 149 美元（Pro 版）及 499 美元（Scale 版）的平台费用",
+    "ladderEyebrow": "您可自行设定的客户收费示例（$49 / $149 / $699）· 独立于 SceneFlow SaaS 定价",
+    "ladderTitle": "从自动化蓝图到需报价确认的 4K 生产，保持 86%–92% 的人工成本前利润率",
+    "zeroRevShare": "SceneFlow 0% 收入分成",
+    "creditTiersLink": "SceneFlow 平台方案（Pro 版 $149 · Scale 版 $499）→",
     "tiers": [
       {
-        "price": "$49",
-        "offer": "自动化蓝图 + 真实照片形象包",
-        "badge": "客户定价示例 · 自盈利获客入口",
-        "compute": "~$4 算力",
-        "pm": "0 分钟 PM ($0)",
-        "profit": "+$45 净利润",
-        "margin": "~92% 利润率",
-        "detail": "全自动客户采集、15 章节有声故事板、可选真实照片融合与 AR 评分。在「请求报价」节点停下，不提前消耗成片算力。"
+        "price": "49美元",
+        "offer": "自动化蓝图 + 肖像相似度验证通过",
+        "badge": "客户费用示例 · 自费服务受理",
+        "compute": "约 4 美元的计算资源",
+        "pm": "0分钟下午时段（$0）",
+        "profit": "+45美元净利润",
+        "margin": "约 92% 的利润率",
+        "detail": "系统自动处理客户需求，提供包含旁白的15章节分镜脚本，并支持基于实景照片的相似度迭代及AR预览。在您正式投入渲染预算之前，流程会在“报价申请”阶段适时暂停，确保决策灵活。"
       },
       {
-        "price": "$149",
-        "offer": "1080p 故事板 MP4 / 极速 4K 剪辑",
-        "badge": "客户定价示例 · 当日交付产品",
-        "compute": "~$7 算力",
-        "pm": "~15 分钟 PM (~$12)",
-        "profit": "+$110 净利润",
-        "margin": "~85% 利润率",
-        "detail": "服务商可配置的独立 1080p 故事板 MP4（适合活动快交），或报价通过后的极速 4K 静态影院+配音+配乐当日交付。"
+        "price": "149美元",
+        "offer": "Express 4K 里程碑致敬视频（10–15分钟）",
+        "badge": "客户收费示例 · 当日交付成果",
+        "compute": "约 17 美元的计算资源",
+        "pm": "约 1 小时项目管理（约 35 美元）",
+        "profit": "+97美元净利润",
+        "margin": "约 89% 处于临产前状态",
+        "detail": "当日交付的 10–15 分钟 4K 纪念短片（约 110 个经导演构思的画面），克隆配音与配乐仅需 2–4 小时即可完成——或者升级选择 30–60 分钟的深度回忆录长片（费用 299–399 美元 · 算力费用 32–51 美元）。"
       },
       {
-        "price": "$699",
-        "offer": "报价门控全动态 4K 成片制作",
-        "badge": "客户定价示例 · 旗舰方案",
-        "compute": "~$38 算力",
-        "pm": "~90 分钟 PM (~$88)",
-        "profit": "+$624 净利润",
-        "margin": "~83% 利润率",
-        "detail": "审核蓝图范围、设定客户报价与硬性积分上限，启动并行制作智能体、FlowDirector 质检、放映室签收及 70+ 语言配音。"
+        "price": "699美元",
+        "offer": "混合式全动态 4K 纪录片（30–50 分钟）",
+        "badge": "客户费用示例 · 旗舰套餐",
+        "compute": "约 98 美元的计算资源",
+        "pm": "下午约3小时（约105美元）",
+        "profit": "+496美元净利润",
+        "margin": "约 86% 处于临产前阶段",
+        "detail": "15% 全动态 Omni 核心场景 + 85% Smart 4K Express，包含客户署名额度限制、FlowDirector 质量保证、审片室确认及 70 多种语言配音。"
       }
     ],
-    "previewStorefrontDemo": "预览白标客户门户示例 →",
+    "previewStorefrontDemo": "预览白标客户店面示例 →",
     "previewStorefrontShort": "预览白标客户店面示例 →",
     "proMath": {
-      "title": "平台成本：$149/月 Operator Pro · 3,500 积分/月",
-      "badge": "已解锁 $0.0100/cr 批量套餐",
-      "item1Lead": "故事板 MP4 / 极速 4K 剪辑：",
-      "item1Body": "约 700 积分（~$7）+ ~15 分钟人工 → $149 客户示例价 = +$110 净利（~85%）。每月 3,500 积分可支撑约 14 单（$1,806/月营收）。",
-      "item2Lead": "报价门控全动态 4K 成片：",
-      "item2Body": "约 3,800 积分（~$38）+ ~90 分钟人工 → $699 客户示例价 = +$624 净利（~83%）。首单即可覆盖 Operator Pro 费用 4 倍。"
+      "title": "平台费用：$149/月 Operator Pro · 3,500 cr/月",
+      "badge": "1.35倍批发算力 + 0.01美元/cr 充值",
+      "item1Lead": "10–15分钟致敬短片（149美元） · 30–60分钟专题片（299–399美元）：",
+      "item1Body": "针对售价 149 美元、时长 10–15 分钟的“Tribute”视频，计算出的成本约为 17 美元（扣除人工成本前的利润率约为 89%）；针对售价 299–399 美元、时长 30–60 分钟的“Feature”视频，计算出的成本为 32–51 美元（扣除人工成本前的利润率约为 87%–89%）。",
+      "item2Lead": "混合式全动态 4K 纪录片（699 美元）：",
+      "item2Body": "约 98 美元算力成本（15% Omni + 85% Smart 4K）+ 约 3 小时项目管理 → 699 美元客户收费示例 = 净赚 496 美元（约 86% 的人工前利润率）。仅需一笔订单，即可覆盖 Operator Pro 三倍的成本。"
     },
     "scaleMath": {
-      "title": "平台成本：$499/月 Agency Scale · 12,000 积分/月",
-      "badge": "10 PM Seats · 自定义域名",
-      "item1Lead": "高并发极速 / 故事板交付：",
-      "item1Body": "每月含 12,000 积分可交付约 64 单极速版（~700 积分/单），按 $149 计可达 $8,256/月总营收，0% 抽成。",
-      "item2Lead": "机构混合订单组合：",
-      "item2Body": "9 部全动态 4K（~34,200 积分 @ $699）+ 15 部极速版（~10,500 积分 @ $149）= $8,685/月总营收。"
+      "title": "平台费用：499美元/月（代理商规模）· 12,000点数/月",
+      "badge": "1.30倍批发价 · 10个席位 · 15%自备密钥（BYOK）",
+      "item1Lead": "高吞吐量 Express 4K Slate：",
+      "item1Body": "每月包含 12,000 点初始点数（cr）及最低 1.30 倍的批发算力费率，支持制作 7 部以上时长 10–15 分钟的短片（价值 149 美元）或 3 部完整的 60 分钟长片（价值 349 美元）；后续批量充值仅需 0.01 美元/点，且无需分成（0% 收益分成）。",
+      "item2Lead": "代理与经纪混合业务组合：",
+      "item2Body": "混合式全动态 4K 影片（计算成本约 98 美元，零售价 699 美元）与 30–60 分钟极速影片（计算成本约 42 美元，零售价 349 美元）可带来每月 5,000 至 10,000 美元以上的总收入（此数据未扣除 250 美元/25,000 点数——即每点数 0.0100 美元——的批量充值费用）。"
     },
-    "realEstateHubEyebrow": "垂直领域专属白标方案 · 房地产 8K 360° 导览™ 与影像档案",
-    "realEstateHubTitle": "创办一家房地产 8K 360° 全景看房工作室、人生回忆录服务机构或独立代理公司",
-    "realEstateHubDesc": "欢迎访问我们的房地产专区，探索针对该行业的专属解决方案与应用指南——包括交互式 8K 360° 环绕全景看房、改造前后的场景对比展示，以及支持英语、西班牙语、日语和泰语的原生经纪人协作功能。",
-    "realEstateHubCta": "房地产与 8K 360° 全景漫游",
+    "realEstateHubEyebrow": "专属白标垂直解决方案 · 房地产实景 360° 沉浸式看房",
+    "realEstateHubTitle": "创办一家提供白标服务的房地产 360° 全景与实景导览工作室、回忆录服务机构或相关代理公司",
+    "realEstateHubDesc": "将未经修饰的智能手机原始照片转化为无缝的“True-Space”360°全景空间、虚拟整理与装饰效果、生动的居住体验动态短片，以及支持多语言（英、西、日、泰）的15分钟社交导览——适用范围涵盖从15万美元的公寓到1000万美元的豪宅等各类房产。",
+    "realEstateHubCta": "360° 房产与生活导览",
     "memoirHubCta": "视频回忆录",
     "indieStudiosHubCta": "独立与品牌工作室",
     "modularAddons": {
@@ -5510,7 +5518,7 @@
         {
           "title": "Vault 托管暂停模式",
           "price": "每月 19 美元",
-          "detail": "在季节性业务淡季期间，将客户的 Screening Room 链接及 Continuity Vaults 保持为只读状态。"
+          "detail": "在业务淡季期间，将客户审片室（Screening Room）链接及连续性资料库（Continuity Vaults）保持为只读状态。"
         },
         {
           "title": "自定义域名与额外项目经理席位",
@@ -5526,8 +5534,8 @@
     },
     "expand": "展开",
     "collapse": "折叠",
-    "longformCraftDisclosureTitle": "查看客户成片工艺深度解析 · 68 分钟人生故事与房产翻新方案",
-    "condoLiveCta": "Try $185K Condo 360°"
+    "longformCraftDisclosureTitle": "审核客户交付样片 · 68分钟人生故事与房产改造纪实",
+    "condoLiveCta": "体验 18.5 万美元公寓的 360° 全景"
   },
   "immersiveTour": {
     "eyebrowPrimary": "可选房地产增值服务 · SceneFlow 沉浸式导览™",
@@ -5644,15 +5652,15 @@
   },
   "pricingExtras": {
     "prelaunchBannerLead": "发布前受邀访问权限：",
-    "prelaunchBannerBody": "自助结账功能已暂停。请选择下方任一方案，申请 Studio 抢先体验权限及由管理员分配的额度——今日无需支付费用。",
-    "explorerRateLine": "一次性 · $0.0120/点数 · 90天",
+    "prelaunchBannerBody": "自助结账功能已暂停。请选择下方任意层级，申请 Studio 抢先体验权限及由管理员分配的额度——今日无需付款。",
+    "explorerRateLine": "一次性 · 2.0倍零售价 · 90天",
     "mobileFilterAll": "所有方案 (5)",
-    "mobileFilterCreators": "创作者（29–49美元）",
-    "mobileFilterVsps": "VSP（149–599美元）",
+    "mobileFilterCreators": "创作者（29–49 美元）",
+    "mobileFilterVsps": "VSP（149–499美元）",
     "track1Header": "板块一 · 创作者与独立电影人",
-    "track1Sub": "29美元 按需付费 · 49美元/月 工作室版",
-    "track2Header": "方向 2 · 白标视频工作室 (VSP)",
-    "track2Sub": "代理商零分成 · 每月 149–599 美元",
+    "track1Sub": "$29 按需付费 · $29/月 Express · $49/月 Studio",
+    "track2Header": "赛道 2 · 白标视频工作室 (VSP)",
+    "track2Sub": "代理商零分成 · 每月 149–499 美元",
     "track1Pill": "赛道 1 · 创作者",
     "track2Pill": "路径 2 · 白标 VSP",
     "oneTimePayg": "一次性 · 按需付费",
@@ -5660,101 +5668,101 @@
     "annualSaveSuffix": "/年 · 免费 2 个月",
     "creditsPayg": "点数（按需付费）",
     "compareDisclosureTitle": "并排对比全部 6 个信用等级",
-    "compareDisclosureSubtitle": "点数、单点费率、Continuity Vault 存储及 VSP 利润率计算",
+    "compareDisclosureSubtitle": "包含的额度、批发计算倍数、Vault 存储及 VSP 计算方式",
     "compareDisclosureBadge": "表格",
-    "tableEyebrow": "双轨额度层级对比 · 创作者与白标视频工作室",
-    "tableTitle": "比较使用额度、Continuity Vault 存储空间及白标权限",
-    "seeVspMargins": "查看客户报价示例与利润测算 →",
+    "tableEyebrow": "双轨式独立定价 · 创作者与白标视频工作室",
+    "tableTitle": "比较批发算力倍数、业务连续性存储库（Continuity Vault）及白标权益",
+    "seeVspMargins": "查看客户费用与利润率示例 →",
     "previewStorefront": "预览白标客户店面示例 →",
     "tableCols": {
       "tier": "层级",
       "track": "追踪",
-      "price": "价格与账单",
+      "price": "价格与计费",
       "credits": "包含额度与费率",
       "vault": "连续性保险库",
-      "capabilities": "能力与 VSP 额度成本及客户收费的测算对比"
+      "capabilities": "能力与批发算力：与客户收费模式的对比"
     },
     "tableRows": [
       {
         "tier": "9美元探索者",
         "track": "TestFlight",
         "price": "一次性 9 美元",
-        "credits": "750 点数（$0.0120/点数 · 90 天）",
+        "credits": "750 cr（零售价的 2.0 倍 · 90 天）",
         "vault": "5 GB（30 天试用）",
-        "bestFor": "完整四室工作室体验、Blueprint AR 及首个配音场景"
+        "bestFor": "4室全套工作室实地体验，Blueprint AR 与 Smart 4K Express 抢先预览"
       },
       {
         "tier": "29美元创作者入门版（按需付费）",
         "track": "赛道 1 · 创作者",
         "price": "29美元按需付费",
-        "credits": "2,000 点数（$0.0145/点数 · 12 个月）",
+        "credits": "200亿（零售额的1.8倍 · 12个月）",
         "vault": "25 GB · 1 个语音克隆",
-        "bestFor": "面向独立电影制作人与预告片制作，无需每月绑定合约"
+        "bestFor": "Smart 4K Express 无锁版，无需每月合约"
       },
       {
-        "tier": "$29/mo Creator Express",
-        "track": "Track 1 · Creators",
-        "price": "$29/mo ($290/yr)",
-        "credits": "1,000 cr/mo · 1.40× wholesale",
-        "vault": "50 GB · 2 voice clones",
-        "bestFor": "Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)"
+        "tier": "创作者极速版：每月 29 美元",
+        "track": "赛道 1 · 创作者",
+        "price": "每月 29 美元（每年 290 美元）",
+        "credits": "每月 1,000 信用额度 · 1.40 倍批发价",
+        "vault": "50 GB · 2 个语音克隆",
+        "bestFor": "面向 YouTube 创作者的每周叙事视频与纪录片制作（约 21 美元/15 分钟集 · 约 68 美元/50 分钟智能 4K 纪录片，2–4 小时交付）"
       },
       {
-        "tier": "创作者工作室：每月 49 美元",
+        "tier": "创作者工作室 49美元/月",
         "track": "赛道 1 · 创作者",
         "price": "每月 49 美元（每年 490 美元）",
-        "credits": "每月 1,500 点数（$0.0109/点数）",
-        "vault": "50 GB · 2 个语音克隆",
-        "bestFor": "分集内容、播客、真人实拍混合制作及预演（Pre-Vis）"
+        "credits": "每月 1,500 亿 · 1.35 倍批发价",
+        "vault": "100 GB · 5 个克隆 · 2 个席位",
+        "bestFor": "所有 4K Express 及 Full-Motion 机型，优先队列（约 20.70 美元/15 分钟 · 约 65 美元/50 分钟 Smart 4K）"
       },
       {
         "tier": "Operator Pro 每月 149 美元",
         "track": "路径 2 · 白标 VSP",
         "price": "每月 149 美元（每年 1,490 美元）",
-        "credits": "每月 3,500 cr · 批量单价 $0.0100/cr",
+        "credits": "每月 3,500 积分 · 批发价的 1.35 倍",
         "vault": "150 GB · 25 个客户门户",
-        "bestFor": "白标门户、4K Veo 3.1、3 席位、BYOK、0% 抽成 · 示例：~700 积分(~$7) 极速版 → $149 客户价(~85% 净利)；10k 积分支撑 ~14 极速或 2–3 全动态($699)/月"
+        "bestFor": "白标门户、移动端 PWA、3 个席位、BYOK（20%）、0% 收入分成 · 示例：约 17 美元算力成本（10–15 分钟 Tribute 视频，售价 149 美元） · 32–51 美元算力成本（30–60 分钟 Feature 视频，售价 299–399 美元）"
       },
       {
-        "tier": "代理机构规模版：每月 599 美元",
+        "tier": "代理机构规模版：每月 499 美元",
         "track": "路径 2 · 白标 VSP",
-        "price": "每月 599 美元（每年 5,990 美元）",
-        "credits": "每月 12,000 点 · 批量单价 $0.0100/点",
+        "price": "每月 499 美元（每年 4,990 美元）",
+        "credits": "每月 12,000 信用额度 · 1.30 倍批发价",
         "vault": "750 GB · 无限门户",
-        "bestFor": "自定义域名、10 个带积分上限的 PM/QA 席位、4K+ 优先队列 · 示例：12k 积分/月支撑 ~64 极速($149 = $8.2k)或 9 全动态($699) + 15 极速($8.6k)"
+        "bestFor": "自定义域名、10个带额度上限的PM/QA席位、4K+优先级队列、15% BYOK费用 · 最低代理商计算费率 + 250美元批量包（0.0100美元/额度）"
       }
     ],
     "creditGuideEyebrow": "通俗易懂的信贷指南 · 办理前明确确切费用",
-    "creditGuideNote": "Pro/Scale 批量包：$0.0100/cr（$250 / 25,000 cr） · $9 Explorer：750 cr（$0.0120/cr） · BYOK = 20% 平台费",
+    "creditGuideNote": "订阅用户充值：$0.0100/点数（批量：$25 / $100 / $250） · 批发：1.30–1.40 倍销售成本 (COGS) · BYOK：Pro 版 20% / Scale 版 15%",
     "creditGuideItems": [
       {
-        "label": "蓝图与故事圣经",
+        "label": "蓝图与故事设定集",
         "cost": "约 25–60 学分",
         "note": "在渲染画面之前，对剧本、观众共鸣评分及叙事节点进行迭代优化。"
       },
       {
-        "label": "静态影像与全景实景搭建",
-        "cost": "约 10–30 cr/帧",
-        "note": "采用交叉角度、固定四壁布局的场景搭建，总计约 120 个镜头。"
+        "label": "Nano Banana 3 静态图像与场景布置",
+        "cost": "约 5–23 cr/帧",
+        "note": "Smart 4K Express（1K 草图 + 2K/4K 超分辨率放大），按订阅用户批发算力费率（1.30×–1.40×）计费。"
       },
       {
         "label": "4K / 1080p 电影级片段",
         "cost": "约 120–220 cr / 8秒",
-        "note": "Veo 3.1 动态与原生口型同步镜头，支持预渲染成本预览。"
+        "note": "Veo 3.1 动作与原生口型同步镜头，支持预渲染成本预览。"
       },
       {
-        "label": "全局音频与巡演回放",
+        "label": "全局音频与导览回放",
         "cost": "低算力 · 0 积分播放",
         "note": "无需重新渲染视频即可切换 70 多条配音轨道 · 0 次观看。"
       }
     ],
-    "vspExampleLabel": "平台积分成本 vs. 你设定的客户报价示例",
-    "vspExamplePro": "~700 积分（~$7）极速/故事板 MP4 → $149 客户示例价（~85% 净利）。3,500 积分/月可做约 14 单极速或 2–3 单全动态（$699）。",
-    "vspExampleScale": "12,000 积分/月（~$0.0133/积分 + $0.0100 批量包）可做约 64 单极速（$149）或 11 单全动态（$699），月营收 $8k+。",
+    "vspExampleLabel": "批发计算成本与您设定的客户收费示例",
+    "vspExamplePro": "按“批发算力成本 × 1.35”计费，外加每月 3,500 点初始额度 → 制作时长 10–15 分钟、售价 149 美元的 Tribute 视频，算力成本约为 17 美元（约占人工成本前费用的 89%）；制作时长 30–60 分钟、售价 299–399 美元的 Feature 视频，算力成本则在 32–51 美元之间。",
+    "vspExampleScale": "1.30倍最低代理算力 + 每月12,000点数 + 15% BYOK（自带密钥）→ 包含可支持制作7个以上Tributes（价值149美元）或3个完整60分钟Features（价值349美元）的额度（超出部分需按0.01美元/点数充值）。",
     "showFewer": "显示较少",
     "moreIncluded": "另包含 {count} 项",
-    "byokDisclosureTitleSuffix": "附加包（25–250 美元）与 BYOK",
-    "byokDisclosureSubtitle": "Continuity Vault 托管、12 个月充值包及 20% BYOK 编排服务"
+    "byokDisclosureTitleSuffix": "批发充值包（25–250美元）与 BYOK（自带密钥）",
+    "byokDisclosureSubtitle": "Continuity Vault 托管、0.01 美元/积分的充值包以及 15%–20% 的 BYOK 编排服务"
   },
   "trustExtras": {
     "disclosureSubtitle": "客户照片、语音及故事绝不用于训练共享 AI · 移除 EXIF GPS 信息 · 一键彻底清除",
@@ -6123,5 +6131,302 @@
         "detail": "智能体批量制作，随时接管精修任意镜头"
       }
     ]
+  },
+  "audienceSolutions": {
+    "ariaLabel": "选择您的 SceneFlow 解决方案",
+    "eyebrow": "智能自动化视频制作平台 · 从创意构思到发布",
+    "headlineLead": "专为驱动而设计",
+    "headlineAccent": "视频制作机构、社交媒体创作者及独立电影人。",
+    "subtitle": "利用自动化的脚本生成与优化、快速的全流程制作、自动化的视觉审核与剪辑以及自动化的发布功能，大规模制作并交付影棚级视频——请在下方选择您的关注重点，以探索相应的工作流程。",
+    "cards": {
+      "vsp": {
+        "badge": "白标客户工作台 · 0% 收入分成",
+        "title": "视频服务提供商 (VSP)",
+        "subtitle": "将仅有单次项目需求的客户（涵盖回忆录、培训、品牌广告、房地产等领域）转化为持续合作的高利润白标工作室业务，且无需向 SceneFlow 支付任何收入分成。",
+        "proofMetric": "80%–94%",
+        "proofLabel": "针对 149 至 1,499 美元客户订单的扣除人工成本前的利润率",
+        "bullets": [
+          "销售售价 149 美元的“极速版 4K 纪念短片”（计算成本约 17 美元）及 699 美元的“全动态精选影片”（计算成本 43–128 美元）",
+          "100%白标客户接入、报价门槛、额度限制及无需登录的筛选室",
+          "“并发生产代理”与“流程调度质控”相结合，将每项任务的预防性维护（PM）工时控制在 1.5 至 2 小时以内。"
+        ],
+        "ctaLabel": "探索 VSP 解决方案",
+        "recommendedPlans": "Operator Pro（149美元/月） · Agency Scale（499美元/月）"
+      },
+      "creators": {
+        "badge": "YouTube、播客、纪录片与短视频",
+        "title": "社交媒体创作者",
+        "subtitle": "实现可持续且高留存的多平台自动化发布节奏——在保持原班配音阵容并覆盖70多种语言的同时，将40小时时长的剧集浓缩至2至4小时。",
+        "proofMetric": "21美元 / 66美元",
+        "proofLabel": "全能智能4K（15分钟剧集 / 50分钟纪录片）",
+        "bullets": [
+          "针对连载剧集、播客及纪录片系列，统一锁定一份“系列设定宝典”与“连贯性资料库”。",
+          "Audience Resonance™ 故事内容质量评估：旨在保护 YouTube 合作伙伴计划及智能电视 RPM",
+          "基于单一母片，一键生成 70 多种语言配音及自动化 Shorts/Reels 精彩片段合集"
+        ],
+        "ctaLabel": "探索社交创作者解决方案",
+        "recommendedPlans": "创作者极速版（29美元/月） · 创作者工作室版（49美元/月）"
+      },
+      "filmmakers": {
+        "badge": "好莱坞真人与AI混合制作",
+        "title": "独立电影人",
+        "subtitle": "将好莱坞“AI与实拍结合”的制作流程引入独立电影领域，从而将外景拍摄、动作戏制作、年代场景搭建、视觉特效（VFX）及补拍的成本最高降低75%。",
+        "proofMetric": "最高达 75%",
+        "proofLabel": "节省外景拍摄、动作戏、视觉特效及补拍的成本",
+        "bullets": [
+          "上传真人演员头像照与现场拍摄素材，生成保持连贯性的 AI 场景及补拍镜头。",
+          "以 360p 快速生成草稿（$0.0232/秒）→ 经由 Flow Director QA 验证 → 将优选内容超分至 1080p/4K",
+          "导出适用于 DaVinci Resolve 或 Premiere Pro 的无文字画面（Clean Plates），或制作提案用样片（Pitch Sizzles）及电影节参展版本。"
+        ],
+        "ctaLabel": "探索电影制作人解决方案",
+        "recommendedPlans": "创作者工作室（49美元/月） · 代理机构规模版（499美元/月）"
+      }
+    }
+  },
+  "solutionPages": {
+    "vsp": {
+      "eyebrow": "白标视频服务提供商 (VSP) · 0% 收入分成",
+      "headlineLead": "将仅有一次项目合作的客户转化为……",
+      "headlineAccent": "高利润视频制作业务",
+      "subtitle": "无论是家庭定制纪念回忆录、企业制作培训课程、品牌发布5分钟宣传片，还是房地产经纪公司，客户都乐意支付149至1,499美元（及以上）的费用，而无需聘请成本高达3,500至25,000美元的专业摄制组。SceneFlow 以您的品牌名义，自动处理素材采集、叙事连贯性把控、并行内容生成以及“Flow Director”质量审核——助您在数小时内交付成果，并保留100%的客户收入。",
+      "ctaPrelaunch": "申请 Operator Pro 访问权限（每月 149 美元）",
+      "ctaLive": "Launch Operator Pro（每月 149 美元）",
+      "ctaStorefront": "预览白标客户店面",
+      "stats": [
+        {
+          "val": "0%",
+          "label": "SceneFlow 收入分成",
+          "sub": "直接向客户开具发票"
+        },
+        {
+          "val": "+501美元–603美元",
+          "label": "净利润 / 699美元项目",
+          "sub": "PM后5–15米全幅度运动"
+        },
+        {
+          "val": "10–29 分钟",
+          "label": "并发代理速度",
+          "sub": "并行波 + 视觉问答"
+        },
+        {
+          "val": "1.30倍–1.35倍",
+          "label": "批发式计算",
+          "sub": "专注于专业版与代理商规模化发展"
+        }
+      ],
+      "rateEyebrow": "Express 4K + 全动态草图与超分辨率放大 · Operator Pro（1.35倍批发价）",
+      "rateTitle": "客户费率表示例（149美元 → 1,499美元）及单项目净现金利润",
+      "charterLink": "创始运营方 90 天特许权益（299 美元）→",
+      "signatureBadge": "签名",
+      "colPackage": "客户资料包",
+      "colPipeline": "管线",
+      "colClientFee": "客户费用",
+      "colCompute": "场景流计算",
+      "colPmLabor": "预防性维护人工费（35美元/小时）",
+      "colNetProfit": "VSP 净利润",
+      "mobileClientFee": "客户费用",
+      "mobileCompute": "计算",
+      "mobilePmLabor": "下午班劳动力",
+      "packages": [
+        {
+          "name": "10–15分钟4K致敬短片（当日加急制作）",
+          "mode": "智能 4K 极速版",
+          "clientFee": "149美元",
+          "compute": "约 17 美元",
+          "pmTime": "1小时（35美元）",
+          "netProfit": "+$97",
+          "margin": "89% 临产前"
+        },
+        {
+          "name": "30–60分钟4K精选回忆短片",
+          "mode": "智能 4K 极速版",
+          "clientFee": "349美元",
+          "compute": "32美元–51美元",
+          "pmTime": "2小时（70美元）",
+          "netProfit": "+$238",
+          "margin": "88% 临产前"
+        },
+        {
+          "name": "5–15分钟全动态商业短片 / 专题短片 / 致敬短片",
+          "mode": "360p 草稿 → 1080p 放大",
+          "clientFee": "699美元",
+          "compute": "$43–$128",
+          "pmTime": "1.5–2小时（53–70美元）",
+          "netProfit": "+501美元至+603美元",
+          "margin": "临产前 82%–94%"
+        },
+        {
+          "name": "50分钟电影级动态影像作品 / 传家珍藏",
+          "mode": "360p 草稿 → 1080p 放大",
+          "clientFee": "999美元–1,499美元",
+          "compute": "311美元–425美元",
+          "pmTime": "3–4小时（105–140美元）",
+          "netProfit": "+$434 至 +$950 及以上",
+          "margin": "58%–79% 临产前"
+        }
+      ],
+      "pillars": [
+        {
+          "title": "以 360p 快速制作草稿 → 仅对优选版本进行超分辨率放大",
+          "body": "以每秒 0.0232 美元的价格（比 1080p 便宜 78%）进行镜头迭代，并仅针对客户确认的成片支付 1.30–1.35 倍放大处理的批发费用——与依赖“输入提示词后听天由命”的自助式工具相比，全动态渲染的算力消耗最高可降低 55%。"
+        },
+        {
+          "title": "Flow Director 视觉质量保证与额度上限",
+          "body": "在进行画质提升之前，多模态视觉审核会对11类缺陷（如身份特征漂移、服装问题、180度轴线违规、音画不同步等）进行核查；同时，针对每个项目设定的硬性额度上限，确保了每一笔客户订单都能保持盈利。"
+        },
+        {
+          "title": "并发生产代理批次",
+          "body": "以并行波次同时处理独立的视频片段——无需人工值守，即可在约 10 分钟内完成 5 分钟广告、约 29 分钟内完成 15 分钟培训或回忆录视频、约 98 分钟内完成 50 分钟长片。"
+        }
+      ],
+      "crossLinkPrompt": "同时也在探索直接创作或混合电影吗？",
+      "crossLinkCreators": "社交创作者解决方案",
+      "crossLinkFilmmakers": "独立电影人解决方案"
+    },
+    "creators": {
+      "eyebrow": "社交媒体与 YouTube 创作者 · 可持续的自动化交付",
+      "headlineLead": "自动化",
+      "headlineAccent": "可持续社交内容引擎",
+      "headlineEnd": "——无需透支精力。",
+      "subtitle": "无论您制作的是 YouTube 纪录片、悬疑故事、视频播客，还是跨平台的 Shorts 与 Reels 短视频，SceneFlow 都能将原本需要 40 小时的人工制作流程缩短至 2–4 小时，并确保各集内容中主持人的形象与视觉风格保持一致；其费用约为每集 15 分钟内容 21 美元（或每部 50 分钟智能 4K 纪录片 66 美元）。",
+      "ctaPrelaunch": "申请创作者快速通道权限（每月 29 美元）",
+      "ctaLive": "开启 Creator Express（每月 29 美元）",
+      "ctaCompare": "对比 $29 按需付费 · $29 快速版 · $49 工作室版",
+      "stats": [
+        {
+          "val": "20.86美元",
+          "label": "15分钟智能4K剧集",
+          "sub": "按中位数 RPM 计算，约 1 万次观看即可回本"
+        },
+        {
+          "val": "66.46美元",
+          "label": "50分钟智能4K纪录片",
+          "sub": "2–4小时同步 · 较500美元FM低87%"
+        },
+        {
+          "val": "40小时 → 4小时",
+          "label": "交付速度提升 90%",
+          "sub": "每月剧集处理量提升 10 倍"
+        },
+        {
+          "val": "70多种语言",
+          "label": "全球音频配音",
+          "sub": "一键触达多语言受众"
+        }
+      ],
+      "pillars": [
+        {
+          "title": "每周频次，全包价约 102 美元/月",
+          "body": "Creator Express（每月 29 美元，包含 1,000 点数，超出部分按 1.40 倍批发价计费）让每周更新的频道每月能以约 102 美元的总成本（单集 25.61 美元）制作并发布四集 15 分钟的 Smart 4K 视频——这一成本比聘请剪辑师和配音员低了 90%。"
+        },
+        {
+          "title": "Audience Resonance™ YPP 保护",
+          "body": "在渲染任何画面之前，先优化开篇吸引力、节奏把控、叙事原创性及事实逻辑连贯性——专为符合 YouTube 合作伙伴计划的原创性标准并最大化平均观看时长（AVD）而打造。"
+        },
+        {
+          "title": "单次生产，实现全渠道覆盖",
+          "body": "发布 16:9 比例的智能电视节目，提取竖屏短视频（Shorts/Reels/TikTok）片段，并匹配 70 多种配音轨道，无需重新剪辑即可触达全球高 RPM（每千次展示收入）的一线市场受众。"
+        }
+      ],
+      "crossLinkPrompt": "准备好将客户制作的项目变现，或是将 AI 与真人实拍相结合了吗？",
+      "crossLinkVsp": "白标 VSP 解决方案",
+      "crossLinkFilmmakers": "独立电影人解决方案"
+    },
+    "filmmakers": {
+      "eyebrow": "独立电影人 · 实拍与AI融合工作室",
+      "headlineLead": "好莱坞 AI 与真人实拍相结合的制作流程 ——",
+      "headlineAccent": "将生产成本降低高达 75%。",
+      "subtitle": "大型制片厂早已将主拍摄与AI生成的场景、二组动作戏、VFX素材及快速预演（pre-vis）结合起来。SceneFlow 让独立导演也能采用这种混合工作流——通过“连续性库”（Continuity Vault）锁定真人演员、服装和布景，确保实拍镜头与AI生成画面能够无缝剪辑衔接。",
+      "ctaPrelaunch": "申请创作者工作室访问权限（每月 49 美元）",
+      "ctaLive": "开启 Creator Studio（每月 49 美元）",
+      "ctaSeed": "申请 Originals Seed 计划",
+      "stats": [
+        {
+          "val": "最高达 75%",
+          "label": "降低拍摄总成本",
+          "sub": "更换拍摄地、动作及补拍"
+        },
+        {
+          "val": "43美元 / 5米",
+          "label": "AI动作/视效组",
+          "sub": "360p 草稿 → 1080p 放大"
+        },
+        {
+          "val": "11 项检查",
+          "label": "Flow Director 可视化质量保证",
+          "sub": "面部、服装、180°轴线与布光"
+        },
+        {
+          "val": "100% IP",
+          "label": "每一帧都属于你",
+          "sub": "将纯净的 1080p/4K 画面导出至非线性编辑软件"
+        }
+      ],
+      "workflowEyebrow": "独立导演如何融合实拍与 SceneFlow AI",
+      "workflowTitle": "拍摄核心表演画面，同时将周围昂贵的场景实现自动化。",
+      "stepPrefix": "步骤",
+      "steps": [
+        {
+          "title": "锁定式铸造与定型板",
+          "body": "将演员头像照、服装照以及实拍阶段的剧照上传至 SceneFlow 的 Continuity Vault，确保每一张 AI 生成的画面都能与您的拍摄器材配置相匹配。"
+        },
+        {
+          "title": "快速草拟高成本场景 (360p)",
+          "body": "利用 Audience Resonance™ 技术优化剧本，随后同步生成航拍镜头、科幻或年代场景、人群画面、特技动作及补拍素材，单价仅为 0.0232 美元/秒——比原生 1080p 格式便宜 78%。"
+        },
+        {
+          "title": "流向调度员连续性审计",
+          "body": "多模态视觉审查功能可在您消耗超分辨率（upscale）额度之前，于 360p 草稿阶段识别出身份特征偏移、服装不匹配、光影突变以及违反 180 度轴线规则等问题。"
+        },
+        {
+          "title": "升频并导入非编软件进行剪辑",
+          "body": "将定剪镜头上变换至 1080p 或 4K，并将纯净素材直接导入 DaVinci Resolve、Premiere Pro 或 Avid；此外，仅需一个时间线即可输出支持 70 多种语言的国际电影节版本配音。"
+        }
+      ],
+      "tableTitle": "超低成本剧情片案例对比：传统摄制组与 SceneFlow 混合模式",
+      "tableSubtitle": "保留主演对白的实拍，同时将场景、二组动作戏、视效（VFX）、补拍及预演（pre-vis）工作交由 SceneFlow AI 处理。",
+      "tableTotalBadge": "总预算：14万–31万美元 → 3.6万–6.1万美元（降幅约75%）",
+      "colLineItem": "生产线项目",
+      "colTraditional": "传统独立拍摄",
+      "colHybrid": "SceneFlow 混合流水线",
+      "colImpact": "影响",
+      "mobileTraditional": "传统射击",
+      "mobileHybrid": "SceneFlow 混合模式",
+      "costRows": [
+        {
+          "lineItem": "异域/年代感取景地、拍摄许可及差旅团队",
+          "traditional": "35,000美元–80,000美元",
+          "sceneflow": "45–180美元（AI场景板与场景）",
+          "savings": "高达 95%"
+        },
+        {
+          "lineItem": "第二摄制组动作、特技、航拍及视效片段（5–10分钟）",
+          "traditional": "40,000美元–100,000美元",
+          "sceneflow": "$43–$86（360p 草稿 → 1080p/4K 放大）",
+          "savings": "高达 95%"
+        },
+        {
+          "lineItem": "补拍、重拍与连贯性补拍镜头",
+          "traditional": "15,000美元–35,000美元",
+          "sceneflow": "15–40美元（铸造锁固式AI嵌件）",
+          "savings": "高达 95%"
+        },
+        {
+          "lineItem": "预演动态分镜、融资推介样片及电影节配音（70多种语言）",
+          "traditional": "15,000美元–35,000美元",
+          "sceneflow": "26–95美元（当日投送与复制）",
+          "savings": "高达 95%"
+        },
+        {
+          "lineItem": "主要演员实拍（保留在镜头中）",
+          "traditional": "35,000美元–60,000美元",
+          "sceneflow": "35,000–60,000美元（“英雄对话”专题日）",
+          "savings": "精粹品质"
+        }
+      ],
+      "crossLinkPrompt": "是否也提供贴牌（白标）客户视频服务或周期性社交媒体系列内容？",
+      "crossLinkVsp": "白标 VSP 解决方案",
+      "crossLinkCreators": "社交创作者解决方案"
+    }
   }
 }

@@ -43,6 +43,13 @@ export const NAV_EXTRAS_COPY = {
   footerStudioAtlas: 'Interactive Studio Atlas',
   footerSocialSmartTv: 'Creators · Films, Series & Podcasts',
   footerAboutLeadership: 'About & Leadership',
+  vspSolutionNav: 'Video Agencies (VSP)',
+  creatorsSolutionNav: 'Social Creators',
+  filmmakersSolutionNav: 'Filmmakers',
+  solutionsByUseCase: 'Solutions by Use Case',
+  platformAndPricing: 'Platform & Pricing',
+  realEstate360Sub: 'Real Estate 360° & Living Tours',
+  footerLiveCondoTour: 'Live 360° Property Tour Demo',
 } as const
 
 export const PERSPECTIVE_ANCHOR_COPY = {
@@ -105,6 +112,7 @@ export const HERO_EXTRAS_COPY = {
     'Usage-based credits · No agency revenue share · 14 interface languages & 70+ audio tracks',
   pricingShort: 'Pricing',
   renderedViaCredits: 'Rendered via SceneFlow Credits',
+  scrollToSolutions: 'See who SceneFlow is built for',
 } as const
 
 export const LANDING_ACTS_COPY = {
@@ -1031,5 +1039,264 @@ export const PROOF_WALKTHROUGH_COPY = {
     tracksAriaLabel: 'Live Studio Proof Walkthrough Tracks',
     segmentsAriaLabel: 'Walkthrough workflow segments',
     scrubberAriaLabel: 'Chapter timeline scrubber',
+  },
+} as const
+
+export const AUDIENCE_SOLUTIONS_COPY = {
+  ariaLabel: 'Choose Your SceneFlow Solution',
+  eyebrow: 'Intelligent Automated Video Production Platform · Concept to Publishing',
+  headlineLead: 'Engineered to Power',
+  headlineAccent: 'Video Agencies, Social Creators & Independent Filmmakers.',
+  subtitle:
+    'Deliver studio-grade video at scale with automated script generation and optimization, fast end-to-end production, automated visual review and editing, and automated publishing—select your focus below to explore your workflow.',
+  cards: {
+    vsp: {
+      badge: 'White-Label Client Studio · 0% Rev Share',
+      title: 'Video Service Providers (VSPs)',
+      subtitle:
+        'Turn one-project clients (memoirs, training, brand commercials, real estate) into a recurring high-margin white-label studio with 0% SceneFlow rev share.',
+      proofMetric: '80%–94%',
+      proofLabel: 'Pre-labor margin on $149–$1,499 client jobs',
+      bullets: [
+        'Sell $149 Express 4K Tributes (~$17 compute) & $699 Full-Motion Signature films ($43–$128 compute)',
+        '100% white-label client intake, quote gate, credit caps & zero-login Screening Rooms',
+        'Concurrent Production Agent + Flow Director QA keeps PM labor under 1.5–2 hrs/job',
+      ],
+      ctaLabel: 'Explore VSP Solution',
+      recommendedPlans: 'Operator Pro ($149/mo) · Agency Scale ($499/mo)',
+    },
+    creators: {
+      badge: 'YouTube, Podcasts, Docs & Short-Form',
+      title: 'Social Media Creators',
+      subtitle:
+        'Automate a sustainable, high-retention multi-platform publishing cadence—compressing 40-hour episodes down to 2–4 hours with locked cast & 70+ language reach.',
+      proofMetric: '$21 / $66',
+      proofLabel: 'All-in Smart 4K (15-min ep / 50-min doc)',
+      bullets: [
+        'Lock one Series Bible & Continuity Vault across recurring episodes, podcasts & docuseries',
+        'Audience Resonance™ story QA built to protect YouTube Partner Program & Smart TV RPM',
+        '1-click 70+ language dubbing + automated Shorts/Reels highlight packs from 1 master',
+      ],
+      ctaLabel: 'Explore Social Creator Solution',
+      recommendedPlans: 'Creator Express ($29/mo) · Creator Studio ($49/mo)',
+    },
+    filmmakers: {
+      badge: 'Hollywood Hybrid Live-Action + AI',
+      title: 'Independent Filmmakers',
+      subtitle:
+        'Bring Hollywood’s hybrid AI + live-action pipeline to indie cinema—cutting location, action-unit, period-set, VFX & reshoot costs by up to 75%.',
+      proofMetric: 'Up to 75%',
+      proofLabel: 'Savings on location, action, VFX & reshoots',
+      bullets: [
+        'Upload real actor headshots & on-set plates to generate continuity-locked AI scenes & pickups',
+        'Draft fast at 360p ($0.0232/s) → verify with Flow Director QA → upscale winners to 1080p/4K',
+        'Export clean plates for DaVinci Resolve / Premiere Pro or assemble pitch sizzles & festival dubs',
+      ],
+      ctaLabel: 'Explore Filmmaker Solution',
+      recommendedPlans: 'Creator Studio ($49/mo) · Agency Scale ($499/mo)',
+    },
+  },
+} as const
+
+export const SOLUTION_PAGES_COPY = {
+  vsp: {
+    eyebrow: 'White-Label Video Service Providers (VSPs) · 0% Revenue Share',
+    headlineLead: 'Turn One-Project Clients Into a',
+    headlineAccent: 'High-Margin Video Production Business.',
+    subtitle:
+      'Families commissioning milestone memoirs, businesses ordering training modules, brands launching 5-minute commercials, and real estate brokerages happily pay $149–$1,499+ instead of $3,500–$25,000 film crews. SceneFlow automates intake, continuity, concurrent generation, and Flow Director QA under your brand—so you deliver in hours and keep 100% of client revenue.',
+    ctaPrelaunch: 'Request Operator Pro Access ($149/mo)',
+    ctaLive: 'Launch Operator Pro ($149/mo)',
+    ctaStorefront: 'Preview White-Label Client Storefront',
+    stats: [
+      { val: '0%', label: 'SceneFlow Rev Share', sub: 'Invoice clients directly' },
+      { val: '+$501–$603', label: 'Net Profit / $699 Job', sub: '5–15m Full-Motion after PM' },
+      { val: '10–29 min', label: 'Concurrent Agent Speed', sub: 'Parallel waves + visual QA' },
+      { val: '1.30×–1.35×', label: 'Wholesale Compute', sub: 'Locked on Pro & Agency Scale' },
+    ],
+    rateEyebrow: 'Express 4K + Full-Motion Draft-and-Upscale · Operator Pro (1.35× Wholesale)',
+    rateTitle: 'Example Client Rate Card ($149 → $1,499) & Net Cash Profit Per Project',
+    charterLink: 'Founding Operator 90-Day Charter ($299) →',
+    signatureBadge: 'Signature',
+    colPackage: 'Client Package',
+    colPipeline: 'Pipeline',
+    colClientFee: 'Client Fee',
+    colCompute: 'SceneFlow Compute',
+    colPmLabor: 'PM Labor ($35/hr)',
+    colNetProfit: 'VSP Net Profit',
+    mobileClientFee: 'Client Fee',
+    mobileCompute: 'Compute',
+    mobilePmLabor: 'PM Labor',
+    packages: [
+      {
+        name: '10–15 Min Same-Day Express 4K Tribute',
+        mode: 'Smart 4K Express',
+        clientFee: '$149',
+        compute: '~$17',
+        pmTime: '1 hr ($35)',
+        netProfit: '+$97',
+        margin: '89% pre-labor',
+      },
+      {
+        name: '30–60 Min Express 4K Feature Memoir',
+        mode: 'Smart 4K Express',
+        clientFee: '$349',
+        compute: '$32–$51',
+        pmTime: '2 hrs ($70)',
+        netProfit: '+$238',
+        margin: '88% pre-labor',
+      },
+      {
+        name: '5–15 Min Full-Motion Commercial / Module / Tribute',
+        mode: '360p Draft → 1080p Upscale',
+        clientFee: '$699',
+        compute: '$43–$128',
+        pmTime: '1.5–2 hrs ($53–$70)',
+        netProfit: '+$501 to +$603',
+        margin: '82%–94% pre-labor',
+      },
+      {
+        name: '50 Min Full-Motion Cinematic Feature / Heirloom',
+        mode: '360p Draft → 1080p Upscale',
+        clientFee: '$999–$1,499',
+        compute: '$311–$425',
+        pmTime: '3–4 hrs ($105–$140)',
+        netProfit: '+$434 to +$950+',
+        margin: '58%–79% pre-labor',
+      },
+    ],
+    pillars: [
+      {
+        title: 'Draft Fast at 360p → Upscale Winners Only',
+        body: 'Iterate shots at $0.0232/s (78% cheaper than 1080p) and pay wholesale 1.30×–1.35× upscales strictly on client-approved takes—cutting full-motion compute up to 55% vs. DIY prompt-and-pray tools.',
+      },
+      {
+        title: 'Flow Director Visual QA + Credit Caps',
+        body: 'Multimodal visual review audits 11 defect categories (identity drift, wardrobe, 180° axis, audio sync) before upscale while hard per-project credit caps guarantee every client order stays profitable.',
+      },
+      {
+        title: 'Concurrent Production Agent Waves',
+        body: 'Run independent beat clips concurrently in parallel waves—delivering 5-min commercials in ~10 min, 15-min training/memoirs in ~29 min, and 50-min features in ~98 min unattended.',
+      },
+    ],
+    crossLinkPrompt: 'Also exploring direct creation or hybrid cinema?',
+    crossLinkCreators: 'Social Creators Solution',
+    crossLinkFilmmakers: 'Independent Filmmakers Solution',
+  },
+  creators: {
+    eyebrow: 'Social Media & YouTube Creators · Sustainable Automated Delivery',
+    headlineLead: 'Automate a',
+    headlineAccent: 'Sustainable Social Content Engine',
+    headlineEnd: '— Without Burnout.',
+    subtitle:
+      'Whether you publish YouTube documentaries, mystery storytelling, video podcasts, or cross-platform Shorts & Reels, SceneFlow compresses 40-hour manual episodes down to 2–4 hours—locking your host likeness and visual universe across every episode at ~$21 per 15-min episode (~$66 per 50-min Smart 4K doc).',
+    ctaPrelaunch: 'Request Creator Express Access ($29/mo)',
+    ctaLive: 'Start Creator Express ($29/mo)',
+    ctaCompare: 'Compare $29 PAYG · $29 Express · $49 Studio',
+    stats: [
+      { val: '$20.86', label: '15-Min Smart 4K Ep', sub: '~10K views break-even @ median RPM' },
+      { val: '$66.46', label: '50-Min Smart 4K Doc', sub: '2–4 hr sync · -87% vs. $500 FM' },
+      { val: '40h → 4h', label: '90% Faster Delivery', sub: '10× episode throughput/month' },
+      { val: '70+ Langs', label: 'Global Audio Dubs', sub: '1-click multi-language reach' },
+    ],
+    pillars: [
+      {
+        title: 'Weekly Cadence for ~$102/mo All-In',
+        body: 'Creator Express ($29/mo, 1,000 cr included + 1.40× wholesale) lets a weekly channel ship four 15-minute Smart 4K episodes per month for ~$102 all-in ($25.61/ep)—90% below hiring editors and voice talent.',
+      },
+      {
+        title: 'Audience Resonance™ YPP Protection',
+        body: 'Optimize hook strength, pacing, narrative originality, and factual coherence before rendering a single frame—built specifically to pass YouTube Partner Program originality standards and maximize AVD.',
+      },
+      {
+        title: 'Omnichannel Reach From 1 Production Run',
+        body: 'Publish 16:9 living-room Smart TV episodes, extract vertical Shorts/Reels/TikTok clips, and attach 70+ dubbed audio tracks to unlock high-RPM Tier-1 audiences globally without re-editing.',
+      },
+    ],
+    crossLinkPrompt: 'Ready to monetize client productions or blend AI with live-action film?',
+    crossLinkVsp: 'White-Label VSP Solution',
+    crossLinkFilmmakers: 'Independent Filmmakers Solution',
+  },
+  filmmakers: {
+    eyebrow: 'Independent Filmmakers · Hybrid Live-Action + AI Studio',
+    headlineLead: 'Hollywood’s Hybrid AI + Live-Action Pipeline —',
+    headlineAccent: 'Cut Production Costs by Up to 75%.',
+    subtitle:
+      'Major studios already combine principal photography with AI-generated locations, second-unit action, VFX plates, and rapid pre-vis. SceneFlow puts that exact hybrid workflow in the hands of independent directors—locking your real actors, wardrobe, and sets in a Continuity Vault so filmed scenes and AI shots cut together seamlessly.',
+    ctaPrelaunch: 'Request Creator Studio Access ($49/mo)',
+    ctaLive: 'Start Creator Studio ($49/mo)',
+    ctaSeed: 'Apply to Originals Seed Program',
+    stats: [
+      { val: 'Up to 75%', label: 'Lower Total Shoot Cost', sub: 'Replace locations, action & reshoots' },
+      { val: '$43 / 5m', label: 'AI Action / VFX Unit', sub: '360p Draft → 1080p Upscale' },
+      { val: '11 Checks', label: 'Flow Director Visual QA', sub: 'Face, wardrobe, 180° axis & lighting' },
+      { val: '100% IP', label: 'You Own Every Frame', sub: 'Export clean 1080p/4K to your NLE' },
+    ],
+    workflowEyebrow: 'How Indie Directors Blend Principal Photography + SceneFlow AI',
+    workflowTitle: 'Shoot Your Hero Performances on Camera. Automate the Expensive World Around Them.',
+    stepPrefix: 'STEP',
+    steps: [
+      {
+        title: 'Lock Real Cast & Set Plates',
+        body: 'Upload actor headshots, costume photos, and principal-photography stills from your real shoot into SceneFlow’s Continuity Vault so every AI shot matches your camera package.',
+      },
+      {
+        title: 'Draft Expensive Scenes Fast (360p)',
+        body: 'Run Audience Resonance™ script optimization, then draft aerials, sci-fi/period worlds, crowd scenes, stunts, and pickup inserts concurrently at $0.0232/s—78% cheaper than native 1080p.',
+      },
+      {
+        title: 'Flow Director Continuity Audit',
+        body: 'Multimodal visual review flags identity drift, wardrobe mismatches, lighting jumps, and 180° axis violations at the 360p draft stage before you spend upscale credits.',
+      },
+      {
+        title: 'Upscale & Cut Into Your NLE',
+        body: 'Upscale locked takes to 1080p or 4K and drop clean clips directly into DaVinci Resolve, Premiere Pro, or Avid—plus ship 70+ language international festival dubs from 1 timeline.',
+      },
+    ],
+    tableTitle: 'Illustrative Micro-Budget Feature Comparison: Traditional Crew vs. SceneFlow Hybrid',
+    tableSubtitle:
+      'Keep principal cast dialogue live-action while offloading locations, second-unit action, VFX, reshoots & pre-vis to SceneFlow AI.',
+    tableTotalBadge: 'Total Budget: $140K–$310K → $36K–$61K (~75% Reduction)',
+    colLineItem: 'Production Line Item',
+    colTraditional: 'Traditional Indie Shoot',
+    colHybrid: 'SceneFlow Hybrid Pipeline',
+    colImpact: 'Impact',
+    mobileTraditional: 'Traditional Shoot',
+    mobileHybrid: 'SceneFlow Hybrid',
+    costRows: [
+      {
+        lineItem: 'Exotic / Period Locations, Permits & Travel Units',
+        traditional: '$35,000–$80,000',
+        sceneflow: '$45–$180 (AI Location Plates & Scenes)',
+        savings: 'Up to 95%',
+      },
+      {
+        lineItem: 'Second-Unit Action, Stunts, Aerials & VFX Sequences (5–10 min)',
+        traditional: '$40,000–$100,000',
+        sceneflow: '$43–$86 (360p Draft → 1080p/4K Upscale)',
+        savings: 'Up to 95%',
+      },
+      {
+        lineItem: 'Pickups, Reshoots & Continuity Patch Inserts',
+        traditional: '$15,000–$35,000',
+        sceneflow: '$15–$40 (Cast-Locked AI Inserts)',
+        savings: 'Up to 95%',
+      },
+      {
+        lineItem: 'Pre-Vis Animatic, Financing Pitch Sizzle & Festival Dubs (70+ Langs)',
+        traditional: '$15,000–$35,000',
+        sceneflow: '$26–$95 (Same-Day Pitch & Dubs)',
+        savings: 'Up to 95%',
+      },
+      {
+        lineItem: 'Principal Cast Live-Action Photography (Kept On Camera)',
+        traditional: '$35,000–$60,000',
+        sceneflow: '$35,000–$60,000 (Focused Hero Dialogue Days)',
+        savings: 'Concentrated Quality',
+      },
+    ],
+    crossLinkPrompt: 'Also offering white-label client video services or recurring social series?',
+    crossLinkVsp: 'White-Label VSP Solution',
+    crossLinkCreators: 'Social Creators Solution',
   },
 } as const
