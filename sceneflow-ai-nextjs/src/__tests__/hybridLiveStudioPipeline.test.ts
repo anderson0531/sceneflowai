@@ -20,6 +20,16 @@ import { estimateBlueprintProjectCost } from '@/lib/credits/blueprintCostEstimat
 import { normalizeRecommendationMixerPatch } from '@/lib/intelligence/scene-video-reviewer-types'
 import { buildShotContextLedger } from '@/lib/intelligence/scene-video-reviewer'
 import { selectPreferredRecordingMime } from '@/components/vision/scene-production/DesktopCameraStudioModal'
+import {
+  DEFAULT_STUDIO_LOOK_SETTINGS,
+  STUDIO_AI_BACKDROP_TEMPLATES,
+  STUDIO_COLOR_PRESET_LIST,
+  STUDIO_VOICE_PRESET_LIST,
+  applyChromaKeyMask,
+  buildStudioCanvasFilterString,
+  needsStudioCanvasPipeline,
+  resolveCanvasSafeBackgroundUrl,
+} from '@/lib/vision/desktopCameraStudioEngine'
 
 describe('Phase 1: Unified Production Strategy & Uncapped Live Studio Pipeline', () => {
   it('normalizes production strategy presets and resolves metadata cleanly', () => {
@@ -290,7 +300,7 @@ describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Gua
     expect(['mp4', 'webm']).toContain(mime.extension)
   })
 
-  it('includes Camera/Screen/PiP capture, teleprompter, VU meter, and hardware track cleanup in DesktopCameraStudioModal', () => {
+  it('includes Camera/Screen/PiP capture, teleprompter, studio backgrounds, appearance filters, broadcast voice DSP, and track cleanup in DesktopCameraStudioModal', () => {
     const modalSource = fs.readFileSync(
       path.join(
         process.cwd(),
@@ -300,11 +310,63 @@ describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Gua
     )
     expect(modalSource).toContain('getUserMedia')
     expect(modalSource).toContain('getDisplayMedia')
-    expect(modalSource).toContain('createAnalyser')
+    expect(modalSource).toContain('buildBroadcastVoiceGraph')
+    expect(modalSource).toContain('createSelfieSegmenter')
+    expect(modalSource).toContain('Continuity Locations')
+    expect(modalSource).toContain('/api/vision/generate-backdrop')
+    expect(modalSource).toContain('/api/upload/image')
+    expect(modalSource).toContain('Skin Softening (Pro-Mist)')
+    expect(modalSource).toContain('Wardrobe Continuity Check')
     expect(modalSource).toContain('Teleprompter (Lens-Aligned)')
     expect(modalSource).toContain('No 15s Cap')
     expect(modalSource).toContain('track.stop()')
     expect(modalSource).toContain('URL.revokeObjectURL')
+  })
+
+  it('computes broadcast color filters, CORS-safe Continuity backdrop URLs, and chroma key matte accurately', () => {
+    expect(STUDIO_COLOR_PRESET_LIST.length).toBe(6)
+    expect(STUDIO_VOICE_PRESET_LIST.length).toBe(4)
+    expect(STUDIO_AI_BACKDROP_TEMPLATES.length).toBeGreaterThanOrEqual(4)
+
+    const warmFilter = buildStudioCanvasFilterString({
+      ...DEFAULT_STUDIO_LOOK_SETTINGS,
+      colorPreset: 'warm_cinema',
+      exposure: 10,
+      warmth: 12,
+    })
+    expect(warmFilter).toContain('brightness(')
+    expect(warmFilter).toContain('contrast(')
+    expect(warmFilter).toContain('sepia(')
+
+    const noirFilter = buildStudioCanvasFilterString({
+      ...DEFAULT_STUDIO_LOOK_SETTINGS,
+      colorPreset: 'bw_noir',
+    })
+    expect(noirFilter).toContain('grayscale(1.00)')
+    expect(noirFilter).toContain('saturate(0.000)')
+
+    expect(
+      resolveCanvasSafeBackgroundUrl('https://storage.googleapis.com/sceneflow-bucket/loc-1.png')
+    ).toBe('/api/proxy/image?url=https%3A%2F%2Fstorage.googleapis.com%2Fsceneflow-bucket%2Floc-1.png')
+    expect(
+      resolveCanvasSafeBackgroundUrl('https://abc.public.blob.vercel-storage.com/set.png')
+    ).toBe('https://abc.public.blob.vercel-storage.com/set.png')
+
+    expect(
+      needsStudioCanvasPipeline({
+        ...DEFAULT_STUDIO_LOOK_SETTINGS,
+        backgroundMode: 'image',
+      })
+    ).toBe(true)
+
+    // Chroma key: pixel 0 is bright green screen (keyed out), pixel 1 is warm skin tone (preserved opaque)
+    const pixels = new Uint8ClampedArray([
+      25, 220, 35, 255,
+      210, 165, 138, 255,
+    ])
+    applyChromaKeyMask(pixels, 'green', 55)
+    expect(pixels[3]).toBe(0)
+    expect(pixels[7]).toBe(255)
   })
 
   it('guards silent uploaded video streams in docker/ffmpeg-renderer/ffmpeg_utils.py', () => {

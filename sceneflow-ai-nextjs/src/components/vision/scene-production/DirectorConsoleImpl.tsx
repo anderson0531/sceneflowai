@@ -367,7 +367,7 @@ export interface DirectorConsoleProps {
   sceneReferences?: Array<{ id: string; name: string; imageUrl?: string; description?: string }>
   /** Object/prop references for DirectorDialog REF library */
   objectReferences?: Array<{ id: string; name: string; imageUrl?: string; description?: string }>
-  /** Location references for DirectorDialog REF library */
+  /** Location references for DirectorDialog REF library & Desktop Camera Studio sets */
   locationReferences?: Array<{
     id: string
     location: string
@@ -375,6 +375,12 @@ export interface DirectorConsoleProps {
     imageUrl: string
     description?: string
   }>
+  /** Pin an AI-generated or uploaded Desktop Studio backdrop to the project's Continuity Locations */
+  onSaveStudioLocation?: (loc: {
+    name: string
+    imageUrl: string
+    description?: string
+  }) => Promise<void> | void
   /** Locked project aspect ratio from Blueprint */
   projectAspectRatio?: BlueprintAspectRatio
   /** Project-level configured language streams (visionPhase.streams). */
@@ -487,6 +493,7 @@ export function DirectorConsoleRoot({
   sceneReferences = [],
   objectReferences = [],
   locationReferences = [],
+  onSaveStudioLocation,
   projectAspectRatio = '16:9',
   projectStreams,
   scenes,
@@ -3715,9 +3722,34 @@ export function DirectorConsoleRoot({
     </div>
   )
 
+  const studioHostWardrobes = useMemo(() => {
+    const list: Array<{ name: string; wardrobe: string; avatarUrl?: string }> = []
+    const src = (characters && characters.length > 0 ? characters : effectiveGuideCharacters) || []
+    for (const c of src as Array<Record<string, any>>) {
+      const name = typeof c?.name === 'string' ? c.name.trim() : ''
+      const wardrobe =
+        (typeof c?.defaultWardrobe === 'string' && c.defaultWardrobe.trim()) ||
+        (typeof c?.wardrobe === 'string' && c.wardrobe.trim()) ||
+        (typeof c?.clothing === 'string' && c.clothing.trim()) ||
+        ''
+      if (name && wardrobe) {
+        list.push({
+          name,
+          wardrobe,
+          avatarUrl: typeof c?.referenceImage === 'string' ? c.referenceImage : undefined,
+        })
+      }
+    }
+    return list
+  }, [characters, effectiveGuideCharacters])
+
   const videoSection = (
     <div id={`director-console-${sceneId}`} className="scroll-mt-4">
       <BeatVideoGallery
+        projectId={projectId}
+        locationReferences={locationReferences}
+        hostWardrobes={studioHostWardrobes}
+        onSaveStudioLocation={onSaveStudioLocation}
         clips={videoClips}
         toolbar={generateControls}
         aspectClass={aspectClass}

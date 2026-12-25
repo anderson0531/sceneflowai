@@ -46,6 +46,10 @@ import {
 import type { DirectorQueueItem, SceneSegment, SegmentUploadOptions } from './types'
 import { DesktopCameraStudioModal } from './DesktopCameraStudioModal'
 import { isLiveStudioSegment, isUncappedDurationSegment } from '@/lib/production/productionStrategy'
+import type {
+  StudioHostWardrobeHint,
+  StudioLocationOption,
+} from '@/lib/vision/desktopCameraStudioEngine'
 import type { PreviousShotClipEndSource } from '@/lib/vision/prevClipLastFrame'
 import {
   clipFailureTooltip,
@@ -213,6 +217,18 @@ interface BeatVideoGalleryProps {
   onRetryI2V?: (segment: SceneSegment) => void
   /** Pull the final frame from the previous shot's rendered clip and set it as this shot's Start Frame. */
   onUsePrevClipEndFrameAsStart?: (beatId: string) => Promise<void>
+  /** Project ID for persisting the creator's Desktop Studio Look & Continuity Backdrop. */
+  projectId?: string
+  /** Continuity Vault Locations available as consistent virtual studio backgrounds in Desktop Camera Studio. */
+  locationReferences?: StudioLocationOption[]
+  /** Optional host/cast wardrobe reminders for Desktop Camera Studio consistency. */
+  hostWardrobes?: StudioHostWardrobeHint[]
+  /** Pin an AI-generated or uploaded Desktop Studio backdrop straight to Continuity Locations. */
+  onSaveStudioLocation?: (loc: {
+    name: string
+    imageUrl: string
+    description?: string
+  }) => Promise<void> | void
 }
 
 export function BeatVideoGallery({
@@ -256,6 +272,10 @@ export function BeatVideoGallery({
   sourceMethod = 'auto',
   generationMode = 'standard',
   onChangeDuration,
+  projectId,
+  locationReferences = [],
+  hostWardrobes = [],
+  onSaveStudioLocation,
 }: BeatVideoGalleryProps) {
   const [selectedKey, setSelectedKey] = useState<string | null>(clips[0]?.key ?? null)
   const [attention, setAttention] = useState<VideoAttentionFilter>('all')
@@ -1812,9 +1832,13 @@ export function BeatVideoGallery({
           open={cameraStudioOpen}
           onOpenChange={setCameraStudioOpen}
           segment={previewSegment}
+          projectId={projectId}
           beatLabel={preview?.label}
           beatNumber={preview?.beatNumber}
           liveDirection={previewSegment.liveDirection}
+          locationReferences={locationReferences}
+          hostWardrobes={hostWardrobes}
+          onSaveStudioLocation={onSaveStudioLocation}
           onSaveTake={async (file, meta) => {
             await onUpload(previewSegment.segmentId, file, {
               durationSec: meta.durationSec,

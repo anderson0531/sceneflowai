@@ -13570,6 +13570,42 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   }
 
   /**
+   * Save a Desktop Camera Studio background (AI-generated or uploaded) directly
+   * into the project's Continuity Locations so it remains reusable across scenes/episodes.
+   */
+  const handleSaveStudioBackgroundAsLocation = useCallback(
+    async (loc: { name: string; imageUrl: string; description?: string }) => {
+      const cleanName = loc.name.trim() || 'Desktop Studio Set'
+      const currentLocations = locationReferencesRef.current
+      if (currentLocations.some((existing) => existing.imageUrl === loc.imageUrl)) {
+        return
+      }
+      const headingDisplay = `INT. ${cleanName.toUpperCase()}`
+      const newLocationRef: LocationReference = {
+        id: uuidv4(),
+        location: cleanName,
+        locationDisplay: headingDisplay,
+        imageUrl: loc.imageUrl,
+        sourceSceneIndex: 0,
+        sourceSceneHeading: headingDisplay,
+        description: loc.description || 'Desktop Camera Studio Backdrop',
+        pinnedAt: new Date().toISOString(),
+      }
+      const updatedLocationRefs = [...currentLocations, newLocationRef]
+      locationReferencesRef.current = updatedLocationRefs
+      setLocationReferences(updatedLocationRefs)
+      try {
+        await persistLocationReferences(updatedLocationRefs)
+      } catch (error) {
+        console.error('[handleSaveStudioBackgroundAsLocation] Failed to save:', error)
+        locationReferencesRef.current = currentLocations
+        setLocationReferences(currentLocations)
+      }
+    },
+    [persistLocationReferences]
+  )
+
+  /**
    * Remove a location reference
    */
   const handleRemoveLocationReference = async (locationId: string) => {
@@ -23598,6 +23634,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 onSegmentActionChange={handleSegmentActionChange}
                 onSegmentGenerate={handleSegmentGenerate}
                 onSegmentUpload={handleSegmentUpload}
+                onSaveStudioLocation={handleSaveStudioBackgroundAsLocation}
                 onSegmentAnimaticSettingsChange={handleSegmentAnimaticSettingsChange}
                 onRenderedSceneUrlChange={handleRenderedSceneUrlChange}
                 onProductionDataChange={handleProductionDataChange}
