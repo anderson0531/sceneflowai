@@ -56,6 +56,7 @@ import {
   type ClientQuoteMarginAnalysis,
 } from './projectCalculator'
 import { readProjectBudgetScope } from './productionBudgetManager'
+import { resolveProductionStrategyFromMetadata } from '@/lib/production/productionStrategy'
 
 export type BlueprintProductionMode = 'animatic_only' | 'hybrid' | 'full_ai_video'
 export type BlueprintUpscaleTarget = 'none' | '1080p' | '4k'
@@ -91,6 +92,8 @@ export interface BlueprintEstimatorOptions {
   upscaleTo?: BlueprintUpscaleTarget
   /** Share of shots rendered as AI video (0..1) when productionMode === 'hybrid' */
   hybridVideoShare: number
+  /** Share of runtime filmed live by the creator (camera/screen/desktop studio, 0..0.95). Live A-roll uses 0 AI visual credits. */
+  liveStudioShare?: number
   /** Retake factor applied to generated frames & clips (1.0 = zero retakes, 1.2 = 20% buffer) */
   retakeMultiplier: number
   /** Include 16:9 storyboard illustrations per Blueprint beat (for rich client share links) */
@@ -129,6 +132,7 @@ export interface BlueprintChapterCostBreakdown {
   targetShots: number
   aiVideoShots: number
   archivalShots: number
+  liveStudioShots?: number
   keyframeCredits: number
   videoCredits: number
   audioAndScriptCredits: number
@@ -148,6 +152,7 @@ export interface BlueprintCostEstimateResult {
     clipDurationSeconds: number
     aiVideoShots: number
     archivalShots: number
+    liveStudioShots: number
     completedFrames: number
     completedVideos: number
     derivedHybridShareFromBeats: number
@@ -199,6 +204,7 @@ export interface BlueprintCostEstimateResult {
     byokExcludeMedia?: boolean
     productionMode: BlueprintProductionMode
     hybridVideoShare: number
+    liveStudioShare?: number
     retakeMultiplier: number
     includeSfx?: boolean
     includeMusic?: boolean
@@ -290,6 +296,13 @@ export function parseBlueprintEstimatorOptionsFromSavedParams(
     Number.isFinite(saved.hybridVideoShare)
   ) {
     out.hybridVideoShare = Math.min(1, Math.max(0, saved.hybridVideoShare))
+  }
+
+  if (
+    typeof saved.liveStudioShare === 'number' &&
+    Number.isFinite(saved.liveStudioShare)
+  ) {
+    out.liveStudioShare = Math.min(0.95, Math.max(0, saved.liveStudioShare))
   }
 
   if (
@@ -623,6 +636,15 @@ export function estimateBlueprintProjectCost(input: {
               input.options?.hybridVideoShare ?? derivedHybrid.share
             )
           )
+  const metadataStrategy = resolveProductionStrategyFromMetadata(input.projectMetadata)
+  const rawLiveShare =
+    input.options?.liveStudioShare !== undefined
+      ? input.options.liveStudioShare
+      : metadataStrategy && metadataStrategy.livePct > 0
+        ? metadataStrategy.livePct / 100
+        : 0
+  const liveStudioShare = Math.min(0.95, Math.max(0, Number(rawLiveShare) || 0))
+
   const retakeMultiplier = Math.min(
     3,
     Math.max(1, Number(input.options?.retakeMultiplier ?? 1.2))
@@ -873,8 +895,10 @@ export function estimateBlueprintProjectCost(input: {
                 ? 0.15
                 : 0.85
 
-      const aiVideoShots = Math.round(entry.targetBeats * chapterVideoShare)
-      const archivalShots = Math.max(0, entry.targetBeats - aiVideoShots)
+      const liveStudioShots = Math.round(entry.targetBeats * liveStudioShare)
+      const aiTargetBeats = Math.max(0, entry.targetBeats - liveStudioShots)
+      const aiVideoShots = Math.round(aiTargetBeats * chapterVideoShare)
+      const archivalShots = Math.max(0, aiTargetBeats - aiVideoShots)
 
       // Archival beats supply ~50% uploaded client photos; narrative/animatic beats generate 100% of shot stills.
       const totalChapterKeyframes =
@@ -935,11 +959,12 @@ export function estimateBlueprintProjectCost(input: {
       const scriptCredits = hasExistingScript ? 0 : plannedChapterScriptCredits
       totalChapterScriptCredits += scriptCredits
 
-      // Proportional TTS narration/dialogue, 1 Lyria music cue per chapter, opt-in SFX, and accurate render rate
-      const chapterTtsCredits = Math.max(
-        1,
-        Math.round(entry.minutes * ttsUnitCredits)
-      )
+      // Proportional TTS narration/dialogue (scaled to non-live share), 1 Lyria music cue per chapter, opt-in SFX, and accurate render rate
+      const ttsEffectiveMinutes = entry.minutes * (1 - liveStudioShare)
+      const chapterTtsCredits =
+        liveStudioShare > 0
+          ? Math.round(ttsEffectiveMinutes * ttsUnitCredits)
+          : Math.max(1, Math.round(entry.minutes * ttsUnitCredits))
       const chapterMusicCredits = includeMusic ? musicUnitCredits : 0
       const chapterSfxCredits =
         includeSfx && sfxPerScene > 0
@@ -967,6 +992,7 @@ export function estimateBlueprintProjectCost(input: {
         targetShots: entry.targetBeats,
         aiVideoShots,
         archivalShots,
+        ...(liveStudioShots > 0 ? { liveStudioShots } : {}),
         keyframeCredits,
         videoCredits,
         audioAndScriptCredits,
@@ -1066,6 +1092,7 @@ export function estimateBlueprintProjectCost(input: {
   const totalShots = chapters.reduce((s, c) => s + c.targetShots, 0)
   const aiVideoShots = chapters.reduce((s, c) => s + c.aiVideoShots, 0)
   const archivalShots = chapters.reduce((s, c) => s + c.archivalShots, 0)
+  const liveStudioShots = chapters.reduce((s, c) => s + (c.liveStudioShots ?? 0), 0)
 
   // Target Credit Budget (`metadata.creditsBudget`) is a cumulative project budget cap, so compare lifecycleTotalCredits against it.
   const rawTarget = Number(input.options?.targetBudgetCredits)
@@ -1089,6 +1116,7 @@ export function estimateBlueprintProjectCost(input: {
     qualityTier,
     upscaleTo,
     hybridVideoShare,
+    ...(liveStudioShare > 0 ? { liveStudioShare } : {}),
     retakeMultiplier,
     includeBeatStoryboardStills,
     includeShareAudio,
@@ -1114,6 +1142,7 @@ export function estimateBlueprintProjectCost(input: {
       clipDurationSeconds,
       aiVideoShots,
       archivalShots,
+      liveStudioShots,
       completedFrames: totalCompletedFramesApplied,
       completedVideos: totalCompletedVideosApplied,
       derivedHybridShareFromBeats: derivedHybrid.share,
@@ -1153,6 +1182,7 @@ export function estimateBlueprintProjectCost(input: {
       ...(byokExcludeMedia ? { byokExcludeMedia: true } : {}),
       productionMode,
       hybridVideoShare,
+      ...(liveStudioShare > 0 ? { liveStudioShare } : {}),
       retakeMultiplier,
       includeSfx,
       includeMusic,

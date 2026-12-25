@@ -70,6 +70,10 @@ import { resolveLineVoiceDirection } from '@/lib/tts/dialogueDirectorNotes'
 import { resolveStoryboardScenes, totalStoryboardMediaScore } from '@/lib/storyboard/resolveStoryboardScenes'
 import { mergeScenePreservingMedia } from '@/lib/storyboard/mergeSceneMedia'
 import {
+  isUncappedDurationSegment,
+  type ShotCaptureMode,
+} from '@/lib/production/productionStrategy'
+import {
   applyCharacterSpellingUnifications,
   detectCharacterSpellingIssues,
   type CharacterSpellingUnification,
@@ -7361,7 +7365,16 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   )
 
   const handleSegmentUpload = useCallback(
-    async (sceneId: string, segmentId: string, file: File) => {
+    async (
+      sceneId: string,
+      segmentId: string,
+      file: File,
+      options?: {
+        durationSec?: number
+        recordingSource?: 'desktop_camera' | 'desktop_screen' | 'desktop_pip' | 'file_upload'
+        captureMode?: ShotCaptureMode
+      }
+    ) => {
       // Show uploading state immediately
       applySceneProductionUpdate(sceneId, (current) => {
         if (!current) return current
@@ -7389,7 +7402,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         const assetUrl = blob.url
         console.log('[Segment Upload] Success via client upload:', assetUrl, 'Size:', Math.round(file.size / 1024 / 1024), 'MB')
 
-        // Extract actual video duration for uploaded videos
+        // Extract actual video duration for uploaded videos.
+        // Note: Chrome MediaRecorder WebM blobs often report `video.duration === Infinity`,
+        // so fall back to wall-clock `options.durationSec` supplied by Desktop Camera Studio.
         let actualVideoDuration: number | undefined
         if (file.type.startsWith('video')) {
           try {
@@ -7414,9 +7429,40 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               video.src = URL.createObjectURL(file)
             })
           } catch (err) {
-            console.warn('[Segment Upload] Could not extract video duration, using segment bounds:', err)
+            if (
+              typeof options?.durationSec === 'number' &&
+              Number.isFinite(options.durationSec) &&
+              options.durationSec > 0
+            ) {
+              actualVideoDuration = options.durationSec
+              console.log(
+                '[Segment Upload] Using recorded wall-clock duration:',
+                actualVideoDuration,
+                'seconds'
+              )
+            } else {
+              console.warn('[Segment Upload] Could not extract video duration, using segment bounds:', err)
+            }
           }
         }
+        if (
+          actualVideoDuration === undefined &&
+          typeof options?.durationSec === 'number' &&
+          Number.isFinite(options.durationSec) &&
+          options.durationSec > 0
+        ) {
+          actualVideoDuration = options.durationSec
+        }
+
+        const resolvedRecordingSource = options?.recordingSource ?? 'file_upload'
+        const takeSourceLabel =
+          resolvedRecordingSource === 'desktop_camera'
+            ? 'Desktop Camera Studio'
+            : resolvedRecordingSource === 'desktop_screen'
+              ? 'Desktop Screen Capture'
+              : resolvedRecordingSource === 'desktop_pip'
+                ? 'Desktop Screen + Cam PiP'
+                : 'User upload'
 
         // Update segment with uploaded asset AND actual duration
         let nextProduction: SceneProductionData | undefined
@@ -7438,6 +7484,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           const segments = current.segments.map((segment, idx) => {
             if (segment.segmentId === segmentId) {
               const takeId = `${segmentId}-take-${Date.now()}`
+              const nextCaptureMode =
+                options?.captureMode ??
+                segment.captureMode ??
+                (options?.recordingSource ? 'live_studio' : undefined)
               return {
                 ...segment,
                 status: 'COMPLETE' as const,
@@ -7447,6 +7497,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 endTime: newEndTime,
                 actualVideoDuration: actualVideoDuration,
                 isUserUpload: true,
+                recordingSource: resolvedRecordingSource,
+                ...(nextCaptureMode ? { captureMode: nextCaptureMode } : {}),
                 takes: appendSegmentTake(segment.takes, {
                   id: takeId,
                   createdAt: new Date().toISOString(),
@@ -7454,8 +7506,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                   thumbnailUrl: file.type.startsWith('image')
                     ? assetUrl
                     : segment.activeAssetUrl || undefined,
+                  durationSec: actualVideoDuration,
+                  recordingSource: resolvedRecordingSource,
                   status: 'COMPLETE' as const,
-                  notes: `User upload${actualVideoDuration ? ` (${actualVideoDuration.toFixed(1)}s)` : ''}`,
+                  notes: `${takeSourceLabel}${actualVideoDuration ? ` (${actualVideoDuration.toFixed(1)}s)` : ''}`,
                 }),
                 currentTakeId: takeId,
                 currentTakeSelectedAt: new Date().toISOString(),
@@ -7990,10 +8044,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         let newStartTime = changes.startTime ?? segment.startTime
         let newDuration = changes.duration ?? originalDuration
         
-        // Enforce maximum clip duration ONLY for video assets (Omni Flash limit)
-        // Image-based keyframes have no upper duration limit
-        const isVideoAsset = segment.assetType === 'video'
-        newDuration = isVideoAsset 
+        // Enforce maximum clip duration ONLY for AI-generated video assets (Omni Flash 15s limit).
+        // Live Studio shots, user uploads, and image keyframes have no upper duration cap.
+        const isCappedAiVideo =
+          segment.assetType === 'video' && !isUncappedDurationSegment(segment)
+        newDuration = isCappedAiVideo
           ? Math.min(MAX_VEO_VIDEO_CLIP_SECONDS, Math.max(0.5, newDuration))
           : Math.max(0.5, newDuration)
         

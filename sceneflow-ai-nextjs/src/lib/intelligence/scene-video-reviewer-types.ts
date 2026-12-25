@@ -1789,16 +1789,16 @@ export function normalizeRecommendationMixerPatch(
     patch.summary = obj.summary.trim()
   }
 
-  const trimStartBySec = clampNum(obj.trimStartBySec, 0.1, 12)
+  const trimStartBySec = clampNum(obj.trimStartBySec, 0.1, 300)
   if (trimStartBySec !== undefined) patch.trimStartBySec = trimStartBySec
 
-  const trimEndBySec = clampNum(obj.trimEndBySec, 0.1, 12)
+  const trimEndBySec = clampNum(obj.trimEndBySec, 0.1, 300)
   if (trimEndBySec !== undefined) patch.trimEndBySec = trimEndBySec
 
-  const videoTrimInSec = clampNum(obj.videoTrimInSec, 0, 29.5)
+  const videoTrimInSec = clampNum(obj.videoTrimInSec, 0, 3598)
   if (videoTrimInSec !== undefined) patch.videoTrimInSec = videoTrimInSec
 
-  const videoTrimOutSec = clampNum(obj.videoTrimOutSec, MIN_TRIM_PLAYABLE_SEC, 30)
+  const videoTrimOutSec = clampNum(obj.videoTrimOutSec, MIN_TRIM_PLAYABLE_SEC, 3600)
   if (videoTrimOutSec !== undefined) patch.videoTrimOutSec = videoTrimOutSec
 
   const videoPlaybackRate = clampNum(obj.videoPlaybackRate, 0.5, 1.5)

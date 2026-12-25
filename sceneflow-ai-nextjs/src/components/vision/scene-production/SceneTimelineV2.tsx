@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 import { MAX_VEO_VIDEO_CLIP_SECONDS } from '@/lib/config/modelConfig'
+import { isUncappedDurationSegment } from '@/lib/production/productionStrategy'
 import { 
   SceneSegment, 
   SceneTimelineV2Props,
@@ -523,7 +524,8 @@ export function SceneTimelineV2({
         establishingShotType: seg.establishingShotType,
         shotNumber: seg.shotNumber,
         anchorStatus: seg.anchorStatus,
-        exceedsVideoLimit: baseDuration > MAX_VEO_VIDEO_CLIP_SECONDS,  // Use original duration for video limit check
+        exceedsVideoLimit:
+          !isUncappedDurationSegment(seg) && baseDuration > MAX_VEO_VIDEO_CLIP_SECONDS,  // Live/uploaded takes are uncapped
       }
       
       cumulativeStart += displayDuration

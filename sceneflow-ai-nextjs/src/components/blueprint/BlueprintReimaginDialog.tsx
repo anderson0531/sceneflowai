@@ -57,6 +57,12 @@ import {
 } from '@/lib/treatment/blueprintFoundation'
 import type { ArtStyleSpec } from '@/lib/artStyle/globalArtStyle'
 import { resolveRequiredBlueprintFields } from '@/lib/blueprint/regenerateDefaults'
+import {
+  createProductionStrategyProfile,
+  normalizeProductionStrategy,
+  type ProductionStrategyProfile,
+} from '@/lib/production/productionStrategy'
+import { ProductionStrategySelector } from '@/components/production/ProductionStrategySelector'
 
 // =============================================================================
 // TYPES & CONSTANTS
@@ -89,6 +95,7 @@ type Props = {
     rigor?: 'fast' | 'balanced' | 'thorough'
     format?: string
     contentIntent?: ContentIntent
+    productionStrategy?: ProductionStrategyProfile
   }) => Promise<void>
   existingVariant?: any // For reimagine mode (editing existing)
   initialIdea?: IdeationConcept // Pre-populated from Ideation
@@ -172,6 +179,10 @@ export function BlueprintReimaginDialog({
     createAudienceDefinition({ description: '', source: 'blueprint' })
   )
   const [productionFormat, setProductionFormat] = useState(DEFAULT_SERIES_PRODUCTION_FORMAT)
+  const [productionStrategy, setProductionStrategy] = useState<ProductionStrategyProfile>(() =>
+    normalizeProductionStrategy(existingVariant?.productionStrategy) ??
+    createProductionStrategyProfile('ai_hybrid')
+  )
   const [lockedSynopsis, setLockedSynopsis] = useState<SeriesSynopsisLock | null>(null)
   const [synopsisDraft, setSynopsisDraft] = useState('')
   const [ideationSession, setIdeationSession] = useState(0)
@@ -379,6 +390,7 @@ export function BlueprintReimaginDialog({
         rigor: 'thorough',
         format: resolvedFormat,
         contentIntent,
+        productionStrategy,
       })
 
       toast.success(isReimaginMode ? 'Blueprint reimagined!' : 'Blueprint generated!')
@@ -585,12 +597,20 @@ export function BlueprintReimaginDialog({
               initialDraft={synopsisDraft}
               initialLock={lockedSynopsis}
               onLockedChange={setLockedSynopsis}
+              productionStrategy={productionStrategy}
+              onProductionStrategyChange={setProductionStrategy}
               projectId={projectId}
             />
           )}
 
           {isReimaginMode ? (
           <>
+          <ProductionStrategySelector
+            value={productionStrategy}
+            onChange={setProductionStrategy}
+            compact
+            hint="(guides script shots & budget)"
+          />
           {/* Content type — required master switch that keeps intent aligned */}
           <div className="space-y-1.5">
             <label className="text-xs text-gray-400 flex items-center gap-1">

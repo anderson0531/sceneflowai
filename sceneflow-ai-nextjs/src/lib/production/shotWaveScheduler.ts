@@ -14,6 +14,11 @@
  *    shrinking `missingOnly` array (eliminating the 50% clip-skip bug).
  */
 
+import {
+  isLiveStudioDeliveryFormat,
+  type ShotCaptureMode,
+} from '@/lib/production/productionStrategy'
+
 export interface SchedulableShot {
   segmentId: string
   beatId?: string
@@ -24,6 +29,8 @@ export interface SchedulableShot {
   isContinuation?: boolean
   dependsOnSegmentId?: string
   deliveryFormatHint?: string
+  captureMode?: ShotCaptureMode
+  isUserUpload?: boolean
 }
 
 export interface PlanShotWavesOptions {
@@ -36,6 +43,7 @@ export interface PlanShotWavesOptions {
 export interface ShotWavePlan<T extends SchedulableShot> {
   waves: T[][]
   preservedArchivalShots: T[]
+  preservedLiveShots: T[]
   skippedExistingCount: number
   totalPendingClips: number
 }
@@ -51,6 +59,14 @@ export function isArchivalDeliveryFormat(hint?: string | null): boolean {
   )
 }
 
+export function isLiveStudioSchedulableShot(shot: SchedulableShot): boolean {
+  return (
+    shot.captureMode === 'live_studio' ||
+    isLiveStudioDeliveryFormat(shot.deliveryFormatHint) ||
+    shot.isUserUpload === true
+  )
+}
+
 export function planShotWaves<T extends SchedulableShot>(
   shots: readonly T[],
   options: PlanShotWavesOptions
@@ -61,6 +77,7 @@ export function planShotWaves<T extends SchedulableShot>(
   const processed = options.processedSegmentIds
 
   const preservedArchivalShots: T[] = []
+  const preservedLiveShots: T[] = []
   const pending: T[] = []
   let skippedExistingCount = 0
 
@@ -69,6 +86,12 @@ export function planShotWaves<T extends SchedulableShot>(
   for (const shot of ordered) {
     if (!shot?.segmentId) continue
     if (processed?.has(shot.segmentId)) {
+      continue
+    }
+    // Live Studio shots and user-uploaded footage are ALWAYS preserved and never
+    // overwritten by AI video generation (even when missingOnly is false).
+    if (isLiveStudioSchedulableShot(shot)) {
+      preservedLiveShots.push(shot)
       continue
     }
     if (respectArchival && isArchivalDeliveryFormat(shot.deliveryFormatHint)) {
@@ -120,6 +143,7 @@ export function planShotWaves<T extends SchedulableShot>(
   return {
     waves,
     preservedArchivalShots,
+    preservedLiveShots,
     skippedExistingCount,
     totalPendingClips: pending.length,
   }

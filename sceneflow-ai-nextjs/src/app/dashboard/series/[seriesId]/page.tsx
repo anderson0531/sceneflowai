@@ -78,6 +78,11 @@ import {
   type SeriesStorylineMode,
 } from '@/types/series'
 import { SeriesSynopsisIdeation } from '@/components/series/SeriesSynopsisIdeation'
+import {
+  createProductionStrategyProfile,
+  resolveProductionStrategyFromMetadata,
+  type ProductionStrategyProfile,
+} from '@/lib/production/productionStrategy'
 import { createAudienceDefinition, type AudienceDefinition } from '@/lib/types/audienceResonance'
 import type { SeriesSynopsisLock } from '@/lib/series/clarifySynopsis'
 import {
@@ -226,6 +231,9 @@ export default function SeriesStudioPage() {
   const [audienceDef, setAudienceDef] = useState<AudienceDefinition>(() =>
     createAudienceDefinition({ description: '', source: 'series' })
   )
+  const [productionStrategy, setProductionStrategy] = useState<ProductionStrategyProfile>(() =>
+    createProductionStrategyProfile('ai_hybrid')
+  )
   const [lockedSynopsis, setLockedSynopsis] = useState<SeriesSynopsisLock | null>(null)
   const [synopsisDraft, setSynopsisDraft] = useState('')
   const [ideateSession, setIdeateSession] = useState(0)
@@ -241,6 +249,12 @@ export default function SeriesStudioPage() {
   
   // Initialize analysis from series prop when it loads/changes
   useEffect(() => {
+    const storedStrategy = resolveProductionStrategyFromMetadata(
+      (series?.metadata as Record<string, unknown> | undefined) ?? null
+    )
+    if (storedStrategy) {
+      setProductionStrategy(storedStrategy)
+    }
     if (series?.metadata?.resonance_analysis) {
       setResonanceAnalysis((prev) =>
         normalizeSeriesResonanceAnalysis(series.metadata?.resonance_analysis, prev)
@@ -440,6 +454,7 @@ export default function SeriesStudioPage() {
           episodeCount,
           synopsisLocked: true,
           audienceDefinition: hasAudience ? audienceDef : undefined,
+          productionStrategy,
           contentIntent: resolveContentIntentFromMetadata({
             format,
             genre: lockedSynopsis?.genre,
@@ -1193,6 +1208,8 @@ export default function SeriesStudioPage() {
                   if (nextSpec) setArtStyleSpec(nextSpec)
                 }}
                 episodeCount={episodeCount}
+                productionStrategy={productionStrategy}
+                onProductionStrategyChange={setProductionStrategy}
                 initialDraft={synopsisDraft}
                 initialLock={lockedSynopsis}
                 onLockedChange={setLockedSynopsis}

@@ -17,6 +17,10 @@ import {
   isBeatExcluded,
   isStoryboardApproved,
 } from '@/lib/script/beatMigration'
+import {
+  isLiveStudioBeat,
+  isUncappedDurationSegment,
+} from '@/lib/production/productionStrategy'
 import { collectDraftStoryboardFrameWarnings } from '@/lib/storyboard/storyboardQuality'
 import { actionFramingFromStoredPrompt } from '@/lib/imagen/structuredStillPrompt'
 import { composeBeatActionFraming } from '@/lib/intelligence/beat-sequence-planner-fallback'
@@ -569,15 +573,31 @@ function beatToSegment(
 ): { segment: SceneSegment; duration: number } {
   const fullSpoken = beat.line ?? ''
   const spokenText = opts.spokenExcerpt ?? fullSpoken
+  const liveStudio = isLiveStudioBeat(beat)
   const duration =
     opts.duration ??
-    (beat.kind === 'action'
-      ? 15
-      : snapToKlingDuration(
-          typeof beat.durationSeconds === 'number' && beat.durationSeconds > 0
-            ? beat.durationSeconds
-            : estimateSpokenDurationSeconds(spokenText) || 15
-        ))
+    (liveStudio
+      ? Math.max(
+          3,
+          Math.round(
+            (typeof beat.liveDirection?.targetDurationSec === 'number' &&
+            beat.liveDirection.targetDurationSec > 0
+              ? beat.liveDirection.targetDurationSec
+              : 0) ||
+              (typeof beat.durationSeconds === 'number' && beat.durationSeconds > 0
+                ? beat.durationSeconds
+                : 0) ||
+              estimateSpokenDurationSeconds(spokenText) ||
+              20
+          )
+        )
+      : beat.kind === 'action'
+        ? 15
+        : snapToKlingDuration(
+            typeof beat.durationSeconds === 'number' && beat.durationSeconds > 0
+              ? beat.durationSeconds
+              : estimateSpokenDurationSeconds(spokenText) || 15
+          ))
   const endTime = startTime + duration
 
   const generationMethod: VideoGenerationMethod = opts.generationMethod ?? 'REF'
@@ -716,6 +736,9 @@ function beatToSegment(
     generatedPrompt,
     action: beat.actionDescription ?? '',
     beatId: beat.beatId,
+    ...(beat.captureMode ? { captureMode: beat.captureMode } : {}),
+    ...(beat.liveDirection ? { liveDirection: beat.liveDirection } : {}),
+    ...(beat.deliveryFormatHint ? { deliveryFormatHint: beat.deliveryFormatHint } : {}),
     veoTimelineContinuation: opts.veoTimelineContinuation ?? false,
     ...(opts.videoChain ? { videoChain: opts.videoChain } : {}),
   }
@@ -736,6 +759,34 @@ function appendSegmentsFromBeat(
       ? (scene.sceneDirection as DetailedSceneDirection)
       : null
   const spokenText = beat.line ?? ''
+
+  // Live Studio shots are filmed by the creator (camera, teleprompter, or desktop studio)
+  // and are NEVER split across 10-15s AI clip boundaries or snapped to Kling/Veo duration caps.
+  if (isLiveStudioBeat(beat)) {
+    const spokenDuration = resolveBeatSpokenDuration(beat, scene, language)
+    const liveDuration = Math.max(
+      3,
+      Math.round(
+        (typeof beat.liveDirection?.targetDurationSec === 'number' &&
+        beat.liveDirection.targetDurationSec > 0
+          ? beat.liveDirection.targetDurationSec
+          : 0) ||
+          spokenDuration ||
+          (typeof beat.durationSeconds === 'number' && beat.durationSeconds > 0
+            ? beat.durationSeconds
+            : 0) ||
+          estimateSpokenDurationSeconds(spokenText) ||
+          20
+      )
+    )
+    const { segment, duration } = beatToSegment(beat, sequenceIndex, startTime, {
+      duration: liveDuration,
+      sceneDirection,
+    })
+    segments.push(segment)
+    return { startTime: startTime + duration, sequenceIndex: sequenceIndex + 1 }
+  }
+
   const parts =
     beat.kind !== 'action' && spokenText.trim()
       ? planDialogueLineSplits(spokenText, VEO_DIALOGUE_CLIP_MAX_SEC)
@@ -1002,7 +1053,7 @@ export function mergeDerivedSegmentsWithExisting(
 ): SceneSegment[] {
   if (existing.length === 0) return newSegments
 
-  return newSegments.map((seg) => {
+  const merged = newSegments.map((seg) => {
     const partIndex = seg.dialoguePortion?.partIndex ?? 0
     const newPartCount = seg.dialoguePortion?.partCount ?? 1
     const candidates = existing.filter((existingSeg) => existingSeg.beatId === seg.beatId)
@@ -1113,6 +1164,10 @@ export function mergeDerivedSegmentsWithExisting(
       currentTakeId: preferredTakeId || liveTake?.id,
       isUserUpload: match.isUserUpload,
       actualVideoDuration: match.actualVideoDuration ?? seg.actualVideoDuration,
+      captureMode: match.captureMode ?? seg.captureMode,
+      liveDirection: match.liveDirection ?? seg.liveDirection,
+      deliveryFormatHint: match.deliveryFormatHint ?? seg.deliveryFormatHint,
+      recordingSource: match.recordingSource ?? seg.recordingSource,
       userEditedPrompt: match.userEditedPrompt ?? seg.userEditedPrompt,
       ...(preservedStart ? { startFrameUrl: preservedStart } : {}),
       references: {
@@ -1152,6 +1207,39 @@ export function mergeDerivedSegmentsWithExisting(
           : (match.mixerBeatIncluded ?? seg.mixerBeatIncluded),
     }
   })
+
+  // Preserve full uncapped duration for uploaded / Live Studio takes on re-derive
+  // and ripple subsequent startTime/endTime so long live recordings are never truncated.
+  const needsUncappedRipple = merged.some(
+    (s) =>
+      isUncappedDurationSegment(s) &&
+      typeof s.actualVideoDuration === 'number' &&
+      Number.isFinite(s.actualVideoDuration) &&
+      s.actualVideoDuration > 0 &&
+      Math.abs((s.endTime - s.startTime) - s.actualVideoDuration) > 0.05
+  )
+  if (!needsUncappedRipple) {
+    return merged
+  }
+
+  let cursor = 0
+  return merged.map((s) => {
+    const baseDuration =
+      isUncappedDurationSegment(s) &&
+      typeof s.actualVideoDuration === 'number' &&
+      Number.isFinite(s.actualVideoDuration) &&
+      s.actualVideoDuration > 0
+        ? s.actualVideoDuration
+        : Math.max(0.5, s.endTime - s.startTime)
+    const startTime = cursor
+    const endTime = cursor + baseDuration
+    cursor = endTime
+    return {
+      ...s,
+      startTime,
+      endTime,
+    }
+  })
 }
 
 export function deriveSegmentsFromBeats(
@@ -1177,7 +1265,9 @@ export function deriveSegmentsFromBeats(
     return { segments: [], errors }
   }
 
-  const missingFrames = activeBeats.filter((b) => !b.storyboardImageUrl?.trim())
+  const missingFrames = activeBeats.filter(
+    (b) => !isLiveStudioBeat(b) && !b.storyboardImageUrl?.trim()
+  )
   const warnings = [
     ...collectDraftStoryboardFrameWarnings(scene),
     ...(missingFrames.length > 0

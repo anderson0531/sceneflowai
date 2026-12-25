@@ -1327,6 +1327,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
     generateThreeDirections?: boolean;
     format?: string;
     contentIntent?: import('@/lib/content/contentIntent').ContentIntent;
+    productionStrategy?: import('@/lib/production/productionStrategy').ProductionStrategyProfile;
   }) => {
     setLastInput(text)
     setIsGen(true)
@@ -1361,6 +1362,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
           ...(opts?.aspectRatio && { aspectRatio: opts.aspectRatio }),
           ...(opts?.contentIntent && { contentIntent: opts.contentIntent }),
           ...(opts?.format && { format: opts.format }),
+          ...(opts?.productionStrategy && { productionStrategy: opts.productionStrategy }),
           hasExplicitSettings,
           projectId,
           storyLocale: storyI18n.sourceLocale
@@ -1424,6 +1426,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
               ...(opts?.genre && { genre: opts.genre }),
               ...(opts?.format && { format: opts.format }),
               ...(opts?.contentIntent && { contentIntent: opts.contentIntent }),
+              ...(opts?.productionStrategy && { productionStrategy: opts.productionStrategy }),
             },
             contentI18nStamp
           ),
@@ -1487,6 +1490,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
                 ...(opts?.genre && { genre: opts.genre }),
                 ...(opts?.format && { format: opts.format }),
                 ...(opts?.contentIntent && { contentIntent: opts.contentIntent }),
+                ...(opts?.productionStrategy && { productionStrategy: opts.productionStrategy }),
               },
               contentI18nStamp
             ),

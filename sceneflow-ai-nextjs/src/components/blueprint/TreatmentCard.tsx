@@ -2537,6 +2537,7 @@ export function TreatmentCard({
                 artStyle: opts?.artStyle,
                 aspectRatio: opts?.aspectRatio,
                 targetAudience: opts?.targetAudience,
+                ...(opts?.productionStrategy ? { productionStrategy: opts.productionStrategy } : {}),
                 rigor: 'thorough',
                 variants: 1
               })

@@ -27,6 +27,10 @@ import { DeleteConfirmationDialog } from '@/components/ui/DeleteConfirmationDial
 import { SeriesCard } from '@/components/series/SeriesCard'
 import { SeriesSynopsisIdeation } from '@/components/series/SeriesSynopsisIdeation'
 import {
+  createProductionStrategyProfile,
+  type ProductionStrategyProfile,
+} from '@/lib/production/productionStrategy'
+import {
   createAudienceDefinition,
   type AudienceDefinition,
 } from '@/lib/types/audienceResonance'
@@ -80,6 +84,9 @@ export default function SeriesPage() {
   const [audienceDef, setAudienceDef] = useState<AudienceDefinition>(() =>
     createAudienceDefinition({ description: '', source: 'series' })
   )
+  const [productionStrategy, setProductionStrategy] = useState<ProductionStrategyProfile>(() =>
+    createProductionStrategyProfile('ai_hybrid')
+  )
   const [lockedSynopsis, setLockedSynopsis] = useState<SeriesSynopsisLock | null>(null)
   const [createSession, setCreateSession] = useState(0)
   const [isCreating, setIsCreating] = useState(false)
@@ -120,6 +127,7 @@ export default function SeriesPage() {
     setArtStyleSpec(null)
     setEpisodeCount(NEW_SERIES_EPISODE_COUNT)
     setAudienceDef(createAudienceDefinition({ description: '', source: 'series' }))
+    setProductionStrategy(createProductionStrategyProfile('ai_hybrid'))
     setLockedSynopsis(null)
     setCreateSession((session) => session + 1)
   }
@@ -153,6 +161,7 @@ export default function SeriesPage() {
           synopsisLocked: true,
           pendingAutoGenerate: true,
           audienceDefinition: hasAudience ? audienceDef : undefined,
+          productionStrategy,
           contentIntent: resolveContentIntentFromMetadata({
             format,
             genre: lockedSynopsis?.genre,
@@ -445,6 +454,8 @@ export default function SeriesPage() {
               }}
               episodeCount={episodeCount}
               showEpisodeHint
+              productionStrategy={productionStrategy}
+              onProductionStrategyChange={setProductionStrategy}
               initialLock={lockedSynopsis}
               onLockedChange={setLockedSynopsis}
             />

@@ -696,6 +696,7 @@ def render_video_concatenation(job_id: str, video_segments: list, audio_clips: l
             aspect_ratio=aspect_ratio,
             scene_intro_transition=scene_intro_transition,
             loudness_target=loudness_target,
+            probes=probes,
         )
     else:
         full_block = full_stream_copy_block_reason(

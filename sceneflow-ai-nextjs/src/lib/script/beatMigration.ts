@@ -62,6 +62,11 @@ import {
   generateSceneContentHash,
   stampSceneDirectionContentHash,
 } from '@/lib/utils/contentHash'
+import {
+  isLiveStudioBeat,
+  isValidShotCaptureMode,
+  normalizeLiveShotDirection,
+} from '@/lib/production/productionStrategy'
 
 const BEAT_MIGRATION_FLAG = 'beatsMigratedAt'
 const START_FRAME_ONLY_MIGRATION_FLAG = 'startFrameOnlyMigrationAt'
@@ -460,9 +465,9 @@ function isSpokenBeatKind(kind: BeatKind): boolean {
   return kind === 'dialogue' || kind === 'narration'
 }
 
-/** Flag spoken beats that exceed the Omni 10s clip budget so they can be split, not shortened. */
+/** Flag spoken beats that exceed the Omni clip budget so they can be split, not shortened. Live studio shots are uncapped. */
 function computeSplitFlags(beat: SceneBeat): SceneBeat {
-  if (beat.kind === 'action') {
+  if (beat.kind === 'action' || isLiveStudioBeat(beat)) {
     return { ...beat, needsSplit: false, splitRecommendation: undefined }
   }
   const text = beat.line?.trim() ?? ''
@@ -608,6 +613,9 @@ const PERSISTED_BEAT_MEDIA_KEYS = [
   'characterIds',
   'locationId',
   'propIds',
+  'captureMode',
+  'liveDirection',
+  'deliveryFormatHint',
 ] as const
 
 function pickPersistedBeatMedia(source: Record<string, unknown>): Partial<SceneBeat> {
@@ -3031,6 +3039,34 @@ export function parseLlmBeats(raw: unknown[]): SceneBeat[] {
     if (beatDirection) {
       if (!beatDirection.generatedBy) beatDirection.generatedBy = 'llm'
       beat.beatDirection = beatDirection
+    }
+
+    const rawCaptureMode = b.captureMode ?? b.capture_mode
+    if (isValidShotCaptureMode(rawCaptureMode)) {
+      beat.captureMode = rawCaptureMode
+    }
+    const rawDeliveryFormat = b.deliveryFormatHint ?? b.deliveryFormat ?? b.delivery_format_hint
+    if (typeof rawDeliveryFormat === 'string' && rawDeliveryFormat.trim()) {
+      beat.deliveryFormatHint = rawDeliveryFormat.trim()
+    }
+    const parsedLiveDirection = normalizeLiveShotDirection(
+      b.liveDirection ??
+        b.live_direction ??
+        (b.beatDirection && typeof b.beatDirection === 'object'
+          ? (b.beatDirection as Record<string, unknown>).liveDirection
+          : undefined)
+    )
+    if (parsedLiveDirection) {
+      beat.liveDirection = parsedLiveDirection
+      if (!beat.captureMode) {
+        beat.captureMode = 'live_studio'
+      }
+      if (beat.beatDirection) {
+        beat.beatDirection.liveDirection = parsedLiveDirection
+      }
+    }
+    if (beat.captureMode === 'live_studio' && !beat.deliveryFormatHint) {
+      beat.deliveryFormatHint = 'live_studio'
     }
 
     if (typeof b.beatRole === 'string' && b.beatRole.trim()) {

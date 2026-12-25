@@ -34,6 +34,7 @@ import {
 } from 'lucide-react'
 import { SceneSegment, VideoGenerationMethod } from './types'
 import { MAX_VEO_VIDEO_CLIP_SECONDS } from '@/lib/config/modelConfig'
+import { isUncappedDurationSegment } from '@/lib/production/productionStrategy'
 
 // ============================================================================
 // Types
@@ -282,25 +283,41 @@ export function EditSegmentDialog({
 
             {/* Duration */}
             <div className="space-y-3">
-              <h3 className="text-sm font-medium flex items-center gap-2">
-                <Clock className="w-4 h-4 text-emerald-400" />
-                {t('common.duration')}
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-medium flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-emerald-400" />
+                  {t('common.duration')}
+                </h3>
+                {isUncappedDurationSegment(segment) && (
+                  <Badge
+                    variant="outline"
+                    className="text-[11px] border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                  >
+                    Live Studio · No 15s Cap
+                  </Badge>
+                )}
+              </div>
               <div className="flex items-center gap-4">
                 <Slider
                   value={[duration]}
                   onValueChange={([val]) => setDuration(val)}
-                  min={4}
-                  max={MAX_VEO_VIDEO_CLIP_SECONDS}
+                  min={isUncappedDurationSegment(segment) ? 1 : 4}
+                  max={
+                    isUncappedDurationSegment(segment)
+                      ? Math.max(300, Math.ceil(duration))
+                      : MAX_VEO_VIDEO_CLIP_SECONDS
+                  }
                   step={1}
                   className="flex-1"
                 />
                 <Badge variant="secondary" className="min-w-[60px] justify-center">
-                  {duration}s
+                  {Math.round(duration)}s
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                {t('edit.durationHint')}
+                {isUncappedDurationSegment(segment)
+                  ? 'Live Studio and uploaded takes have no 15-second AI clip cap. Drag freely or record as long as your delivery requires.'
+                  : t('edit.durationHint')}
               </p>
             </div>
 

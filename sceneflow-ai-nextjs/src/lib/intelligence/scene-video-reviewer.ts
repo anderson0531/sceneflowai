@@ -58,6 +58,7 @@ import {
 } from '@/lib/storage/gcsAssets'
 import { safeParseJsonFromText } from '@/lib/safeJson'
 import { generateWithVision, type VisionPart } from '@/lib/vertexai/gemini'
+import { isLiveStudioBeat, isLiveStudioSegment } from '@/lib/production/productionStrategy'
 
 // ============================================================================
 // Constants & Caps
@@ -485,6 +486,8 @@ export interface NormalizedShotContext {
   videoTrimOutSec?: number | null
   startFrameUrl?: string
   endFrameUrl?: string
+  isLiveStudio?: boolean
+  isUserUpload?: boolean
 }
 
 function formatTimecodeSec(sec: number): string {
@@ -692,6 +695,10 @@ export function buildShotContextLedger(
         videoTrimOutSec: matchedSegment?.videoTrimOutSec ?? null,
         startFrameUrl: startFrameUrl || undefined,
         endFrameUrl: endFrameUrl || undefined,
+        isLiveStudio:
+          isLiveStudioBeat(beat) ||
+          isLiveStudioSegment(matchedSegment as Record<string, unknown> | undefined),
+        isUserUpload: Boolean((matchedSegment as { isUserUpload?: boolean } | undefined)?.isUserUpload),
       })
     })
     return ledger
@@ -870,6 +877,7 @@ Your job has THREE core deliverables:
        - Set "regenerateKeyframeRecommended": true if the start/end still itself has an identity, wardrobe, prop, or framing error.
        - DUAL-PATH CHOICE (Clips/Scene stages): If a shot_director issue occurs primarily near the start or end of a 10s–15s clip (e.g., final 2–4s morphing/drift) and could alternatively be trimmed out in the Mixer without spending credits to regenerate, ALSO populate an optional "mixerPatch" so the user can choose between a 0-credit Mixer trim and a full Shot Director retake!
      * "target": "scene_director" — Use this ONLY for multi-shot structural revisions, dialogue rewrites, or narrative pacing changes requiring script edits.
+     * LIVE STUDIO & USER-UPLOADED SHOTS ("captureSource=LIVE_STUDIO"): These shots are real creator recordings filmed on camera/screen (and are uncapped in duration — do NOT penalize >15s length). NEVER recommend AI Shot Director retakes or keyframe regeneration on live studio shots, and NEVER suggest muting their native speech audio ("includeClipAudio": false) unless the microphone track is severely corrupted. Prefer non-destructive "audio_mixer" trims or music ducking instead.
 
 Respond ONLY with valid JSON matching the requested schema.`
 
@@ -977,8 +985,10 @@ export function buildSceneTextPrompt(args: {
                 : `LOCALIZED_${langKey.toUpperCase()}`
             }"`
           : ''
+      const liveSourceTag =
+        s.isLiveStudio || s.isUserUpload ? ', captureSource="LIVE_STUDIO"' : ''
       return [
-        `SHOT #${s.shotNumber} [beatId="${s.beatId}"${s.segmentId ? `, segmentId="${s.segmentId}"` : ''}, timecode="${s.timecodeRange}", kind="${s.kind}"]`,
+        `SHOT #${s.shotNumber} [beatId="${s.beatId}"${s.segmentId ? `, segmentId="${s.segmentId}"` : ''}, timecode="${s.timecodeRange}", kind="${s.kind}"${liveSourceTag}]`,
         `  Script Beat: ${s.scriptText || '(none)'}`,
         ...(s.localizedScriptText
           ? [`  Localized Beat (${languageLabel} / ${langKey.toUpperCase()}): ${s.localizedScriptText}`]

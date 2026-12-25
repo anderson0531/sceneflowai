@@ -583,6 +583,8 @@ export interface SceneSegmentTake {
   detectedSpeechStartSec?: number
   /** Post-gen FFmpeg VAD speech offset (seconds from t=0) for speech-anchored editorial trimming. */
   detectedSpeechEndSec?: number
+  /** Capture provenance when recorded directly inside SceneFlow Desktop Camera Studio or uploaded. */
+  recordingSource?: 'desktop_camera' | 'desktop_screen' | 'desktop_pip' | 'file_upload'
 }
 
 export interface SceneSegmentReferences {
@@ -604,6 +606,15 @@ export interface SceneSegmentReferences {
   // Keyframe State Machine - Frame Anchors
   startFrameAnchor?: FrameAnchor | null
   endFrameAnchor?: FrameAnchor | null
+}
+
+export interface SegmentUploadOptions {
+  /** Exact wall-clock recording duration in seconds (guards against Chrome WebM MediaRecorder Infinity duration). */
+  durationSec?: number
+  /** Provenance of uploaded or desktop-recorded clip. */
+  recordingSource?: 'desktop_camera' | 'desktop_screen' | 'desktop_pip' | 'file_upload'
+  /** Optional explicit capture mode override. */
+  captureMode?: import('@/lib/production/productionStrategy').ShotCaptureMode
 }
 
 export interface SceneSegment {
@@ -811,6 +822,18 @@ export interface SceneSegment {
   
   // Flag indicating this segment contains a user-uploaded video (vs AI-generated)
   isUserUpload?: boolean
+
+  /** Shot capture mode ('live_studio' = creator-filmed uncut A-roll with no 15s cap, 'ai_still', 'ai_motion'). */
+  captureMode?: import('@/lib/production/productionStrategy').ShotCaptureMode
+
+  /** Creator filming direction (camera, lighting, mic, performance, targetDurationSec) for live_studio shots. */
+  liveDirection?: import('@/lib/production/productionStrategy').LiveShotDirection
+
+  /** Optional delivery format hint propagated from beat/intake ('live_studio' | 'archival_photo' | 'ai_reenactment'). */
+  deliveryFormatHint?: string
+
+  /** Provenance when recorded via built-in Desktop Camera Studio or uploaded. */
+  recordingSource?: 'desktop_camera' | 'desktop_screen' | 'desktop_pip' | 'file_upload'
 
   /** Uniform frame crop % (2–10) for uploaded videos; preserves aspect ratio */
   watermarkCropPercent?: number

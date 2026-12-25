@@ -270,6 +270,8 @@ export interface BeatDirection {
   physicalRealism?: boolean
   /** ISO timestamp when a Shot Director save/refinement resolved an active FlowDirector review on this beat. */
   flowDirectorAppliedAt?: string
+  /** Creator filming direction (camera, lighting, mic, performance, uncapped duration) for `captureMode: 'live_studio'` beats. */
+  liveDirection?: import('@/lib/production/productionStrategy').LiveShotDirection
   /** ISO timestamp of last write. */
   updatedAt?: string
 }
@@ -388,12 +390,22 @@ export interface SceneBeat {
   overlayType?: BeatOverlayType
   /** Per-beat Ken Burns pan-from / pan-to for Pre-Vis frames and animatic export. */
   kenBurns?: import('@/lib/storyboard/kenBurnsFrame').BeatKenBurnsSettings
-  /**
-   * Structured cinematographer/director direction for this specific beat.
+  /** Structured cinematographer/director direction for this specific beat.
    * Populated by the script LLM (or derived/planner backfill) and used as the
    * authoritative source by downstream prompt builders.
    */
   beatDirection?: BeatDirection
+  /**
+   * How this beat is captured/produced:
+   *  - 'live_studio': Creator films live on studio or desktop camera (NO 15s cap, preserves native mic audio)
+   *  - 'ai_still': Smart 4K editorial still + Ken Burns motion
+   *  - 'ai_motion': AI motion video clip (up to 15s)
+   */
+  captureMode?: import('@/lib/production/productionStrategy').ShotCaptureMode
+  /** Structured live filming direction (dialogue, camera, lighting, audio, uncapped target duration) for live_studio beats. */
+  liveDirection?: import('@/lib/production/productionStrategy').LiveShotDirection
+  /** Optional delivery format hint ('archival_photo' | 'ai_reenactment' | 'live_studio' | 'live_subject_intro'). */
+  deliveryFormatHint?: string
   /** Append-only still history for the start frame. Current pointer is storyboardImageUrl. */
   storyboardImageVersions?: import('@/lib/storyboard/mediaVersions').MediaVersion[]
   storyboardImageVersionId?: string

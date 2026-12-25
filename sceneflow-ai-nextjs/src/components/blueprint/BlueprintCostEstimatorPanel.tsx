@@ -35,6 +35,7 @@ import {
 } from '@/lib/credits/videoEnginePricing'
 import { ClientQuoteMarginPanel } from '@/components/credits/ClientQuoteMarginPanel'
 import { useLiveRateCard } from '@/hooks/useLiveRateCard'
+import { resolveProductionStrategyFromMetadata } from '@/lib/production/productionStrategy'
 import { cn } from '@/lib/utils'
 
 interface BlueprintCostEstimatorPanelProps {
@@ -99,6 +100,13 @@ export function BlueprintCostEstimatorPanel({
   const [hybridVideoShare, setHybridVideoShare] = useState<number | undefined>(
     () => parsedSavedOptions.hybridVideoShare
   )
+  const initialLiveShareFromStrategy = useMemo(() => {
+    const strategy = resolveProductionStrategyFromMetadata(projectMetadata)
+    return strategy && strategy.livePct > 0 ? strategy.livePct / 100 : 0
+  }, [projectMetadata])
+  const [liveStudioShare, setLiveStudioShare] = useState<number>(
+    () => parsedSavedOptions.liveStudioShare ?? initialLiveShareFromStrategy
+  )
   const [retakeMultiplier, setRetakeMultiplier] = useState<number>(
     () => parsedSavedOptions.retakeMultiplier ?? 1.2
   )
@@ -151,13 +159,14 @@ export function BlueprintCostEstimatorPanel({
     setQualityTier(nextTier)
     setUpscaleTo(parsedSavedOptions.upscaleTo ?? 'none')
     setHybridVideoShare(parsedSavedOptions.hybridVideoShare)
+    setLiveStudioShare(parsedSavedOptions.liveStudioShare ?? initialLiveShareFromStrategy)
     setRetakeMultiplier(parsedSavedOptions.retakeMultiplier ?? 1.2)
     setIncludeBeatStills(parsedSavedOptions.includeBeatStoryboardStills ?? true)
     setIncludeShareAudio(parsedSavedOptions.includeShareAudio ?? true)
     setIncludeSfx(parsedSavedOptions.includeSfx ?? false)
     setByokExcludeMedia(Boolean(parsedSavedOptions.byokExcludeMedia))
     setTargetBudgetInput(savedBudget > 0 ? String(savedBudget) : '')
-  }, [hydrationKey, parsedSavedOptions, savedBudget, derivedHybridFromTreatment.hasArchivalBeats])
+  }, [hydrationKey, parsedSavedOptions, savedBudget, derivedHybridFromTreatment.hasArchivalBeats, initialLiveShareFromStrategy])
 
   const targetBudgetCredits = useMemo(() => {
     const n = Number(targetBudgetInput)
@@ -178,6 +187,7 @@ export function BlueprintCostEstimatorPanel({
           qualityTier,
           upscaleTo,
           hybridVideoShare,
+          liveStudioShare,
           retakeMultiplier,
           includeBeatStoryboardStills: includeBeatStills,
           includeShareAudio,
@@ -197,6 +207,7 @@ export function BlueprintCostEstimatorPanel({
       qualityTier,
       upscaleTo,
       hybridVideoShare,
+      liveStudioShare,
       retakeMultiplier,
       includeBeatStills,
       includeShareAudio,
@@ -350,9 +361,13 @@ export function BlueprintCostEstimatorPanel({
             </div>
           </div>
           <div className="rounded-lg bg-slate-950/70 border border-slate-800 px-2 py-1.5">
-            <div className="text-[10px] text-gray-500">AI Video / Stills</div>
+            <div className="text-[10px] text-gray-500">
+              {estimate.summary.liveStudioShots > 0 ? 'Live / AI / Still' : 'AI Video / Stills'}
+            </div>
             <div className="font-semibold text-white">
-              {estimate.summary.aiVideoShots} / {estimate.summary.archivalShots}
+              {estimate.summary.liveStudioShots > 0
+                ? `${estimate.summary.liveStudioShots} / ${estimate.summary.aiVideoShots} / ${estimate.summary.archivalShots}`
+                : `${estimate.summary.aiVideoShots} / ${estimate.summary.archivalShots}`}
             </div>
           </div>
         </div>
@@ -542,6 +557,30 @@ export function BlueprintCostEstimatorPanel({
               {mode.label}
             </button>
           ))}
+        </div>
+
+        {/* Live Studio A-Roll Share */}
+        <div className="rounded-lg border border-emerald-500/20 bg-emerald-950/20 px-2.5 py-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="font-medium text-emerald-200">
+              Live Studio A-Roll Share (Camera / Desktop Studio)
+            </span>
+            <span className="font-semibold text-emerald-300 tabular-nums">
+              {Math.round(liveStudioShare * 100)}% live
+            </span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={85}
+            step={5}
+            value={Math.round(liveStudioShare * 100)}
+            onChange={(e) => setLiveStudioShare(Number(e.target.value) / 100)}
+            className="w-full accent-emerald-400"
+          />
+          <p className="text-[10px] text-emerald-200/70">
+            Live camera/screen shots incur 0 AI visual credits and have no 15s clip cap.
+          </p>
         </div>
 
         {productionMode === 'animatic_only' && (

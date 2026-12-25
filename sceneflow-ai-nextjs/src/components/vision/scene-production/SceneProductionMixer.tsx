@@ -53,6 +53,7 @@ import {
   isCuedBeatMusicEnabled,
 } from '@/lib/storyboard/musicPlayback'
 import { getSceneBeats } from '@/lib/script/beatMigration'
+import { isLiveStudioSegment } from '@/lib/production/productionStrategy'
 import {
   applySceneMusicCues,
   isMusicCueScored,
@@ -3487,12 +3488,16 @@ export function SceneProductionMixer({
         measuredVideoDurations: measuredSegmentDurations,
         probedDurations,
         getBaseShotDuration: (seg, manualRate) => {
+          const isEmbedActive =
+            isBeatEmbedAudioIncluded(segmentAudioConfigs[seg.segmentId]) &&
+            masterSegmentVolume > 0
           const isLocalizedRegenWithEmbedAudio =
             !isEnglish &&
             shotMethodFor(seg.segmentId) === 'regenerate' &&
             !resolveLanguageClipPlayback(seg, selectedLanguage).usingMaster &&
-            isBeatEmbedAudioIncluded(segmentAudioConfigs[seg.segmentId]) &&
-            masterSegmentVolume > 0
+            isEmbedActive
+          const isLiveOrUploadWithEmbedAudio =
+            (isLiveStudioSegment(seg) || Boolean(seg.isUserUpload)) && isEmbedActive
           return computePlaybackSegmentDuration({
             segment: seg,
             dialogueClips: resolvedDialogueClips,
@@ -3500,7 +3505,10 @@ export function SceneProductionMixer({
             measuredVideoDuration: measuredSegmentDurations[seg.segmentId],
             preSegmentHoldSec: segmentAudioConfigs[seg.segmentId]?.preSegmentHoldSec,
             manualPostPause: segmentAudioConfigs[seg.segmentId]?.postSegmentPause,
-            dialogueEnabled: audioTracks.dialogue.enabled && !isLocalizedRegenWithEmbedAudio,
+            dialogueEnabled:
+              audioTracks.dialogue.enabled &&
+              !isLocalizedRegenWithEmbedAudio &&
+              !isLiveOrUploadWithEmbedAudio,
             narrationPrefix,
             getPlaybackRate: getDialoguePlaybackRate,
             videoPlaybackRate: manualRate,
@@ -3556,12 +3564,16 @@ export function SceneProductionMixer({
 
   const buildSegmentDurationInput = useCallback(
     (segment: SceneSegment) => {
+      const isEmbedActive =
+        isBeatEmbedAudioIncluded(segmentAudioConfigs[segment.segmentId]) &&
+        masterSegmentVolume > 0
       const isLocalizedRegenWithEmbedAudio =
         !isEnglish &&
         shotMethodFor(segment.segmentId) === 'regenerate' &&
         !resolveLanguageClipPlayback(segment, selectedLanguage).usingMaster &&
-        isBeatEmbedAudioIncluded(segmentAudioConfigs[segment.segmentId]) &&
-        masterSegmentVolume > 0
+        isEmbedActive
+      const isLiveOrUploadWithEmbedAudio =
+        (isLiveStudioSegment(segment) || Boolean(segment.isUserUpload)) && isEmbedActive
       return {
         segment,
         dialogueClips: resolvedDialogueClips,
@@ -3570,7 +3582,10 @@ export function SceneProductionMixer({
         preSegmentHoldSec: shotPreHoldSecFor(segment.segmentId),
         manualPostPause: segmentAudioConfigs[segment.segmentId]?.postSegmentPause,
         narrationPostPause: narrationElasticAdjustments[segment.segmentId]?.addedPostHoldSec,
-        dialogueEnabled: audioTracks.dialogue.enabled && !isLocalizedRegenWithEmbedAudio,
+        dialogueEnabled:
+          audioTracks.dialogue.enabled &&
+          !isLocalizedRegenWithEmbedAudio &&
+          !isLiveOrUploadWithEmbedAudio,
         narrationPrefix,
         getPlaybackRate: getDialoguePlaybackRate,
         videoPlaybackRate: shotVideoRateFor(segment.segmentId),
@@ -5164,15 +5179,23 @@ export function SceneProductionMixer({
 
     const dialogue = currentAudioUrls.dialogue
       .filter((d) => {
-        if (isEnglish || !d.id) return true
+        if (!d.id) return true
         const segIdx = clipIdToSegmentIndex.get(d.id)
         const seg = segIdx !== undefined ? segments[segIdx] : undefined
         if (!seg) return true
+        const isEmbedActive =
+          isBeatEmbedAudioIncluded(segmentAudioConfigs[seg.segmentId]) &&
+          masterSegmentVolume > 0
+        // Suppress duplicate AI Dialogue TTS on Live Studio / user-uploaded clips whose
+        // native recorded microphone audio is active in the mix (all languages including English).
+        if ((isLiveStudioSegment(seg) || Boolean(seg.isUserUpload)) && isEmbedActive) {
+          return false
+        }
+        if (isEnglish) return true
         const isLocalizedRegenWithEmbedAudio =
           shotMethodFor(seg.segmentId) === 'regenerate' &&
           !resolveLanguageClipPlayback(seg, selectedLanguage).usingMaster &&
-          isBeatEmbedAudioIncluded(segmentAudioConfigs[seg.segmentId]) &&
-          masterSegmentVolume > 0
+          isEmbedActive
         return !isLocalizedRegenWithEmbedAudio
       })
       .map((d, idx) => {

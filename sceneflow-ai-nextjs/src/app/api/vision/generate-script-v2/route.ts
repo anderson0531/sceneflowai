@@ -26,6 +26,11 @@ import { generateText, generateTextCacheAware } from '@/lib/vertexai/gemini'
 import { getScriptGenerationModel, type GeminiThinkingLevel } from '@/lib/config/modelConfig'
 import { buildVoiceFingerprintPromptBlock } from '@/lib/blueprint/continuityManifest'
 import {
+  buildProductionStrategyPromptBlock,
+  resolveProductionStrategyFromMetadata,
+  type ProductionStrategyProfile,
+} from '@/lib/production/productionStrategy'
+import {
   createEmptyContinuityLedger,
   formatContinuityLedgerBlock,
   selectAdaptiveThinkingLevelForChunk,
@@ -629,6 +634,8 @@ export async function POST(request: NextRequest) {
           }
         }
 
+        const productionStrategy = resolveProductionStrategyFromMetadata(project.metadata)
+
         // Story context is identical for every chunk, so build it once.
         const sharedContext = buildSharedScriptContext(
           treatment,
@@ -647,7 +654,8 @@ export async function POST(request: NextRequest) {
           }),
           referenceCatalogBlock,
           decompositionPlan,
-          standaloneRefs
+          standaloneRefs,
+          productionStrategy
         )
 
         let sceneLimitWarning: { generated: number; allowed: number } | null = null
@@ -1724,6 +1732,7 @@ interface SharedScriptContext {
   formatLabel: string
   sceneHeadingExample: string
   narrationSchemaLine: string
+  liveBeatSchemaLine: string
   beatDirectionSchema: string
   hasReferenceCatalog: boolean
   storyBlock: string
@@ -1798,7 +1807,8 @@ function buildSharedScriptContext(
   languageBlock: string = '',
   referenceCatalogBlock: string = '',
   decompositionPlan?: SceneDecompositionPlan,
-  standaloneRefs?: { locationReferences?: any[]; objectReferences?: any[] }
+  standaloneRefs?: { locationReferences?: any[]; objectReferences?: any[] },
+  productionStrategy?: ProductionStrategyProfile | null
 ): SharedScriptContext {
   const intent = contentIntent || resolveContentIntentFromMetadata({ format, genre: treatment.genre })
   const policy = narrationPolicy ?? resolveNarrationPolicy({ format, treatment, contentIntent })
@@ -1929,6 +1939,27 @@ Aspect Ratio: ${resolveVariantAspectRatio(treatment)}
 - Action beat descriptions MUST use shot language appropriate for ${resolveVariantAspectRatio(treatment)} framing.
 - Dialogue and atmosphere MUST reflect the locked ${getArtStylePresetName(resolveVariantArtStyle(treatment))} aesthetic.`
 
+  const strategyPromptBlock = buildProductionStrategyPromptBlock(productionStrategy)
+  const hasLiveStudioStrategy = Boolean(productionStrategy && productionStrategy.livePct > 0)
+  const liveBeatSchemaLine = hasLiveStudioStrategy
+    ? `        {
+          "kind": "dialogue",
+          "movementIndex": 0,
+          "captureMode": "live_studio",
+          "character": "Host / Creator",
+          "line": "[conversational] Full uncut spoken talking-head or walkthrough segment (no 15-second cap — can run 20 to 120+ seconds naturally)...",
+          "voiceDirection": "Natural direct-to-lens delivery for live studio recording.",
+          "liveDirection": {
+            "cameraSetup": "Eye-level Medium Close-Up, 35mm-50mm lens or 1080p desktop webcam, shallow depth of field",
+            "lightingSetup": "Soft 45-degree key light + subtle hair rim light, warm practical backdrop",
+            "audioNotes": "Close cardioid/lav mic, -12 dB peak, clean room tone",
+            "performanceNotes": "Direct eye contact with lens, relaxed conversational pacing, brief beat before cutaway",
+            "targetDurationSec": 35,
+            "recommendedCapture": "camera"
+          }
+        },`
+    : ''
+
   const craftBlock = `=== SCRIPT GENERATION PHILOSOPHY ===
 
 ${philosophyIntro}
@@ -2022,13 +2053,14 @@ ${beatTimelineNarrationRules}
 • "dialogue" beats must contain SPOKEN words with [emotion] tags and a "voiceDirection" acting brief — NO stage directions in line
 • beats[] order is the storyboard frame order (one frame per beat)
 
-${beatDirectionRules}`
+${beatDirectionRules}${strategyPromptBlock ? `\n\n${strategyPromptBlock}` : ''}`
 
   return {
     persona,
     formatLabel,
     sceneHeadingExample,
     narrationSchemaLine,
+    liveBeatSchemaLine,
     beatDirectionSchema,
     hasReferenceCatalog,
     storyBlock,
@@ -2147,7 +2179,7 @@ ${beatSynopsisBlock}${neighborLines.length > 0 ? `\nADJACENT CONTEXT (do not wri
           "actionDescription": "Wide establishing shot of the location, golden hour light...",
           "beatDirection": {"castInFrame": [], "shotType": "Wide Establishing Shot", "frozenMoment": "Wide architectural view of the location in golden hour light, establishing the full spatial layout and atmosphere.", "transition": "CUT"}
         },
-${shared.narrationSchemaLine}
+${shared.narrationSchemaLine}${shared.liveBeatSchemaLine ? `\n${shared.liveBeatSchemaLine}` : ''}
         {
           "kind": "dialogue",
           "movementIndex": 0,

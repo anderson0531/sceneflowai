@@ -20,6 +20,8 @@ import type {
 } from '@/lib/series/clarifySynopsis'
 import type { SeriesStorylineMode } from '@/types/series'
 import { DEFAULT_ART_STYLE } from '@/lib/treatment/blueprintFoundation'
+import type { ProductionStrategyProfile } from '@/lib/production/productionStrategy'
+import { ProductionStrategySelector } from '@/components/production/ProductionStrategySelector'
 
 interface SeriesSynopsisIdeationProps {
   format: string
@@ -49,6 +51,9 @@ interface SeriesSynopsisIdeationProps {
   seriesId?: string
   /** Credit attribution for the audience refine call. */
   projectId?: string
+  /** Optional Production Strategy (Full Motion, Smart 4K Express, AI Hybrid, Live Studio + AI Hybrid). */
+  productionStrategy?: ProductionStrategyProfile
+  onProductionStrategyChange?: (strategy: ProductionStrategyProfile) => void
 }
 
 const FALLBACK_PLACEHOLDER = 'e.g., Describe the series you want to make.'
@@ -74,6 +79,8 @@ export function SeriesSynopsisIdeation({
   onLockedChange,
   seriesId,
   projectId,
+  productionStrategy,
+  onProductionStrategyChange,
 }: SeriesSynopsisIdeationProps) {
   const [draft, setDraft] = useState(initialLock ? '' : initialDraft)
   const [turns, setTurns] = useState<SynopsisMessage[]>([])
@@ -333,6 +340,16 @@ export function SeriesSynopsisIdeation({
             </button>
           </div>
         </div>
+      ) : null}
+
+      {productionStrategy && onProductionStrategyChange ? (
+        <ProductionStrategySelector
+          value={productionStrategy}
+          onChange={onProductionStrategyChange}
+          disabled={isClarifying}
+          compact
+          hint={surface === 'series' ? '(inherited by all episodes)' : '(guides script & budget)'}
+        />
       ) : null}
 
       <div>

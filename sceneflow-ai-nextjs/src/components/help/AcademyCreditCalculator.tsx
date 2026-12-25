@@ -86,6 +86,7 @@ export function AcademyCreditCalculator({ presetRequest }: AcademyCreditCalculat
   const [languages, setLanguages] = useState<number>(1)
   const [ttsProvider, setTtsProvider] = useState<'gemini' | 'elevenlabs'>('gemini')
   const [retakeMultiplier, setRetakeMultiplier] = useState<number>(1.2)
+  const [liveStudioShare, setLiveStudioShare] = useState<number>(0)
   const [byokEnabled, setByokEnabled] = useState<boolean>(false)
 
   // VSP Client Margin Mode
@@ -160,8 +161,9 @@ export function AcademyCreditCalculator({ presetRequest }: AcademyCreditCalculat
         tierName,
         rateCard,
         userKeyUsed: effectiveByok,
+        liveStudioShare,
       }),
-    [durationMinutes, pipeline, pacingPreset, retakeMultiplier, ttsProvider, languages, tierName, rateCard, effectiveByok]
+    [durationMinutes, pipeline, pacingPreset, retakeMultiplier, ttsProvider, languages, tierName, rateCard, effectiveByok, liveStudioShare]
   )
 
   const vspMargin = useMemo(
@@ -208,6 +210,14 @@ export function AcademyCreditCalculator({ presetRequest }: AcademyCreditCalculat
   const breakdownRows = [
     { label: 'Script & Audience Resonance™', credits: estimate.categories.scriptAndAr.credits },
     { label: 'Continuity Vault References', credits: estimate.categories.continuityRefs.credits },
+    ...(estimate.liveStudioMinutes > 0
+      ? [
+          {
+            label: `Live Studio A-Roll (${estimate.liveStudioMinutes} min · Camera / Screen — 0 AI visual cr)`,
+            credits: 0,
+          },
+        ]
+      : []),
     {
       label: `Visual Stills (${estimate.keptStillFrames} kept + ${estimate.rejectedDraftFrames} 1K drafts)`,
       credits: estimate.categories.stills.credits,
@@ -444,6 +454,34 @@ export function AcademyCreditCalculator({ presetRequest }: AcademyCreditCalculat
                     <span>5 langs</span>
                     <span>10 langs</span>
                   </div>
+                </div>
+              </div>
+
+              {/* Live Studio A-Roll Hybrid Share */}
+              <div className="pt-2 border-t border-slate-800/80">
+                <div className="flex items-center justify-between text-xs font-bold mb-1.5">
+                  <span className="text-slate-300">Live Studio A-Roll Share (Camera / Desktop Studio)</span>
+                  <span className="text-emerald-300 tabular-nums">
+                    {Math.round(liveStudioShare * 100)}% live ({estimate.liveStudioMinutes} min · 0 cr visual AI)
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={80}
+                  step={5}
+                  value={Math.round(liveStudioShare * 100)}
+                  onChange={(e) => {
+                    setLiveStudioShare(Number(e.target.value) / 100)
+                    setActivePresetId(null)
+                  }}
+                  className="w-full accent-emerald-400"
+                />
+                <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+                  <span>0% (All AI)</span>
+                  <span>30% Host Intros</span>
+                  <span>60% Hybrid Creator</span>
+                  <span>80% Talking-Head + B-Roll</span>
                 </div>
               </div>
 

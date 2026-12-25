@@ -163,6 +163,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         artStyle: seriesArtStyle,
         artStyleSpec: seriesArtStyleSpec,
         aspectRatio: bible.aesthetic?.aspectRatio || '16:9',
+        ...(seriesMeta.productionStrategy
+          ? { productionStrategy: seriesMeta.productionStrategy }
+          : {}),
         contentIntent: resolveContentIntentFromMetadata({
           format: series.metadata?.format,
           genre: series.genre,

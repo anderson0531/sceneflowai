@@ -33,6 +33,11 @@ import { resolveShotClipRoute } from '@/lib/video/resolveShotClipRoute'
 import { isStillPolicyImageError } from '@/lib/generation/stillPolicy'
 import { planShotWaves } from '@/lib/production/shotWaveScheduler'
 import {
+  isLiveStudioBeat,
+  isLiveStudioSegment,
+  type ShotCaptureMode,
+} from '@/lib/production/productionStrategy'
+import {
   evaluateShotPreVideoQa,
   type EvaluateShotPreVideoQaResult,
   type ProductionQaFlaggedShot,
@@ -214,6 +219,7 @@ export interface ProductionAgentTelemetry {
   recoveredAfterRateLimit?: number
   downgradedToSequential?: boolean
   archivalBeatsPreserved?: number
+  liveStudioShotsPreserved?: number
   qaFlaggedShots?: ProductionQaFlaggedShot[]
   qaAutoRetried?: number
   localizedLanguages?: string[]
@@ -257,6 +263,8 @@ export interface ProductionAgentShotDescriptor {
   isContinuation?: boolean
   dependsOnSegmentId?: string
   deliveryFormatHint?: string
+  captureMode?: ShotCaptureMode
+  isUserUpload?: boolean
   storyboardImageReferenceStatus?: string | null
   storyboardImageReferenceNote?: string | null
   isEstablishingShot?: boolean
@@ -561,10 +569,11 @@ export function summarizeProductionScenes(
 
     const beats = Array.isArray(scene?.beats) ? scene.beats : []
     const activeBeats = beats.filter((beat: any) => !beat?.excluded)
+    const aiBeats = activeBeats.filter((beat: any) => !isLiveStudioBeat(beat))
     const totalBeats = Math.max(1, activeBeats.length || dialogue.length || 1)
     let missingStillsCount = 0
     if (activeBeats.length > 0) {
-      for (const beat of activeBeats) {
+      for (const beat of aiBeats) {
         if (!beat?.storyboardImageUrl && !beat?.startFrameUrl) {
           missingStillsCount += 1
         }
@@ -575,11 +584,17 @@ export function summarizeProductionScenes(
 
     const prodData = sceneProductionState[sceneId] || scene?.productionData || {}
     const segments: any[] = Array.isArray(prodData?.segments) ? prodData.segments : []
-    const totalClipsCount = Math.max(segments.length, beats.length || 1)
+    const aiSegments = segments.filter((seg: any) => !isLiveStudioSegment(seg) && !seg?.isUserUpload)
+    const totalClipsCount =
+      segments.length > 0
+        ? aiSegments.length
+        : activeBeats.length > 0
+          ? aiBeats.length
+          : 1
     let completedClipsCount = 0
     let policyBlockedClipsCount = 0
 
-    for (const seg of segments) {
+    for (const seg of aiSegments) {
       const hasUrl = Boolean(
         seg?.activeAssetUrl ||
           seg?.videoUrl ||
@@ -1595,6 +1610,10 @@ export async function runProductionAgent(
             if (wavePlan.preservedArchivalShots.length > 0) {
               telemetry.archivalBeatsPreserved =
                 (telemetry.archivalBeatsPreserved ?? 0) + wavePlan.preservedArchivalShots.length
+            }
+            if (wavePlan.preservedLiveShots.length > 0) {
+              telemetry.liveStudioShotsPreserved =
+                (telemetry.liveStudioShotsPreserved ?? 0) + wavePlan.preservedLiveShots.length
             }
 
             const processSingleShot = async (

@@ -40,6 +40,7 @@ import {
   type RateLimitedProductionItem,
 } from '@/lib/production/runProductionAgent'
 import { planShotWaves } from '@/lib/production/shotWaveScheduler'
+import { isLiveStudioSegment } from '@/lib/production/productionStrategy'
 import { evaluateShotPreVideoQa } from '@/lib/production/productionQaGate'
 import { resolveShotClipRoute } from '@/lib/video/resolveShotClipRoute'
 import { resolveVideoGeneration } from '@/lib/video/videoGenerationPolicy'
@@ -700,16 +701,48 @@ async function callSceneRenderStep(args: {
   segments: any[]
   options: ProductionBuilderOptions
 }): Promise<{ ok: boolean; renderedUrl?: string; error?: string }> {
+  let cursor = 0
   const readySegments = args.segments
-    .filter((s: any) => Boolean(s?.activeAssetUrl || s?.videoUrl))
-    .map((s: any, idx: number) => ({
-      segmentId: s.segmentId || s.id || `seg-${idx + 1}`,
-      sequenceIndex: typeof s.sequenceIndex === 'number' ? s.sequenceIndex : idx,
-      videoUrl: s.activeAssetUrl || s.videoUrl,
-      startTime: s.startTime ?? idx * 8,
-      endTime: s.endTime ?? (idx + 1) * 8,
-      duration: s.duration ?? 8,
-    }))
+    .filter((s: any) => Boolean(s?.activeAssetUrl || s?.videoUrl || (s?.assetType === 'image' && s?.startFrameUrl)))
+    .map((s: any, idx: number) => {
+      const rawUrl = s.activeAssetUrl || s.videoUrl || s.startFrameUrl
+      const isImage = s.assetType === 'image'
+      const rawDuration =
+        (typeof s.actualVideoDuration === 'number' && s.actualVideoDuration > 0
+          ? s.actualVideoDuration
+          : undefined) ??
+        (typeof s.endTime === 'number' && typeof s.startTime === 'number' && s.endTime > s.startTime
+          ? s.endTime - s.startTime
+          : undefined) ??
+        (typeof s.duration === 'number' && s.duration > 0 ? s.duration : 8)
+      const trimIn =
+        typeof s.videoTrimInSec === 'number' && s.videoTrimInSec >= 0 ? s.videoTrimInSec : undefined
+      const trimOut =
+        typeof s.videoTrimOutSec === 'number' && s.videoTrimOutSec > (trimIn ?? 0)
+          ? s.videoTrimOutSec
+          : undefined
+      const effectiveDuration =
+        trimOut !== undefined ? Math.max(0.5, trimOut - (trimIn ?? 0)) : Math.max(0.5, rawDuration)
+      const startTime = cursor
+      const endTime = cursor + effectiveDuration
+      cursor = endTime
+      const isLiveOrUpload = Boolean(s.isUserUpload) || isLiveStudioSegment(s)
+      return {
+        segmentId: s.segmentId || s.id || `seg-${idx + 1}`,
+        sequenceIndex: typeof s.sequenceIndex === 'number' ? s.sequenceIndex : idx,
+        assetType: isImage ? ('image' as const) : ('video' as const),
+        ...(isImage ? { imageUrl: rawUrl } : { videoUrl: rawUrl }),
+        startTime,
+        endTime,
+        duration: effectiveDuration,
+        ...(trimIn !== undefined ? { videoTrimInSec: trimIn } : {}),
+        ...(trimOut !== undefined ? { videoTrimOutSec: trimOut } : {}),
+        ...(typeof s.watermarkCropPercent === 'number'
+          ? { watermarkCropPercent: s.watermarkCropPercent }
+          : {}),
+        ...(isLiveOrUpload ? { audioSource: 'original' as const } : {}),
+      }
+    })
 
   if (readySegments.length === 0) {
     return { ok: true }
@@ -731,6 +764,7 @@ async function callSceneRenderStep(args: {
         includeSegmentAudio: true,
         language: args.options.language || 'en',
       },
+      audioTracks: {},
       segments: readySegments,
     }),
   })
@@ -1503,6 +1537,8 @@ export async function runProductionAgentWindowStep(
             startFrameUrl: b.storyboardImageUrl || b.startFrameUrl || scene?.imageUrl,
             endFrameUrl: b.storyboardEndImageUrl,
             deliveryFormatHint: b.deliveryFormatHint,
+            captureMode: b.captureMode,
+            ...(b.liveDirection ? { liveDirection: b.liveDirection } : {}),
           }))
         const nextProd = {
           ...(vp.production || {}),
@@ -1548,6 +1584,8 @@ export async function runProductionAgentWindowStep(
           isContinuation: Boolean(seg?.isContinuation),
           dependsOnSegmentId: seg?.dependsOnSegmentId,
           deliveryFormatHint: seg?.deliveryFormatHint || beat?.deliveryFormatHint,
+          captureMode: seg?.captureMode || beat?.captureMode,
+          isUserUpload: Boolean(seg?.isUserUpload),
           seg,
           beat,
         }
@@ -1575,6 +1613,20 @@ export async function runProductionAgentWindowStep(
         }
         worker.telemetry.archivalBeatsPreserved =
           (worker.telemetry.archivalBeatsPreserved ?? 0) + newlyPreserved
+        worker.processedClipIds[sceneId] = Array.from(processedSet)
+      }
+
+      // Mark Live Studio / user-uploaded shots preserved so they are never overwritten by AI clips
+      if (wavePlan.preservedLiveShots.length > 0) {
+        let newlyPreservedLive = 0
+        for (const liveShot of wavePlan.preservedLiveShots) {
+          if (!processedSet.has(liveShot.segmentId)) {
+            processedSet.add(liveShot.segmentId)
+            newlyPreservedLive += 1
+          }
+        }
+        worker.telemetry.liveStudioShotsPreserved =
+          (worker.telemetry.liveStudioShotsPreserved ?? 0) + newlyPreservedLive
         worker.processedClipIds[sceneId] = Array.from(processedSet)
       }
 

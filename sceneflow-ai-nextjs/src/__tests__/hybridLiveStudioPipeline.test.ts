@@ -1,0 +1,318 @@
+import { describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
+
+import {
+  buildProductionStrategyPromptBlock,
+  createProductionStrategyProfile,
+  isLiveStudioBeat,
+  isLiveStudioSegment,
+  isUncappedDurationSegment,
+  normalizeLiveShotDirection,
+  normalizeProductionStrategy,
+  resolveProductionStrategyFromMetadata,
+} from '@/lib/production/productionStrategy'
+import { parseLlmBeats } from '@/lib/script/beatMigration'
+import { deriveSegmentsFromBeats } from '@/lib/scene/deriveSegmentsFromBeats'
+import { planShotWaves } from '@/lib/production/shotWaveScheduler'
+import { estimateUnifiedProductionBudget } from '@/lib/credits/unifiedBudgetEngine'
+import { estimateBlueprintProjectCost } from '@/lib/credits/blueprintCostEstimator'
+import { normalizeRecommendationMixerPatch } from '@/lib/intelligence/scene-video-reviewer-types'
+import { buildShotContextLedger } from '@/lib/intelligence/scene-video-reviewer'
+import { selectPreferredRecordingMime } from '@/components/vision/scene-production/DesktopCameraStudioModal'
+
+describe('Phase 1: Unified Production Strategy & Uncapped Live Studio Pipeline', () => {
+  it('normalizes production strategy presets and resolves metadata cleanly', () => {
+    const liveHybrid = createProductionStrategyProfile('live_studio_hybrid', {
+      liveStudioNotes: 'Desk webcam + screen demos + AI B-roll',
+    })
+    expect(liveHybrid.presetId).toBe('live_studio_hybrid')
+    expect(liveHybrid.livePct + liveHybrid.expressPct + liveHybrid.motionPct).toBe(100)
+    expect(liveHybrid.livePct).toBe(50)
+    expect(liveHybrid.enableDesktopCameraStudio).toBe(true)
+
+    const resolved = resolveProductionStrategyFromMetadata({
+      productionStrategy: liveHybrid,
+    })
+    expect(resolved?.presetId).toBe('live_studio_hybrid')
+    expect(resolved?.liveStudioNotes).toContain('Desk webcam')
+
+    const customNormalized = normalizeProductionStrategy({
+      presetId: 'live_studio_hybrid',
+      livePct: 50,
+      expressPct: 30,
+      motionPct: 20,
+    })
+    expect(customNormalized?.livePct).toBe(50)
+    expect(customNormalized?.expressPct).toBe(30)
+    expect(customNormalized?.motionPct).toBe(20)
+  })
+
+  it('builds a Script/Blueprint prompt block specifying liveDirection and NO 15-second cap', () => {
+    const liveHybrid = createProductionStrategyProfile('live_studio_hybrid')
+    const block = buildProductionStrategyPromptBlock(liveHybrid)
+    expect(block).toContain('NO 15-SECOND CAP')
+    expect(block).toContain('live_studio')
+    expect(block).toContain('liveDirection')
+    expect(block).toContain('cameraSetup')
+    expect(block).toContain('lightingSetup')
+    expect(block).toContain('audioNotes')
+    expect(block).toContain('performanceNotes')
+  })
+
+  it('parses LLM beats with captureMode=live_studio + liveDirection and exempts long live monologues from split flags', () => {
+    const longLiveLine = Array.from({ length: 180 }, (_, i) => `word${i + 1}`).join(' ')
+    const parsed = parseLlmBeats([
+      {
+        kind: 'dialogue',
+        character: 'Host',
+        line: longLiveLine,
+        captureMode: 'live_studio',
+        liveDirection: {
+          cameraSetup: 'Eye-level 35mm medium close-up',
+          lightingSetup: 'Soft 45-degree key light',
+          audioNotes: 'Desk cardioid mic at -12 dB',
+          performanceNotes: 'Direct eye contact, conversational pacing',
+          targetDurationSec: 75,
+          recommendedCapture: 'desktop_camera',
+        },
+      },
+      {
+        kind: 'dialogue',
+        character: 'Narrator',
+        line: longLiveLine,
+        captureMode: 'ai_motion',
+      },
+    ])
+
+    expect(parsed).toHaveLength(2)
+    expect(parsed[0].captureMode).toBe('live_studio')
+    expect(isLiveStudioBeat(parsed[0])).toBe(true)
+    expect(parsed[0].liveDirection?.targetDurationSec).toBe(75)
+    // 'desktop_camera' alias normalizes cleanly to canonical 'camera'
+    expect(parsed[0].liveDirection?.recommendedCapture).toBe('camera')
+
+    // parseLlmBeats runs normalizeBeatsForProduction -> computeSplitFlags automatically:
+    // Live Studio monologue is NEVER flagged for 15s AI clip splitting
+    expect(parsed[0].needsSplit).toBe(false)
+    // AI motion monologue >15s IS still flagged for AI clip splitting
+    expect(parsed[1].needsSplit).toBe(true)
+  })
+
+  it('derives a 75s live_studio beat as a SINGLE uncut segment and preserves actualVideoDuration on merge', () => {
+    const longLiveSpeech = Array.from({ length: 160 }, () => 'creator').join(' ')
+    const scene = {
+      id: 'scene-live-1',
+      beats: [
+        {
+          beatId: 'beat-live-1',
+          kind: 'dialogue',
+          character: 'Host',
+          line: longLiveSpeech,
+          captureMode: 'live_studio',
+          liveDirection: normalizeLiveShotDirection({
+            cameraSetup: 'Eye-level desktop webcam',
+            lightingSetup: 'Soft key light',
+            audioNotes: 'USB condenser mic',
+            performanceNotes: 'Warm host intro',
+            targetDurationSec: 75,
+            recommendedCapture: 'desktop_camera',
+          }),
+        },
+        {
+          beatId: 'beat-ai-2',
+          kind: 'action',
+          captureMode: 'ai_motion',
+          actionDescription: 'B-roll aerial shot of sunlit mountain studio',
+          durationSeconds: 8,
+          storyboardImageUrl: 'https://example.com/broll.png',
+        },
+      ],
+    }
+
+    const derived = deriveSegmentsFromBeats(scene)
+    expect(derived.errors).toEqual([])
+    expect(derived.segments).toHaveLength(2)
+
+    const liveSeg = derived.segments[0]
+    expect(liveSeg.beatId).toBe('beat-live-1')
+    expect(liveSeg.captureMode).toBe('live_studio')
+    expect(isLiveStudioSegment(liveSeg)).toBe(true)
+    expect(isUncappedDurationSegment(liveSeg)).toBe(true)
+    expect(liveSeg.endTime - liveSeg.startTime).toBe(75)
+    expect(liveSeg.liveDirection?.cameraSetup).toContain('webcam')
+
+    // Re-deriving after the creator records a 92.5s take must preserve full 92.5s duration and ripple Beat 2
+    const rederived = deriveSegmentsFromBeats(scene, {
+      existingSegments: [
+        {
+          ...liveSeg,
+          status: 'COMPLETE',
+          assetType: 'video',
+          activeAssetUrl: 'https://blob.example.com/live-take.mp4',
+          isUserUpload: true,
+          actualVideoDuration: 92.5,
+          recordingSource: 'desktop_camera',
+        },
+        derived.segments[1],
+      ],
+    })
+
+    expect(rederived.segments).toHaveLength(2)
+    expect(rederived.segments[0].startTime).toBe(0)
+    expect(rederived.segments[0].endTime).toBe(92.5)
+    expect(rederived.segments[0].recordingSource).toBe('desktop_camera')
+    expect(rederived.segments[1].startTime).toBe(92.5)
+  })
+
+  it('protects live_studio and user-uploaded shots from Autonomous Production Agent AI clip overwrites even when missingOnly is false', () => {
+    const plan = planShotWaves(
+      [
+        {
+          segmentId: 'seg-live-1',
+          sequenceIndex: 0,
+          captureMode: 'live_studio',
+          hasClip: false,
+        },
+        {
+          segmentId: 'seg-upload-2',
+          sequenceIndex: 1,
+          isUserUpload: true,
+          hasClip: true,
+        },
+        {
+          segmentId: 'seg-ai-3',
+          sequenceIndex: 2,
+          captureMode: 'ai_motion',
+          hasClip: false,
+        },
+      ],
+      {
+        concurrency: 2,
+        missingOnly: false,
+      }
+    )
+
+    expect(plan.preservedLiveShots.map((s) => s.segmentId)).toEqual(['seg-live-1', 'seg-upload-2'])
+    expect(plan.totalPendingClips).toBe(1)
+    expect(plan.waves.flat().map((s) => s.segmentId)).toEqual(['seg-ai-3'])
+  })
+
+  it('prices Live Studio A-Roll share accurately in Unified Budget Engine and Blueprint Cost Estimator', () => {
+    const allAi = estimateUnifiedProductionBudget({
+      durationMinutes: 20,
+      pipeline: 'doc_hybrid_15',
+      tierName: 'starter',
+    })
+    const liveHybrid = estimateUnifiedProductionBudget({
+      durationMinutes: 20,
+      pipeline: 'doc_hybrid_15',
+      tierName: 'starter',
+      liveStudioShare: 0.6,
+    })
+
+    expect(liveHybrid.liveStudioMinutes).toBe(12)
+    expect(liveHybrid.keptStillFrames).toBeLessThan(allAi.keptStillFrames)
+    expect(liveHybrid.videoClips).toBeLessThan(allAi.videoClips)
+    expect(liveHybrid.categories.audio.credits).toBeLessThan(allAi.categories.audio.credits)
+    // Cloud Run master render still covers full 20-minute final composite
+    expect(liveHybrid.categories.render.credits).toBe(allAi.categories.render.credits)
+    expect(liveHybrid.totalCredits).toBeLessThan(allAi.totalCredits)
+
+    const treatment = {
+      title: 'Creator Hybrid Deep Dive',
+      beats: [
+        { title: 'Host Cold Open + Breakdown', minutes: 10 },
+        { title: 'Case Study & Demo', minutes: 10 },
+      ],
+    }
+    const bpAi = estimateBlueprintProjectCost({
+      treatment,
+      options: { productionMode: 'hybrid', hybridVideoShare: 0.3 },
+    })
+    const bpLive = estimateBlueprintProjectCost({
+      treatment,
+      projectMetadata: {
+        productionStrategy: createProductionStrategyProfile('live_studio_hybrid'),
+      },
+      options: { productionMode: 'hybrid', hybridVideoShare: 0.3 },
+    })
+
+    expect(bpLive.summary.liveStudioShots).toBeGreaterThan(0)
+    expect(bpLive.totalEstimatedCredits).toBeLessThan(bpAi.totalEstimatedCredits)
+  })
+
+  it('allows FlowDirector mixer trims beyond 30s and tags LIVE_STUDIO shots in the reviewer ledger', () => {
+    const patch = normalizeRecommendationMixerPatch({
+      summary: 'Trim 3s dead air from 85s host monologue',
+      videoTrimInSec: 1.5,
+      videoTrimOutSec: 82.0,
+      trimEndBySec: 3.0,
+    })
+    expect(patch?.videoTrimInSec).toBe(1.5)
+    expect(patch?.videoTrimOutSec).toBe(82.0)
+
+    const ledger = buildShotContextLedger(
+      {
+        beats: [
+          {
+            beatId: 'beat-live-1',
+            kind: 'dialogue',
+            character: 'Host',
+            line: 'Welcome back to the studio.',
+            captureMode: 'live_studio',
+          },
+        ],
+      },
+      [
+        {
+          segmentId: 'seg-live-1',
+          beatId: 'beat-live-1',
+          startTime: 0,
+          endTime: 65,
+          actualVideoDuration: 65,
+          captureMode: 'live_studio',
+          isUserUpload: true,
+        } as any,
+      ]
+    )
+    expect(ledger).toHaveLength(1)
+    expect(ledger[0].isLiveStudio).toBe(true)
+    expect(ledger[0].isUserUpload).toBe(true)
+    expect(ledger[0].clipDurationSec).toBe(65)
+  })
+})
+
+describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Guard', () => {
+  it('selects a safe fallback recording MIME in non-DOM test environments', () => {
+    const mime = selectPreferredRecordingMime()
+    expect(mime.mimeType).toMatch(/^video\/(mp4|webm)/)
+    expect(['mp4', 'webm']).toContain(mime.extension)
+  })
+
+  it('includes Camera/Screen/PiP capture, teleprompter, VU meter, and hardware track cleanup in DesktopCameraStudioModal', () => {
+    const modalSource = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/vision/scene-production/DesktopCameraStudioModal.tsx'
+      ),
+      'utf8'
+    )
+    expect(modalSource).toContain('getUserMedia')
+    expect(modalSource).toContain('getDisplayMedia')
+    expect(modalSource).toContain('createAnalyser')
+    expect(modalSource).toContain('Teleprompter (Lens-Aligned)')
+    expect(modalSource).toContain('No 15s Cap')
+    expect(modalSource).toContain('track.stop()')
+    expect(modalSource).toContain('URL.revokeObjectURL')
+  })
+
+  it('guards silent uploaded video streams in docker/ffmpeg-renderer/ffmpeg_utils.py', () => {
+    const pySource = fs.readFileSync(
+      path.join(process.cwd(), 'docker/ffmpeg-renderer/ffmpeg_utils.py'),
+      'utf8'
+    )
+    expect(pySource).toContain("bool(seg_probe.get('audio_codec'))")
+    expect(pySource).toContain("if not is_still and audio_source == 'original' and has_input_audio:")
+  })
+})

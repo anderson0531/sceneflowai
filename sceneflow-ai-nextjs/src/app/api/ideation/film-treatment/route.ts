@@ -55,6 +55,12 @@ import {
   isMinimalAppearanceDescription,
 } from '@/lib/character/characterIntelligence'
 import Project from '@/models/Project'
+import {
+  buildProductionStrategyPromptBlock,
+  normalizeProductionStrategy,
+  resolveProductionStrategyFromMetadata,
+  type ProductionStrategyProfile,
+} from '@/lib/production/productionStrategy'
 
 // Vercel function configuration - must match vercel.json
 export const maxDuration = 300 // 5 minutes for complex Blueprint generation
@@ -92,6 +98,8 @@ interface FilmTreatmentRequest {
   firstTakeMode?: 'auto' | 'skip'
   /** Optional Stage 1 Director's Take selected interactively by the creator */
   chosenTake?: ShowrunnerPitchTake
+  /** Optional unified creator production strategy (Full Motion, Smart 4K Express, AI Hybrid, Live Studio + AI Hybrid). */
+  productionStrategy?: ProductionStrategyProfile
   /** Dev-only: override thinking budget for A/B validation (NODE_ENV=development only) */
   debugThinkingBudget?: number
 }
@@ -475,10 +483,14 @@ export async function POST(request: NextRequest) {
     let lockedLibrary: SeriesLibraryLock | undefined
     let resolvedAudienceDefinition: AudienceDefinition | null = null
     let seriesSettingHint = ''
+    let resolvedProductionStrategy = normalizeProductionStrategy(body.productionStrategy)
     if (isExistingProject && session?.user?.id && body.projectId) {
       try {
         const project = await Project.findByPk(body.projectId)
         if (project?.user_id === session.user.id) {
+          if (!resolvedProductionStrategy) {
+            resolvedProductionStrategy = resolveProductionStrategyFromMetadata(project.metadata)
+          }
           const arState = loadBlueprintARFromMetadata((project.metadata || null) as Record<string, unknown> | null)
           if (arState.audienceDefinition) {
             resolvedAudienceDefinition = arState.audienceDefinition
@@ -490,6 +502,9 @@ export async function POST(request: NextRequest) {
             const SeriesModel = (await import('@/models/Series')).default
             const linkedSeries = await SeriesModel.findByPk(linkedSeriesId)
             if (linkedSeries) {
+              if (!resolvedProductionStrategy) {
+                resolvedProductionStrategy = resolveProductionStrategyFromMetadata(linkedSeries.metadata)
+              }
               if (!resolvedAudienceDefinition && (linkedSeries.metadata as any)?.audienceDefinition) {
                 resolvedAudienceDefinition = (linkedSeries.metadata as any).audienceDefinition
               }
@@ -598,6 +613,13 @@ export async function POST(request: NextRequest) {
         recentProjectNames,
       })
       creativeBriefBlock = formatEntropyDirectiveBlock(entropySeed)
+    }
+
+    const strategyBriefBlock = buildProductionStrategyPromptBlock(resolvedProductionStrategy)
+    if (strategyBriefBlock) {
+      creativeBriefBlock = creativeBriefBlock
+        ? `${creativeBriefBlock}\n\n${strategyBriefBlock}`
+        : strategyBriefBlock
     }
 
     const context = { 

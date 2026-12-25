@@ -298,7 +298,11 @@ export interface DirectorConsoleProps {
       includeCaptions?: boolean
     }
   ) => Promise<void>
-  onSegmentUpload?: (segmentId: string, file: File) => void
+  onSegmentUpload?: (
+    segmentId: string,
+    file: File,
+    options?: import('./types').SegmentUploadOptions
+  ) => void | Promise<void>
   /** Persist rendered scene URL to database */
   onRenderedSceneUrlChange?: (url: string | null) => void
   /** Persist production data (including production streams) to database */

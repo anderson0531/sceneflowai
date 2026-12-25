@@ -20,6 +20,7 @@ import {
   Sparkles,
   Subtitles,
   Upload,
+  Video,
   Wand2,
 } from 'lucide-react'
 import {
@@ -42,7 +43,9 @@ import {
   shotKindMarker,
   type SceneBeatStageMarker,
 } from '@/components/vision/scene-production/SceneBeatStage'
-import type { DirectorQueueItem, SceneSegment } from './types'
+import type { DirectorQueueItem, SceneSegment, SegmentUploadOptions } from './types'
+import { DesktopCameraStudioModal } from './DesktopCameraStudioModal'
+import { isLiveStudioSegment, isUncappedDurationSegment } from '@/lib/production/productionStrategy'
 import type { PreviousShotClipEndSource } from '@/lib/vision/prevClipLastFrame'
 import {
   clipFailureTooltip,
@@ -165,7 +168,7 @@ interface BeatVideoGalleryProps {
   /** Unused. Selected-beat preview plays inline. Play Scene opens Screening Room. */
   onPlay?: (segment: SceneSegment) => void
   onTake?: (segment: SceneSegment) => void
-  onUpload?: (segmentId: string, file: File) => void
+  onUpload?: (segmentId: string, file: File, options?: SegmentUploadOptions) => void | Promise<void>
   onRetake?: (segment: SceneSegment) => void
   onGenerateClip?: (segment: SceneSegment) => void
   /** Open the video pre-flight dialog (Direct Video). */
@@ -260,6 +263,7 @@ export function BeatVideoGallery({
   const [isPreviewPlaying, setIsPreviewPlaying] = useState(false)
   const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false)
   const [extractingClipEndBeatId, setExtractingClipEndBeatId] = useState<string | null>(null)
+  const [cameraStudioOpen, setCameraStudioOpen] = useState(false)
   const previewVideoRef = useRef<HTMLVideoElement>(null)
   const previewStageRef = useRef<HTMLDivElement>(null)
 
@@ -1048,6 +1052,26 @@ export function BeatVideoGallery({
                           type="button"
                           onClick={(event) => {
                             event.stopPropagation()
+                            setCameraStudioOpen(true)
+                          }}
+                          aria-label="Record on Desktop Camera"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-600/90 text-white shadow transition-colors hover:bg-rose-500"
+                        >
+                          <Video className="h-4 w-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="text-xs">
+                        Record on Desktop Camera
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                  {onUpload && !languageStream && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation()
                             document.getElementById(`upload-video-${previewSegment.segmentId}`)?.click()
                           }}
                           aria-label="Upload clip video"
@@ -1202,9 +1226,13 @@ export function BeatVideoGallery({
                   ) : (
                     <div className="flex h-full min-h-[160px] flex-col items-center justify-center px-4 text-center">
                       <Film className="mb-2 h-8 w-8 text-gray-600" />
-                      <span className="text-xs text-gray-400">No clip rendered yet</span>
+                      <span className="text-xs text-gray-400">
+                        {previewSegment && isLiveStudioSegment(previewSegment)
+                          ? 'Live Studio Shot ready to record (No 15s Cap)'
+                          : 'No clip rendered yet'}
+                      </span>
                       <span className="mt-1 text-[11px] text-gray-500">
-                        Hover to Generate Clip, open Shot Director, or Upload video
+                        Hover to Generate Clip, Record on Desktop Camera, or Upload video
                       </span>
                     </div>
                   )}
@@ -1258,6 +1286,23 @@ export function BeatVideoGallery({
                           </TooltipTrigger>
                           <TooltipContent side="bottom" className="text-xs">
                             Shot Director
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                      {onUpload && !languageStream && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              onClick={() => setCameraStudioOpen(true)}
+                              aria-label="Record on Desktop Camera"
+                              className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-600/90 text-white shadow transition-colors hover:bg-rose-500"
+                            >
+                              <Video className="h-5 w-5" />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom" className="text-xs">
+                            Record on Desktop Camera
                           </TooltipContent>
                         </Tooltip>
                       )}
@@ -1559,6 +1604,19 @@ export function BeatVideoGallery({
                       type="button"
                       size="sm"
                       variant="outline"
+                      className="h-7 shrink-0 border-rose-500/40 bg-rose-500/10 text-[10px] text-rose-200 hover:bg-rose-500/20"
+                      title="Open built-in Desktop Camera & Teleprompter Studio (no 15s cap)"
+                      onClick={() => setCameraStudioOpen(true)}
+                    >
+                      <Video className="mr-1 h-3 w-3" />
+                      Record Camera
+                    </Button>
+                  )}
+                  {previewSegment && onUpload && !languageStream && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
                       className="h-7 shrink-0 border-emerald-500/40 text-[10px] text-emerald-200 hover:bg-emerald-500/15"
                       title="Upload clip video"
                       onClick={() => {
@@ -1682,6 +1740,54 @@ export function BeatVideoGallery({
                     />
                   </div>
                 )}
+                {previewSegment &&
+                  (isLiveStudioSegment(previewSegment) ||
+                    Boolean(previewSegment.liveDirection) ||
+                    isUncappedDurationSegment(previewSegment)) && (
+                    <div className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-xs space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-200">
+                          <Video className="h-3.5 w-3.5 text-emerald-400" />
+                          {isLiveStudioSegment(previewSegment)
+                            ? 'Live Studio Shot · No 15s Cap'
+                            : 'Uploaded Live Footage · No 15s Cap'}
+                        </span>
+                        {previewSegment.liveDirection?.targetDurationSec ? (
+                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-300 tabular-nums">
+                            Target ~{previewSegment.liveDirection.targetDurationSec}s
+                          </span>
+                        ) : null}
+                      </div>
+                      {previewSegment.liveDirection && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+                          {previewSegment.liveDirection.cameraSetup && (
+                            <div>
+                              <span className="font-semibold text-emerald-300">Camera: </span>
+                              {previewSegment.liveDirection.cameraSetup}
+                            </div>
+                          )}
+                          {previewSegment.liveDirection.lightingSetup && (
+                            <div>
+                              <span className="font-semibold text-amber-300">Lighting: </span>
+                              {previewSegment.liveDirection.lightingSetup}
+                            </div>
+                          )}
+                          {previewSegment.liveDirection.audioNotes && (
+                            <div>
+                              <span className="font-semibold text-cyan-300">Audio: </span>
+                              {previewSegment.liveDirection.audioNotes}
+                            </div>
+                          )}
+                          {previewSegment.liveDirection.performanceNotes && (
+                            <div>
+                              <span className="font-semibold text-purple-300">Performance: </span>
+                              {previewSegment.liveDirection.performanceNotes}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 {preview.prompt?.trim() && (
                   <p
                     className="mt-1.5 cursor-pointer text-xs leading-relaxed text-slate-400"
@@ -1700,6 +1806,23 @@ export function BeatVideoGallery({
             )}
           </div>
         </SceneBeatStage>
+      )}
+      {previewSegment && onUpload && !languageStream && (
+        <DesktopCameraStudioModal
+          open={cameraStudioOpen}
+          onOpenChange={setCameraStudioOpen}
+          segment={previewSegment}
+          beatLabel={preview?.label}
+          beatNumber={preview?.beatNumber}
+          liveDirection={previewSegment.liveDirection}
+          onSaveTake={async (file, meta) => {
+            await onUpload(previewSegment.segmentId, file, {
+              durationSec: meta.durationSec,
+              recordingSource: meta.recordingSource,
+              captureMode: 'live_studio',
+            })
+          }}
+        />
       )}
     </div>
   )

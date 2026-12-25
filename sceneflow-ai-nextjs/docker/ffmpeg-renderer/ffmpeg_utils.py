@@ -1679,6 +1679,7 @@ def build_concat_ffmpeg_command(
     aspect_ratio: str = '16:9',
     scene_intro_transition: Optional[Dict[str, Any]] = None,
     loudness_target: Optional[str] = None,
+    probes: Optional[List[Optional[Dict[str, Any]]]] = None,
 ) -> List[str]:
     """
     Build FFmpeg command for concatenating video segments with audio mixing.
@@ -1866,8 +1867,11 @@ def build_concat_ffmpeg_command(
         
         if not has_embed_audio:
             continue
-        
-        if not is_still and audio_source == 'original':
+
+        seg_probe = probes[i] if probes and i < len(probes) else None
+        has_input_audio = True if seg_probe is None else bool(seg_probe.get('audio_codec'))
+
+        if not is_still and audio_source == 'original' and has_input_audio:
             # Use original MP4 audio - normalize format for concat compatibility
             print(f"[FFmpeg] Segment {i}: Using ORIGINAL audio from MP4")
             trim_in = float(segment.get('videoTrimInSec') or 0)

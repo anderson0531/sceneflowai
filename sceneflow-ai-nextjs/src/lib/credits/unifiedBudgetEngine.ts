@@ -246,6 +246,8 @@ export interface UnifiedProductionBudgetInput {
   rateCard?: RateCardMap
   /** BYOK mode for media generations. */
   userKeyUsed?: boolean
+  /** Fraction of total runtime filmed live by the creator (camera/screen/desktop studio, 0..0.95). Live A-roll incurs $0 visual AI compute and scales TTS proportionally. */
+  liveStudioShare?: number
 }
 
 export interface UnifiedBudgetCategory {
@@ -257,6 +259,8 @@ export interface UnifiedBudgetCategory {
 export interface UnifiedProductionBudgetResult {
   pipeline: UnifiedPipelineSpec
   durationMinutes: number
+  liveStudioShare: number
+  liveStudioMinutes: number
   secondsPerShot: number
   retakeMultiplier: number
   tierName: string
@@ -305,6 +309,10 @@ export function estimateUnifiedProductionBudget(
   const includeScriptAndAr = input.includeScriptAndAr !== false
   const rateCard = input.rateCard
   const userKeyUsed = Boolean(input.userKeyUsed)
+  const liveStudioShare = Math.min(0.95, Math.max(0, Number(input.liveStudioShare) || 0))
+  const aiVisualShare = 1 - liveStudioShare
+  const liveStudioMinutes = Number((durationMinutes * liveStudioShare).toFixed(1))
+  const aiVisualSeconds = durationSeconds * aiVisualShare
 
   // 1. Script + Audience Resonance
   const scriptQuote = includeScriptAndAr
@@ -325,8 +333,8 @@ export function estimateUnifiedProductionBudget(
   const continuityCredits = castCount * 2 * ref2k.credits + locationCount * ref2k.credits + propCount * ref1k.credits
   const continuityCogs = castCount * 2 * ref2k.cogsUsd + locationCount * ref2k.cogsUsd + propCount * ref1k.cogsUsd
 
-  // 3. Visual Stills (Express portion of timeline)
-  const stillSeconds = durationSeconds * (1 - pipeline.fullMotionShare)
+  // 3. Visual Stills (Express portion of AI-generated timeline; Live Studio A-roll = $0 visual compute)
+  const stillSeconds = aiVisualSeconds * (1 - pipeline.fullMotionShare)
   const keptStillFrames = stillSeconds > 0 ? Math.ceil(stillSeconds / secondsPerShot) : 0
   const rejectedDraftFrames = Math.ceil(keptStillFrames * retakeExtraFraction)
   const kept4kFrames = Math.round(keptStillFrames * pipeline.native4kStillShare)
@@ -369,8 +377,8 @@ export function estimateUnifiedProductionBudget(
     kept4kFrames * unit4k.cogsUsd +
     rejectedDraftFrames * rejectedUnit.cogsUsd
 
-  // 4. Full-Motion Video Clips (Omni 1.2 Flash 15s shots)
-  const motionSeconds = durationSeconds * pipeline.fullMotionShare
+  // 4. Full-Motion Video Clips (Omni 1.2 Flash 15s shots on AI-generated portion)
+  const motionSeconds = aiVisualSeconds * pipeline.fullMotionShare
   const keptVideoClips = motionSeconds > 0 ? Math.ceil(motionSeconds / 15) : 0
   const totalVideoClips = Math.ceil(keptVideoClips * retakeMultiplier)
   const clipQuote =
@@ -390,21 +398,25 @@ export function estimateUnifiedProductionBudget(
   const videoCredits = totalVideoClips * (clipQuote?.credits ?? 0)
   const videoCogs = totalVideoClips * (clipQuote?.cogsUsd ?? 0)
 
-  // 5. Audio (TTS + Music + Optional SFX)
-  const tts1kUnits = (durationMinutes * REALISTIC_TTS_CHARS_PER_MINUTE * languages) / 1000
+  // 5. Audio (TTS scaled to non-live narration/dialogue + Music + Optional SFX)
+  const ttsDurationMinutes = durationMinutes * aiVisualShare
+  const tts1kUnits = (ttsDurationMinutes * REALISTIC_TTS_CHARS_PER_MINUTE * languages) / 1000
   const ttsProvider = input.ttsProvider ?? 'gemini'
-  const ttsQuote = quoteOperationFromRateCard({
-    operation: ttsProvider === 'elevenlabs' ? 'elevenlabs_tts' : 'gemini_tts',
-    units: tts1kUnits,
-    tierName,
-    rateCard,
-    floorCredits: Math.ceil(
-      tts1kUnits *
-        (ttsProvider === 'elevenlabs'
-          ? AUDIO_CREDITS.ELEVENLABS_PER_1K_CHARS
-          : AUDIO_CREDITS.GEMINI_TTS_PER_1K_CHARS)
-    ),
-  })
+  const ttsQuote =
+    tts1kUnits > 0
+      ? quoteOperationFromRateCard({
+          operation: ttsProvider === 'elevenlabs' ? 'elevenlabs_tts' : 'gemini_tts',
+          units: tts1kUnits,
+          tierName,
+          rateCard,
+          floorCredits: Math.ceil(
+            tts1kUnits *
+              (ttsProvider === 'elevenlabs'
+                ? AUDIO_CREDITS.ELEVENLABS_PER_1K_CHARS
+                : AUDIO_CREDITS.GEMINI_TTS_PER_1K_CHARS)
+          ),
+        })
+      : { credits: 0, cogsUsd: 0 }
   const musicQuote =
     musicTracks > 0
       ? quoteOperationFromRateCard({
@@ -458,6 +470,8 @@ export function estimateUnifiedProductionBudget(
   return {
     pipeline,
     durationMinutes,
+    liveStudioShare,
+    liveStudioMinutes,
     secondsPerShot,
     retakeMultiplier,
     tierName: TIER_CATALOG[tierName as BillingTierName]?.name || tierName,

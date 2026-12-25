@@ -443,7 +443,12 @@ interface ScriptPanelProps {
   onSegmentKeyframeChange?: (sceneId: string, segmentId: string, keyframeSettings: SegmentKeyframeSettings) => void
   onSegmentDialogueAssignmentChange?: (sceneId: string, segmentId: string, dialogueLineIds: string[]) => void
   onSegmentGenerate?: (sceneId: string, segmentId: string, mode: 'T2V' | 'I2V' | 'T2I' | 'UPLOAD', options?: { startFrameUrl?: string; prompt?: string; negativePrompt?: string; duration?: number; aspectRatio?: '16:9' | '9:16'; resolution?: '720p' | '1080p' }) => Promise<void>
-  onSegmentUpload?: (sceneId: string, segmentId: string, file: File) => Promise<void>
+  onSegmentUpload?: (
+    sceneId: string,
+    segmentId: string,
+    file: File,
+    options?: import('@/components/vision/scene-production/types').SegmentUploadOptions
+  ) => Promise<void>
   /** Update segment animatic settings for Screening Room (duration) */
   onSegmentAnimaticSettingsChange?: (sceneId: string, segmentId: string, settings: { imageDuration?: number }) => void
   /** Persist rendered scene URL to database */
@@ -3857,9 +3862,9 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
                       }
                       onSegmentUpload={
                         onSegmentUpload
-                          ? (targetSceneId, segmentId, file) => {
+                          ? (targetSceneId, segmentId, file, options) => {
                               const resolved = resolveSharedSegmentTarget(targetSceneId, segmentId)
-                              return onSegmentUpload(resolved.sceneId, resolved.segmentId, file)
+                              return onSegmentUpload(resolved.sceneId, resolved.segmentId, file, options)
                             }
                           : undefined
                       }
@@ -4726,7 +4731,12 @@ interface SceneCardProps {
   onSegmentKeyframeChange?: (sceneId: string, segmentId: string, keyframeSettings: SegmentKeyframeSettings) => void
   onSegmentDialogueAssignmentChange?: (sceneId: string, segmentId: string, dialogueLineIds: string[]) => void
   onSegmentGenerate?: (sceneId: string, segmentId: string, mode: 'T2V' | 'I2V' | 'T2I' | 'UPLOAD', options?: { startFrameUrl?: string; prompt?: string; negativePrompt?: string; duration?: number; aspectRatio?: '16:9' | '9:16'; resolution?: '720p' | '1080p' }) => Promise<void>
-  onSegmentUpload?: (sceneId: string, segmentId: string, file: File) => Promise<void>
+  onSegmentUpload?: (
+    sceneId: string,
+    segmentId: string,
+    file: File,
+    options?: import('@/components/vision/scene-production/types').SegmentUploadOptions
+  ) => Promise<void>
   /** Update segment animatic settings for Screening Room (duration) */
   onSegmentAnimaticSettingsChange?: (sceneId: string, segmentId: string, settings: { imageDuration?: number }) => void
   /** Persist rendered scene URL to database */
@@ -7964,7 +7974,12 @@ function SceneCard({
                       objectReferences={objectReferences}
                       locationReferences={locationReferences}
                       onGenerate={onSegmentGenerate || (async () => {})}
-                      onSegmentUpload={onSegmentUpload ? (segmentId, file) => onSegmentUpload(workflowSceneId, segmentId, file) : undefined}
+                      onSegmentUpload={
+                        onSegmentUpload
+                          ? (segmentId, file, options) =>
+                              onSegmentUpload(workflowSceneId, segmentId, file, options)
+                          : undefined
+                      }
                       onRenderedSceneUrlChange={onRenderedSceneUrlChange ? (url) => onRenderedSceneUrlChange(workflowSceneId, url) : undefined}
                       onProductionDataChange={onProductionDataChange ? handleDirectorProductionDataChange : undefined}
                       sceneIndex={sceneIdx}
