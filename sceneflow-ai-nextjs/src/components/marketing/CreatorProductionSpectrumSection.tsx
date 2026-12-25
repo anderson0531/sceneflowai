@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowRight,
@@ -431,13 +430,13 @@ export function CreatorProductionSpectrumSection() {
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </button>
 
-              <Link
-                href="/#production-showcase-podcast"
+              <a
+                href="#creator-hero-showcase"
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-4 py-2 text-xs sm:text-sm font-semibold text-cyan-200 hover:bg-cyan-500/20 hover:text-white transition-colors"
               >
                 <PlayCircle className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden />
                 <span>{tr('podcastProofLink', fb.podcastProofLink)}</span>
-              </Link>
+              </a>
             </div>
           </div>
         </div>

@@ -2785,6 +2785,13 @@
       "ctaPrelaunch": "Creator Express-toegang aanvragen ($29/maand)",
       "ctaLive": "Start Creator Express ($29/maand)",
       "ctaCompare": "Vergelijk $29 PAYG · $29 Express · $49 Studio",
+      "heroShowcase": {
+        "badge": "Video met makers · 7 nagesynchroniseerde talen",
+        "title": "The Midnight Frequency — Upload je live studioclips. Genereer de filmische wereld.",
+        "caption": "Bekijk hoe een workflow voor creators en podcasts een balans vindt tussen live-beelden van de presentator, Express 4K-editorial art en gerichte full-motion-reconstructies — klik op het wereldbolpictogram voor een voorbeeld in 7 nagesynchroniseerde talen.",
+        "recipePill": "Hybride Showrunner-mix · Live studio-presentator + 4K redactionele vormgeving + selectieve animatie",
+        "playerLabel": "The Midnight Frequency — Voorbeeld van een hybride tussen creator en podcast"
+      },
       "stats": [
         {
           "val": "~$61 / uur",

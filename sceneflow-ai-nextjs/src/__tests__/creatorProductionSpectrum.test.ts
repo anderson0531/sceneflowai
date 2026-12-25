@@ -94,6 +94,9 @@ describe('Creator Production Mix Dial & Hybrid Economics', () => {
   it('wires the interactive mix dial, timeline anatomy, editorial trust shield, and homepage badges', () => {
     const creatorsPage = readSource('src/components/marketing/SocialCreatorsSolutionPage.tsx')
     expect(creatorsPage).toContain('<CreatorProductionSpectrumSection />')
+    expect(creatorsPage).toContain('getCreatorPodcastTrailerSources')
+    expect(creatorsPage).toContain('creator-hero-podcast-video')
+    expect(creatorsPage).toContain('<TrailerPlayer')
 
     const pathways = readSource('src/components/landing/AudiencePathwaysSection.tsx')
     expect(pathways).toContain('creators-spectrum-bar')

@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
@@ -8,6 +9,7 @@ import {
   Clock,
   Globe,
   Layers,
+  Mic,
   ShieldCheck,
   Sparkles,
   Tv,
@@ -21,12 +23,19 @@ import { SeriesToPromoWalkthroughSection } from '@/components/landing/SeriesToPr
 import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStoryboardSpotlight'
 import PricingCredits from '@/components/landing/PricingCredits'
 import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSection'
+import { TrailerPlayer } from '@/components/landing/TrailerPlayer'
 import { AttributionCapture } from '@/components/marketing/AttributionCapture'
 import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 import { SOLUTION_PAGES_COPY } from '@/config/landing/landingSectionsI18nCopy'
+import {
+  PRODUCTION_TRAILER_POSTERS,
+  getCreatorPodcastTrailerSources,
+  resolveTrailerDubLocale,
+  type TrailerDubLocaleId,
+} from '@/config/landing/productionPipelineDemo'
 
 const PrelaunchAccessModal = dynamic(
   () => import('@/components/landing/PrelaunchAccessModal'),
@@ -42,6 +51,13 @@ export function SocialCreatorsSolutionPage() {
   const fb = SOLUTION_PAGES_COPY.creators
   const tr = (key: string, fallback: string) =>
     localizeUsdText(t.has(key) ? t(key) : fallback, locale)
+  const [videoLocale, setVideoLocale] = useState<TrailerDubLocaleId>(() =>
+    resolveTrailerDubLocale(locale)
+  )
+  useEffect(() => {
+    setVideoLocale(resolveTrailerDubLocale(locale))
+  }, [locale])
+  const podcastSources = getCreatorPodcastTrailerSources(videoLocale)
 
   const rawStats = t.has('stats') ? (t.raw('stats') as unknown) : null
   const stats =
@@ -112,8 +128,47 @@ export function SocialCreatorsSolutionPage() {
               </a>
             </div>
 
+            {/* Playable Creator & Podcast Hero Showcase ("The Midnight Frequency" · 7 Languages) */}
+            <div
+              id="creator-hero-showcase"
+              data-testid="creator-hero-podcast-video"
+              className="mx-auto mt-10 max-w-5xl scroll-mt-24 overflow-hidden rounded-2xl border border-cyan-400/35 bg-slate-900/90 text-start shadow-2xl shadow-indigo-950/60"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950/80 px-4 py-2.5 sm:px-5">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-cyan-200">
+                  <Mic className="h-3.5 w-3.5 text-cyan-300 shrink-0" aria-hidden />
+                  <span>{tr('heroShowcase.badge', fb.heroShowcase.badge)}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200">
+                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
+                  <span>{tr('heroShowcase.recipePill', fb.heroShowcase.recipePill)}</span>
+                </span>
+              </div>
+
+              <div className="relative aspect-video w-full overflow-hidden bg-slate-950">
+                <TrailerPlayer
+                  mode="background"
+                  webmSrc={podcastSources.webmSrc}
+                  mp4Src={podcastSources.mp4Src}
+                  posterSrc={PRODUCTION_TRAILER_POSTERS.podcast}
+                  label={tr('heroShowcase.playerLabel', fb.heroShowcase.playerLabel)}
+                  activeLocale={videoLocale}
+                  onSelectLocale={setVideoLocale}
+                />
+              </div>
+
+              <div className="border-t border-white/10 bg-slate-950/85 px-4 py-3.5 sm:px-5">
+                <p className="text-sm font-bold text-white sm:text-base">
+                  {tr('heroShowcase.title', fb.heroShowcase.title)}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                  {tr('heroShowcase.caption', fb.heroShowcase.caption)}
+                </p>
+              </div>
+            </div>
+
             {/* 4-Card Creator Sustainability Strip */}
-            <div className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
               {stats.map((stat, idx) => (
                 <div
                   key={idx}

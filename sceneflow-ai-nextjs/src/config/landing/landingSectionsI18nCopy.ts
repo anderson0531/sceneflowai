@@ -1207,6 +1207,14 @@ export const SOLUTION_PAGES_COPY = {
     ctaPrelaunch: 'Request Creator Express Access ($29/mo)',
     ctaLive: 'Start Creator Express ($29/mo)',
     ctaCompare: 'Compare $29 PAYG · $29 Express · $49 Studio',
+    heroShowcase: {
+      badge: 'Creator Showcase Video · 7 Dubbed Languages',
+      title: 'The Midnight Frequency — Upload Your Live Studio Clips. Generate the Cinematic World.',
+      caption:
+        'Watch how one Creator & Podcast workflow balances live host footage, Express 4K editorial art, and selective Full-Motion reconstructions — click the Globe icon to preview 7 dubbed languages.',
+      recipePill: 'Hybrid Showrunner Mix · Live Studio Host + 4K Editorial Art + Selective Motion',
+      playerLabel: 'The Midnight Frequency — Creator & Podcast Hybrid Example',
+    },
     stats: [
       { val: '~$61 / hr', label: '50/45/5 Growing Hybrid', sub: '~12K views break-even @ $5 RPM' },
       { val: '~$102 / hr', label: '50/35/15 Showrunner Cut', sub: '3%–8% of ad rev @ 300K views' },

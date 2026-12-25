@@ -2785,6 +2785,13 @@
       "ctaPrelaunch": "Richiedi l'accesso Creator Express (29 $/mese)",
       "ctaLive": "Inizia con Creator Express (29 $/mese)",
       "ctaCompare": "Confronta 29 $ PAYG · 29 $ Express · 49 $ Studio",
+      "heroShowcase": {
+        "badge": "Video di presentazione del creator · 7 lingue doppiate",
+        "title": "The Midnight Frequency — Carica le tue clip in studio. Genera il mondo cinematografico.",
+        "caption": "Scopri come il flusso di lavoro di un creator e di un podcast bilancia riprese dal vivo del conduttore, grafica editoriale Express 4K e ricostruzioni Full-Motion mirate: clicca sull'icona del globo per un'anteprima in 7 lingue doppiate.",
+        "recipePill": "Mix ibrido \"Showrunner\" · Conduttore in studio dal vivo + Grafica editoriale 4K + Animazioni selettive",
+        "playerLabel": "The Midnight Frequency — Esempio di format ibrido tra creator e podcast"
+      },
       "stats": [
         {
           "val": "~$61/ora",

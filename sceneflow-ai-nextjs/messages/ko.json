@@ -2785,6 +2785,13 @@
       "ctaPrelaunch": "Creator Express 이용 신청 (월 $29)",
       "ctaLive": "Creator Express 시작하기 (월 $29)",
       "ctaCompare": "비교하기: $29 PAYG · $29 Express · $49 Studio",
+      "heroShowcase": {
+        "badge": "크리에이터 쇼케이스 영상 · 7개 언어 더빙",
+        "title": "The Midnight Frequency — 라이브 스튜디오 영상을 업로드하고, 영화 같은 세계를 생성하세요.",
+        "caption": "크리에이터 및 팟캐스트 제작 과정에서 진행자의 실제 영상, Express 4K 에디토리얼 아트, 그리고 선별된 풀 모션(Full-Motion) 재현 장면이 어떻게 조화를 이루는지 확인해 보세요. 지구본 아이콘을 클릭하면 7개 언어의 더빙 버전을 미리 볼 수 있습니다.",
+        "recipePill": "하이브리드 쇼러너 믹스 · 라이브 스튜디오 호스트 + 4K 에디토리얼 아트 + 선택적 모션",
+        "playerLabel": "The Midnight Frequency — 크리에이터 및 팟캐스트 하이브리드 사례"
+      },
       "stats": [
         {
           "val": "~$61/시간",
