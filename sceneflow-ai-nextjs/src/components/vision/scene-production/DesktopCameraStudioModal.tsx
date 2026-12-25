@@ -45,7 +45,10 @@ import {
   STUDIO_VOICE_PRESET_LIST,
   buildBroadcastVoiceGraph,
   createSelfieSegmenter,
+  createStudioCompositorBuffers,
   loadSavedStudioLook,
+  needsStudioCanvasPipeline,
+  prepareSegmentationInputCanvas,
   renderStudioVideoFrame,
   resolveCanvasSafeBackgroundUrl,
   saveStudioLook,
@@ -100,18 +103,36 @@ export interface DesktopCameraStudioModalProps {
   ) => Promise<void> | void
 }
 
-/** Prefer native MP4 (H.264/AAC) when supported by browser MediaRecorder, else WebM VP9/VP8. */
-export function selectPreferredRecordingMime(): { mimeType: string; extension: string } {
+/**
+ * Prefer HD-capable hardware-accelerated MP4 (H.264 High L4.0 / Main L3.1 + AAC)
+ * or fast low-CPU WebM (H.264 / VP8 + Opus) over software-heavy VP9 or SD-only
+ * Level 3.0 profiles (avc1.42E01E drops frames at 720p/1080p).
+ */
+export function selectPreferredRecordingMime(
+  hasAudio = true
+): { mimeType: string; extension: string } {
   if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
     return { mimeType: 'video/webm', extension: 'webm' }
   }
-  const candidates: Array<{ mimeType: string; extension: string }> = [
-    { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', extension: 'mp4' },
-    { mimeType: 'video/mp4', extension: 'mp4' },
-    { mimeType: 'video/webm;codecs=vp9,opus', extension: 'webm' },
-    { mimeType: 'video/webm;codecs=vp8,opus', extension: 'webm' },
-    { mimeType: 'video/webm', extension: 'webm' },
-  ]
+  const candidates: Array<{ mimeType: string; extension: string }> = hasAudio
+    ? [
+        { mimeType: 'video/mp4;codecs=avc1.640028,mp4a.40.2', extension: 'mp4' },
+        { mimeType: 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', extension: 'mp4' },
+        { mimeType: 'video/mp4;codecs=avc1.42001F,mp4a.40.2', extension: 'mp4' },
+        { mimeType: 'video/mp4', extension: 'mp4' },
+        { mimeType: 'video/webm;codecs=h264,opus', extension: 'webm' },
+        { mimeType: 'video/webm;codecs=vp8,opus', extension: 'webm' },
+        { mimeType: 'video/webm;codecs=vp9,opus', extension: 'webm' },
+        { mimeType: 'video/webm', extension: 'webm' },
+      ]
+    : [
+        { mimeType: 'video/mp4;codecs=avc1.640028', extension: 'mp4' },
+        { mimeType: 'video/mp4;codecs=avc1.4D401F', extension: 'mp4' },
+        { mimeType: 'video/mp4', extension: 'mp4' },
+        { mimeType: 'video/webm;codecs=h264', extension: 'webm' },
+        { mimeType: 'video/webm;codecs=vp8', extension: 'webm' },
+        { mimeType: 'video/webm', extension: 'webm' },
+      ]
   for (const candidate of candidates) {
     try {
       if (MediaRecorder.isTypeSupported(candidate.mimeType)) {
@@ -123,6 +144,107 @@ export function selectPreferredRecordingMime(): { mimeType: string; extension: s
   }
   return { mimeType: 'video/webm', extension: 'webm' }
 }
+
+interface CanvasCaptureHandle {
+  stream: MediaStream
+  track: MediaStreamTrack
+  pushFrame: (() => void) | null
+  stop: () => void
+}
+
+/**
+ * Create a canvas video capture track for MediaRecorder.
+ * Uses `captureStream(0)` + explicit `requestFrame()` when supported (Chrome/Edge/Firefox)
+ * so every frame is pushed atomically right after the double-buffered canvas blit
+ * (eliminating half-drawn/partial frames). Falls back cleanly to `captureStream(fps)` on Safari.
+ */
+function createCanvasRecordingTrack(canvas: HTMLCanvasElement, fps = 30): CanvasCaptureHandle | null {
+  if (typeof canvas.captureStream !== 'function') return null
+  try {
+    const manualStream = canvas.captureStream(0)
+    const manualTrack = manualStream.getVideoTracks()[0] as
+      | (MediaStreamTrack & { requestFrame?: () => void })
+      | undefined
+    if (manualTrack && typeof manualTrack.requestFrame === 'function') {
+      return {
+        stream: manualStream,
+        track: manualTrack,
+        pushFrame: () => {
+          try {
+            manualTrack.requestFrame?.()
+          } catch {
+            // Ignore if track already ended
+          }
+        },
+        stop: () => {
+          manualStream.getTracks().forEach((t) => {
+            try {
+              t.stop()
+            } catch {
+              // Ignore
+            }
+          })
+        },
+      }
+    }
+    manualStream.getTracks().forEach((t) => t.stop())
+  } catch {
+    // Fall through to timed captureStream(fps)
+  }
+
+  const timedStream = canvas.captureStream(fps)
+  const timedTrack = timedStream.getVideoTracks()[0]
+  if (!timedTrack) return null
+  return {
+    stream: timedStream,
+    track: timedTrack,
+    pushFrame: null,
+    stop: () => {
+      timedStream.getTracks().forEach((t) => {
+        try {
+          t.stop()
+        } catch {
+          // Ignore
+        }
+      })
+    },
+  }
+}
+
+/**
+ * Background-safe 30fps heartbeat using an inline Blob Web Worker (immune to
+ * browser background-tab timer throttling during Screen / Screen+Cam PiP capture)
+ * with automatic `setInterval` fallback if Worker creation is restricted.
+ */
+function startBackgroundSafeHeartbeat(intervalMs: number, onTick: () => void): () => void {
+  if (typeof window === 'undefined') return () => {}
+  try {
+    const workerSrc = `let id = setInterval(() => postMessage(0), ${Math.max(16, Math.round(intervalMs))}); self.onmessage = () => { clearInterval(id); close(); };`
+    const blob = new Blob([workerSrc], { type: 'application/javascript' })
+    const url = URL.createObjectURL(blob)
+    const worker = new Worker(url)
+    worker.onmessage = () => onTick()
+    return () => {
+      try {
+        worker.postMessage('stop')
+        worker.terminate()
+      } catch {
+        // Ignore teardown errors
+      }
+      try {
+        URL.revokeObjectURL(url)
+      } catch {
+        // Ignore
+      }
+    }
+  } catch {
+    const id = window.setInterval(onTick, Math.max(16, Math.round(intervalMs)))
+    return () => window.clearInterval(id)
+  }
+}
+
+const TARGET_STUDIO_FPS = 30
+const TARGET_STUDIO_FRAME_MS = 1000 / TARGET_STUDIO_FPS
 
 function formatTimer(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds))
@@ -179,7 +301,6 @@ export function DesktopCameraStudioModal({
   const [mirrorPreview, setMirrorPreview] = useState<boolean>(true)
   const [streamReady, setStreamReady] = useState<boolean>(false)
   const [streamError, setStreamError] = useState<string | null>(null)
-  const [audioLevel, setAudioLevel] = useState<number>(0)
 
   // Studio Look, Background & Voice State (persisted per project for consistency!)
   const [studioLook, setStudioLook] = useState<StudioLookSettings>(() =>
@@ -204,6 +325,7 @@ export function DesktopCameraStudioModal({
   const [useCountdown, setUseCountdown] = useState<boolean>(true)
   const [isRecording, setIsRecording] = useState<boolean>(false)
   const [isPaused, setIsPaused] = useState<boolean>(false)
+  const [recordingUsesCanvas, setRecordingUsesCanvas] = useState<boolean>(false)
   const [elapsedSec, setElapsedSec] = useState<number>(0)
   const [takes, setTakes] = useState<DesktopCameraRecordedTake[]>([])
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null)
@@ -225,12 +347,22 @@ export function DesktopCameraStudioModal({
   const studioCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const pipCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const prompterScrollRef = useRef<HTMLDivElement | null>(null)
+  const vuFillRef = useRef<HTMLDivElement | null>(null)
+  const vuLabelRef = useRef<HTMLSpanElement | null>(null)
 
   const studioLookRef = useRef<StudioLookSettings>(studioLook)
   studioLookRef.current = studioLook
 
+  const isRecordingRef = useRef<boolean>(false)
+  const isPausedRef = useRef<boolean>(false)
   const activeStreamsRef = useRef<MediaStream[]>([])
-  const compositeStreamRef = useRef<MediaStream | null>(null)
+  const rawCamStreamRef = useRef<MediaStream | null>(null)
+  const displayStreamRef = useRef<MediaStream | null>(null)
+  const processedAudioTrackRef = useRef<MediaStreamTrack | null>(null)
+  const recordingCanvasHandleRef = useRef<CanvasCaptureHandle | null>(null)
+  const recordingHeartbeatStopRef = useRef<(() => void) | null>(null)
+  const studioRenderOneFrameRef = useRef<((now: number, fromHeartbeat?: boolean) => void) | null>(null)
+  const pipRenderOneFrameRef = useRef<((now: number, fromHeartbeat?: boolean) => void) | null>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const recordedChunksRef = useRef<Blob[]>([])
   const audioContextRef = useRef<AudioContext | null>(null)
@@ -241,10 +373,12 @@ export function DesktopCameraStudioModal({
   const segmentationMaskRef = useRef<CanvasImageSource | null>(null)
   const segmentationBusyRef = useRef<boolean>(false)
   const lastSegSentAtRef = useRef<number>(0)
+  const lastSegVideoTimeRef = useRef<number>(-1)
   const bgImageRef = useRef<HTMLImageElement | null>(null)
   const compositorBuffersRef = useRef<StudioCompositorBuffers | null>(null)
+  const pipWorkCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
-  const vuRafRef = useRef<number | null>(null)
+  const vuIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const studioRafRef = useRef<number | null>(null)
   const pipRafRef = useRef<number | null>(null)
   const prompterRafRef = useRef<number | null>(null)
@@ -255,6 +389,16 @@ export function DesktopCameraStudioModal({
   const recordingSegmentStartMsRef = useRef<number>(0)
   const takesRef = useRef<DesktopCameraRecordedTake[]>([])
   takesRef.current = takes
+
+  // Determine whether Camera mode needs the Studio Compositor Canvas vs zero-lag hardware passthrough
+  const useStudioCanvas = useMemo(
+    () => captureMode === 'desktop_camera' && needsStudioCanvasPipeline(studioLook),
+    [captureMode, studioLook]
+  )
+  const showStudioCanvasMonitor =
+    captureMode === 'desktop_camera' && (isRecording ? recordingUsesCanvas : useStudioCanvas)
+  const lockVisualFiltersForDirectRec =
+    isRecording && captureMode === 'desktop_camera' && !recordingUsesCanvas
 
   const updateStudioLook = useCallback(
     (patch: Partial<StudioLookSettings>) => {
@@ -360,28 +504,41 @@ export function DesktopCameraStudioModal({
 
   const getCompositorBuffers = useCallback((): StudioCompositorBuffers => {
     if (!compositorBuffersRef.current) {
-      compositorBuffersRef.current = {
-        fgCanvas: document.createElement('canvas'),
-        softCanvas: document.createElement('canvas'),
-        maskCanvas: document.createElement('canvas'),
-      }
+      compositorBuffersRef.current = createStudioCompositorBuffers()
     }
     return compositorBuffersRef.current
   }, [])
 
-  const stopAllTimersAndRafs = useCallback(() => {
-    if (vuRafRef.current !== null) {
-      cancelAnimationFrame(vuRafRef.current)
-      vuRafRef.current = null
+  const stopRecordingHelpers = useCallback(() => {
+    if (recordingHeartbeatStopRef.current) {
+      recordingHeartbeatStopRef.current()
+      recordingHeartbeatStopRef.current = null
     }
+    if (recordingCanvasHandleRef.current) {
+      recordingCanvasHandleRef.current.stop()
+      recordingCanvasHandleRef.current = null
+    }
+  }, [])
+
+  const stopStudioCanvasLoop = useCallback(() => {
     if (studioRafRef.current !== null) {
       cancelAnimationFrame(studioRafRef.current)
       studioRafRef.current = null
     }
+    studioRenderOneFrameRef.current = null
+  }, [])
+
+  const stopAllTimersAndRafs = useCallback(() => {
+    if (vuIntervalRef.current !== null) {
+      clearInterval(vuIntervalRef.current)
+      vuIntervalRef.current = null
+    }
+    stopStudioCanvasLoop()
     if (pipRafRef.current !== null) {
       cancelAnimationFrame(pipRafRef.current)
       pipRafRef.current = null
     }
+    pipRenderOneFrameRef.current = null
     if (prompterRafRef.current !== null) {
       cancelAnimationFrame(prompterRafRef.current)
       prompterRafRef.current = null
@@ -394,7 +551,8 @@ export function DesktopCameraStudioModal({
       clearInterval(timerIntervalRef.current)
       timerIntervalRef.current = null
     }
-  }, [])
+    stopRecordingHelpers()
+  }, [stopRecordingHelpers, stopStudioCanvasLoop])
 
   const stopHardwareStreams = useCallback(() => {
     stopAllTimersAndRafs()
@@ -422,17 +580,9 @@ export function DesktopCameraStudioModal({
       })
     }
     activeStreamsRef.current = []
-
-    if (compositeStreamRef.current) {
-      compositeStreamRef.current.getTracks().forEach((track) => {
-        try {
-          track.stop()
-        } catch {
-          // Ignore
-        }
-      })
-      compositeStreamRef.current = null
-    }
+    rawCamStreamRef.current = null
+    displayStreamRef.current = null
+    processedAudioTrackRef.current = null
 
     if (audioContextRef.current) {
       audioContextRef.current.close().catch(() => {})
@@ -443,11 +593,21 @@ export function DesktopCameraStudioModal({
     if (rawCamVideoRef.current) rawCamVideoRef.current.srcObject = null
     if (pipScreenVideoRef.current) pipScreenVideoRef.current.srcObject = null
 
+    if (vuFillRef.current) {
+      vuFillRef.current.style.width = '0%'
+    }
+    if (vuLabelRef.current) {
+      vuLabelRef.current.textContent = '0%'
+    }
+
     segmentationMaskRef.current = null
+    lastSegVideoTimeRef.current = -1
+    isRecordingRef.current = false
+    isPausedRef.current = false
     setStreamReady(false)
-    setAudioLevel(0)
     setIsRecording(false)
     setIsPaused(false)
+    setRecordingUsesCanvas(false)
     setCountdownSec(null)
     setPrompterScrolling(false)
   }, [stopAllTimersAndRafs])
@@ -539,19 +699,34 @@ export function DesktopCameraStudioModal({
         if (!graph) return audioTracks[0] ?? null
         voiceGraphRef.current = graph
 
+        // Drive VU meter directly via DOM refs at 20Hz — zero React re-renders during live video capture!
         const analyser = graph.analyser
         const data = new Uint8Array(analyser.frequencyBinCount)
-        const sample = () => {
+        if (vuIntervalRef.current !== null) {
+          clearInterval(vuIntervalRef.current)
+        }
+        vuIntervalRef.current = setInterval(() => {
           analyser.getByteTimeDomainData(data)
           let peak = 0
           for (let i = 0; i < data.length; i++) {
             const v = Math.abs((data[i] - 128) / 128)
             if (v > peak) peak = v
           }
-          setAudioLevel(Math.min(1, peak * 1.85))
-          vuRafRef.current = requestAnimationFrame(sample)
-        }
-        vuRafRef.current = requestAnimationFrame(sample)
+          const level = Math.min(1, peak * 1.85)
+          const pct = Math.round(level * 100)
+          if (vuFillRef.current) {
+            vuFillRef.current.style.width = `${pct}%`
+            vuFillRef.current.className =
+              level > 0.85
+                ? 'h-full transition-[width] duration-75 rounded-full bg-red-500'
+                : level > 0.55
+                  ? 'h-full transition-[width] duration-75 rounded-full bg-amber-400'
+                  : 'h-full transition-[width] duration-75 rounded-full bg-emerald-400'
+          }
+          if (vuLabelRef.current) {
+            vuLabelRef.current.textContent = `${pct}%`
+          }
+        }, 50)
         return graph.outputStream.getAudioTracks()[0] ?? audioTracks[0] ?? null
       } catch {
         return audioTracks[0] ?? null
@@ -560,36 +735,84 @@ export function DesktopCameraStudioModal({
     []
   )
 
+  const triggerAiSegmentationIfNeeded = useCallback(
+    (
+      camVideo: HTMLVideoElement,
+      targetW: number,
+      targetH: number,
+      currentLook: StudioLookSettings,
+      buffers: StudioCompositorBuffers,
+      now: number
+    ) => {
+      const wantsAiMask =
+        currentLook.backgroundMode === 'blur' || currentLook.backgroundMode === 'image'
+      if (
+        !wantsAiMask ||
+        !segmenterRef.current ||
+        segmentationBusyRef.current ||
+        camVideo.readyState < 2 ||
+        camVideo.videoWidth <= 0 ||
+        now - lastSegSentAtRef.current < 50
+      ) {
+        return
+      }
+      // Skip duplicate video frames when webcam hasn't delivered a new frame yet
+      const videoTime = camVideo.currentTime
+      if (videoTime === lastSegVideoTimeRef.current) return
+
+      const tinyInput = prepareSegmentationInputCanvas(
+        camVideo,
+        targetW,
+        targetH,
+        currentLook,
+        buffers
+      )
+      if (!tinyInput) return
+
+      segmentationBusyRef.current = true
+      lastSegSentAtRef.current = now
+      lastSegVideoTimeRef.current = videoTime
+      segmenterRef.current
+        .send({ image: tinyInput })
+        .catch(() => {})
+        .finally(() => {
+          segmentationBusyRef.current = false
+        })
+    },
+    []
+  )
+
   const startStudioCanvasLoop = useCallback(
     (camVideo: HTMLVideoElement, studioCanvas: HTMLCanvasElement) => {
-      studioCanvas.width = 1280
-      studioCanvas.height = 720
-      const ctx = studioCanvas.getContext('2d')
+      stopStudioCanvasLoop()
+      if (studioCanvas.width !== 1280 || studioCanvas.height !== 720) {
+        studioCanvas.width = 1280
+        studioCanvas.height = 720
+      }
+      const ctx = studioCanvas.getContext('2d', { alpha: false })
       const buffers = getCompositorBuffers()
+      let lastRenderAt = 0
 
-      const tick = (now: number) => {
-        const currentLook = studioLookRef.current
-        const wantsAiMask =
-          currentLook.backgroundMode === 'blur' || currentLook.backgroundMode === 'image'
-
-        // Throttle segmentation inference to ~24fps to keep CPU/GPU smooth while rendering canvas at 30-60fps
-        if (
-          wantsAiMask &&
-          segmenterRef.current &&
-          !segmentationBusyRef.current &&
-          camVideo.readyState >= 2 &&
-          camVideo.videoWidth > 0 &&
-          now - lastSegSentAtRef.current >= 40
-        ) {
-          segmentationBusyRef.current = true
-          lastSegSentAtRef.current = now
-          segmenterRef.current
-            .send({ image: camVideo })
-            .catch(() => {})
-            .finally(() => {
-              segmentationBusyRef.current = false
-            })
+      const renderOneFrame = (now: number, fromHeartbeat = false) => {
+        // Lock to 30fps (prevents 120Hz ProMotion displays from burning 4x GPU/CPU!)
+        if (!fromHeartbeat && now - lastRenderAt < TARGET_STUDIO_FRAME_MS - 2) {
+          return
         }
+        // Avoid double-drawing when both rAF and recording Worker heartbeat tick close together
+        if (fromHeartbeat && now - lastRenderAt < TARGET_STUDIO_FRAME_MS * 0.7) {
+          return
+        }
+        lastRenderAt = now
+
+        const currentLook = studioLookRef.current
+        triggerAiSegmentationIfNeeded(
+          camVideo,
+          studioCanvas.width,
+          studioCanvas.height,
+          currentLook,
+          buffers,
+          now
+        )
 
         if (ctx) {
           renderStudioVideoFrame({
@@ -601,15 +824,45 @@ export function DesktopCameraStudioModal({
             buffers,
             bgImage: bgImageRef.current,
             segmentationMask: segmentationMaskRef.current,
+            maskAlreadyCropped: true,
           })
+          // Push completed atomic frame to MediaRecorder immediately (zero partial/half-drawn frames)
+          if (isRecordingRef.current && !isPausedRef.current) {
+            recordingCanvasHandleRef.current?.pushFrame?.()
+          }
         }
-        studioRafRef.current = requestAnimationFrame(tick)
       }
 
+      studioRenderOneFrameRef.current = renderOneFrame
+      // Draw initial frame synchronously so switching into Studio Canvas has zero blank flash
+      renderOneFrame(performance.now(), true)
+
+      const tick = (now: number) => {
+        renderOneFrame(now, false)
+        studioRafRef.current = requestAnimationFrame(tick)
+      }
       studioRafRef.current = requestAnimationFrame(tick)
     },
-    [getCompositorBuffers]
+    [getCompositorBuffers, stopStudioCanvasLoop, triggerAiSegmentationIfNeeded]
   )
+
+  // Dynamically engage/disengage Studio Compositor Canvas in Camera mode without resetting hardware streams!
+  useEffect(() => {
+    if (!streamReady || captureMode !== 'desktop_camera') return
+    const camVideo = liveVideoRef.current
+    const studioCanvas = studioCanvasRef.current
+    if (showStudioCanvasMonitor && camVideo && studioCanvas) {
+      startStudioCanvasLoop(camVideo, studioCanvas)
+    } else {
+      stopStudioCanvasLoop()
+    }
+  }, [
+    streamReady,
+    captureMode,
+    showStudioCanvasMonitor,
+    startStudioCanvasLoop,
+    stopStudioCanvasLoop,
+  ])
 
   const initCaptureStream = useCallback(
     async (mode: DesktopCaptureMode, videoId?: string, audioId?: string) => {
@@ -629,11 +882,12 @@ export function DesktopCameraStudioModal({
         autoGainControl: false, // Broadcast DSP handles smooth leveling cleanly
       }
 
+      // Match 1280x720 @ 30fps 1:1 with Studio pipeline (56% fewer decode pixels than 1080p, lower latency)
       const videoConstraints: MediaTrackConstraints = {
         ...(videoId ? { deviceId: { exact: videoId } } : { facingMode: 'user' }),
-        width: { ideal: 1920, min: 1280 },
-        height: { ideal: 1080, min: 720 },
-        frameRate: { ideal: 30 },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30, max: 30 },
       }
 
       try {
@@ -643,27 +897,14 @@ export function DesktopCameraStudioModal({
             audio: audioConstraints,
           })
           activeStreamsRef.current = [camStream]
-
-          const rawVid = rawCamVideoRef.current
-          const studioCanvas = studioCanvasRef.current
-          if (!rawVid || !studioCanvas) {
-            throw new Error('Studio video canvas not ready.')
-          }
-
-          rawVid.srcObject = camStream
-          await rawVid.play().catch(() => {})
-
-          startStudioCanvasLoop(rawVid, studioCanvas)
+          rawCamStreamRef.current = camStream
 
           const processedAudioTrack = startVoiceDspAndVu(camStream)
-          const canvasStream = studioCanvas.captureStream(30)
-          const combinedTracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()]
-          if (processedAudioTrack) combinedTracks.push(processedAudioTrack)
+          processedAudioTrackRef.current = processedAudioTrack
 
-          const combined = new MediaStream(combinedTracks)
-          compositeStreamRef.current = combined
+          // Attach raw camera video track directly to liveVideoRef (always in-viewport -> zero browser decoder throttling!)
           if (liveVideoRef.current) {
-            liveVideoRef.current.srcObject = combined
+            liveVideoRef.current.srcObject = new MediaStream(camStream.getVideoTracks())
             await liveVideoRef.current.play().catch(() => {})
           }
           setStreamReady(true)
@@ -676,7 +917,7 @@ export function DesktopCameraStudioModal({
             throw new Error('Screen recording is not supported in this browser.')
           }
           const displayStream = await navigator.mediaDevices.getDisplayMedia({
-            video: { frameRate: { ideal: 30 } },
+            video: { frameRate: { ideal: 30, max: 30 } },
             audio: true,
           })
           let micStream: MediaStream | null = null
@@ -690,17 +931,15 @@ export function DesktopCameraStudioModal({
           }
           const streams = micStream ? [displayStream, micStream] : [displayStream]
           activeStreamsRef.current = streams
+          displayStreamRef.current = displayStream
 
-          const combinedTracks: MediaStreamTrack[] = [...displayStream.getVideoTracks()]
           const processedAudioTrack = micStream
             ? startVoiceDspAndVu(micStream)
             : startVoiceDspAndVu(displayStream)
-          if (processedAudioTrack) combinedTracks.push(processedAudioTrack)
+          processedAudioTrackRef.current = processedAudioTrack
 
-          const combined = new MediaStream(combinedTracks)
-          compositeStreamRef.current = combined
           if (liveVideoRef.current) {
-            liveVideoRef.current.srcObject = combined
+            liveVideoRef.current.srcObject = new MediaStream(displayStream.getVideoTracks())
             await liveVideoRef.current.play().catch(() => {})
           }
           setStreamReady(true)
@@ -708,26 +947,23 @@ export function DesktopCameraStudioModal({
           return
         }
 
-        // desktop_pip: Screen + Circular Bottom-Right Studio-Processed Webcam PiP
+        // desktop_pip: Screen + Circular Bottom-Right Webcam PiP (rendered directly onto pipCanvasRef — zero captureStream->video lag!)
         if (!navigator.mediaDevices.getDisplayMedia) {
           throw new Error('Screen + Camera PiP is not supported in this browser.')
         }
         const [displayStream, camStream] = await Promise.all([
           navigator.mediaDevices.getDisplayMedia({
-            video: { frameRate: { ideal: 30 } },
+            video: { frameRate: { ideal: 30, max: 30 } },
             audio: true,
           }),
           navigator.mediaDevices.getUserMedia({
-            video: {
-              ...(videoId ? { deviceId: { exact: videoId } } : { facingMode: 'user' }),
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-              frameRate: { ideal: 30 },
-            },
+            video: videoConstraints,
             audio: audioConstraints,
           }),
         ])
         activeStreamsRef.current = [displayStream, camStream]
+        displayStreamRef.current = displayStream
+        rawCamStreamRef.current = camStream
 
         const screenVid = pipScreenVideoRef.current
         const rawVid = rawCamVideoRef.current
@@ -737,72 +973,131 @@ export function DesktopCameraStudioModal({
           throw new Error('PiP compositor canvas not ready.')
         }
 
-        screenVid.srcObject = displayStream
-        rawVid.srcObject = camStream
+        screenVid.srcObject = new MediaStream(displayStream.getVideoTracks())
+        rawVid.srcObject = new MediaStream(camStream.getVideoTracks())
         await Promise.all([screenVid.play().catch(() => {}), rawVid.play().catch(() => {})])
 
-        // Process the webcam feed through Studio Background + Color/Appearance first!
-        startStudioCanvasLoop(rawVid, studioCanvas)
+        // Compact 640x360 offscreen studio canvas for the 220px circular PiP bubble (4x faster than 1280x720!)
+        studioCanvas.width = 640
+        studioCanvas.height = 360
+        const studioCtx = studioCanvas.getContext('2d', { alpha: false })
+        const buffers = getCompositorBuffers()
 
         pipCanvas.width = 1280
         pipCanvas.height = 720
-        const ctx = pipCanvas.getContext('2d')
+        const pipCtx = pipCanvas.getContext('2d', { alpha: false })
 
-        const renderPipFrame = () => {
-          if (ctx) {
-            ctx.fillStyle = '#090d16'
-            ctx.fillRect(0, 0, pipCanvas.width, pipCanvas.height)
-            if (screenVid.readyState >= 2 && screenVid.videoWidth > 0) {
-              const scale = Math.min(
-                pipCanvas.width / screenVid.videoWidth,
-                pipCanvas.height / screenVid.videoHeight
-              )
-              const dw = screenVid.videoWidth * scale
-              const dh = screenVid.videoHeight * scale
-              const dx = (pipCanvas.width - dw) / 2
-              const dy = (pipCanvas.height - dh) / 2
-              ctx.drawImage(screenVid, dx, dy, dw, dh)
-            }
-            if (studioCanvas.width > 0 && studioCanvas.height > 0) {
-              const pipDiameter = 220
-              const margin = 28
-              const cx = pipCanvas.width - margin - pipDiameter / 2
-              const cy = pipCanvas.height - margin - pipDiameter / 2
-              const radius = pipDiameter / 2
-              ctx.save()
-              ctx.beginPath()
-              ctx.arc(cx, cy, radius, 0, Math.PI * 2)
-              ctx.closePath()
-              ctx.clip()
-
-              const camAspect = studioCanvas.width / studioCanvas.height
-              const drawW = camAspect > 1 ? pipDiameter * camAspect : pipDiameter
-              const drawH = camAspect > 1 ? pipDiameter : pipDiameter / camAspect
-              ctx.drawImage(studioCanvas, cx - drawW / 2, cy - drawH / 2, drawW, drawH)
-              ctx.restore()
-
-              ctx.beginPath()
-              ctx.arc(cx, cy, radius, 0, Math.PI * 2)
-              ctx.lineWidth = 4
-              ctx.strokeStyle = '#10b981'
-              ctx.stroke()
-            }
-          }
-          pipRafRef.current = requestAnimationFrame(renderPipFrame)
+        if (!pipWorkCanvasRef.current) {
+          pipWorkCanvasRef.current = document.createElement('canvas')
         }
-        pipRafRef.current = requestAnimationFrame(renderPipFrame)
+        const pipWork = pipWorkCanvasRef.current
+        pipWork.width = 1280
+        pipWork.height = 720
+        const pipWorkCtx = pipWork.getContext('2d', { alpha: false })
+
+        let lastPipRenderAt = 0
+
+        const renderOnePipFrame = (now: number, fromHeartbeat = false) => {
+          if (!fromHeartbeat && now - lastPipRenderAt < TARGET_STUDIO_FRAME_MS - 2) return
+          if (fromHeartbeat && now - lastPipRenderAt < TARGET_STUDIO_FRAME_MS * 0.7) return
+          lastPipRenderAt = now
+
+          if (!pipCtx || !pipWorkCtx) return
+
+          pipWorkCtx.fillStyle = '#090d16'
+          pipWorkCtx.fillRect(0, 0, pipWork.width, pipWork.height)
+
+          if (screenVid.readyState >= 2 && screenVid.videoWidth > 0) {
+            const scale = Math.min(
+              pipWork.width / screenVid.videoWidth,
+              pipWork.height / screenVid.videoHeight
+            )
+            const dw = screenVid.videoWidth * scale
+            const dh = screenVid.videoHeight * scale
+            const dx = (pipWork.width - dw) / 2
+            const dy = (pipWork.height - dh) / 2
+            pipWorkCtx.drawImage(screenVid, dx, dy, dw, dh)
+          }
+
+          // Only run Studio Compositor on the PiP bubble when backgrounds/filters are active; else draw raw webcam directly!
+          const currentLook = studioLookRef.current
+          let camSource: HTMLVideoElement | HTMLCanvasElement | null = null
+          let camSrcW = 0
+          let camSrcH = 0
+
+          if (needsStudioCanvasPipeline(currentLook) && studioCtx && rawVid.readyState >= 2 && rawVid.videoWidth > 0) {
+            triggerAiSegmentationIfNeeded(
+              rawVid,
+              studioCanvas.width,
+              studioCanvas.height,
+              currentLook,
+              buffers,
+              now
+            )
+            renderStudioVideoFrame({
+              ctx: studioCtx,
+              width: studioCanvas.width,
+              height: studioCanvas.height,
+              video: rawVid,
+              settings: currentLook,
+              buffers,
+              bgImage: bgImageRef.current,
+              segmentationMask: segmentationMaskRef.current,
+              maskAlreadyCropped: true,
+            })
+            camSource = studioCanvas
+            camSrcW = studioCanvas.width
+            camSrcH = studioCanvas.height
+          } else if (rawVid.readyState >= 2 && rawVid.videoWidth > 0) {
+            camSource = rawVid
+            camSrcW = rawVid.videoWidth
+            camSrcH = rawVid.videoHeight
+          }
+
+          if (camSource && camSrcW > 0 && camSrcH > 0) {
+            const pipDiameter = 220
+            const margin = 28
+            const cx = pipWork.width - margin - pipDiameter / 2
+            const cy = pipWork.height - margin - pipDiameter / 2
+            const radius = pipDiameter / 2
+            pipWorkCtx.save()
+            pipWorkCtx.beginPath()
+            pipWorkCtx.arc(cx, cy, radius, 0, Math.PI * 2)
+            pipWorkCtx.closePath()
+            pipWorkCtx.clip()
+
+            const camAspect = camSrcW / camSrcH
+            const drawW = camAspect > 1 ? pipDiameter * camAspect : pipDiameter
+            const drawH = camAspect > 1 ? pipDiameter : pipDiameter / camAspect
+            pipWorkCtx.drawImage(camSource, cx - drawW / 2, cy - drawH / 2, drawW, drawH)
+            pipWorkCtx.restore()
+
+            pipWorkCtx.beginPath()
+            pipWorkCtx.arc(cx, cy, radius, 0, Math.PI * 2)
+            pipWorkCtx.lineWidth = 4
+            pipWorkCtx.strokeStyle = '#10b981'
+            pipWorkCtx.stroke()
+          }
+
+          // Atomic blit to visible/recorded pipCanvas (never cleared mid-frame!)
+          pipCtx.drawImage(pipWork, 0, 0)
+          if (isRecordingRef.current && !isPausedRef.current) {
+            recordingCanvasHandleRef.current?.pushFrame?.()
+          }
+        }
+
+        pipRenderOneFrameRef.current = renderOnePipFrame
+        renderOnePipFrame(performance.now(), true)
+
+        const pipTick = (now: number) => {
+          renderOnePipFrame(now, false)
+          pipRafRef.current = requestAnimationFrame(pipTick)
+        }
+        pipRafRef.current = requestAnimationFrame(pipTick)
 
         const processedAudioTrack = startVoiceDspAndVu(camStream)
-        const canvasStream = pipCanvas.captureStream(30)
-        const combinedTracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()]
-        if (processedAudioTrack) combinedTracks.push(processedAudioTrack)
+        processedAudioTrackRef.current = processedAudioTrack
 
-        const combined = new MediaStream(combinedTracks)
-        compositeStreamRef.current = combined
-        if (liveVideoRef.current) {
-          liveVideoRef.current.srcObject = combined
-          await liveVideoRef.current.play().catch(() => {})
-        }
         setStreamReady(true)
         await refreshDevices()
       } catch (err) {
@@ -816,7 +1111,13 @@ export function DesktopCameraStudioModal({
         stopHardwareStreams()
       }
     },
-    [refreshDevices, startStudioCanvasLoop, startVoiceDspAndVu, stopHardwareStreams]
+    [
+      getCompositorBuffers,
+      refreshDevices,
+      startVoiceDspAndVu,
+      stopHardwareStreams,
+      triggerAiSegmentationIfNeeded,
+    ]
   )
 
   // Auto-initialize webcam when modal opens in Camera mode
@@ -990,26 +1291,101 @@ export function DesktopCameraStudioModal({
   }, [locationReferences, customBackdrops])
 
   const beginActualRecording = useCallback(() => {
-    const stream = compositeStreamRef.current
-    if (!stream) {
-      setStreamError('Start your camera or screen feed before recording.')
-      return
+    stopRecordingHelpers()
+
+    const audioTrack = processedAudioTrackRef.current
+    const tracks: MediaStreamTrack[] = []
+    let usesCanvas = false
+
+    if (captureMode === 'desktop_camera') {
+      const wantsCanvas = needsStudioCanvasPipeline(studioLookRef.current)
+      if (!wantsCanvas) {
+        // Zero-copy direct hardware passthrough — lowest possible latency & native 30fps!
+        const rawVideoTrack = rawCamStreamRef.current?.getVideoTracks()[0]
+        if (!rawVideoTrack) {
+          setStreamError('Start your camera feed before recording.')
+          return
+        }
+        tracks.push(rawVideoTrack)
+      } else {
+        const studioCanvas = studioCanvasRef.current
+        if (!studioCanvas) {
+          setStreamError('Studio video canvas not ready.')
+          return
+        }
+        const handle = createCanvasRecordingTrack(studioCanvas, TARGET_STUDIO_FPS)
+        if (!handle) {
+          setStreamError('Canvas recording is not supported in this browser.')
+          return
+        }
+        recordingCanvasHandleRef.current = handle
+        tracks.push(handle.track)
+        usesCanvas = true
+        // Start background-safe 30fps heartbeat so frames never stall if window loses focus
+        recordingHeartbeatStopRef.current = startBackgroundSafeHeartbeat(
+          TARGET_STUDIO_FRAME_MS,
+          () => {
+            studioRenderOneFrameRef.current?.(performance.now(), true)
+          }
+        )
+      }
+    } else if (captureMode === 'desktop_screen') {
+      const screenTrack = displayStreamRef.current?.getVideoTracks()[0]
+      if (!screenTrack) {
+        setStreamError('Start screen sharing before recording.')
+        return
+      }
+      tracks.push(screenTrack)
+    } else {
+      // desktop_pip
+      const pipCanvas = pipCanvasRef.current
+      if (!pipCanvas) {
+        setStreamError('PiP compositor canvas not ready.')
+        return
+      }
+      const handle = createCanvasRecordingTrack(pipCanvas, TARGET_STUDIO_FPS)
+      if (!handle) {
+        setStreamError('Canvas recording is not supported in this browser.')
+        return
+      }
+      recordingCanvasHandleRef.current = handle
+      tracks.push(handle.track)
+      usesCanvas = true
+      // Critical for Screen + Cam PiP: Worker heartbeat keeps 30fps alive when user switches apps!
+      recordingHeartbeatStopRef.current = startBackgroundSafeHeartbeat(
+        TARGET_STUDIO_FRAME_MS,
+        () => {
+          pipRenderOneFrameRef.current?.(performance.now(), true)
+        }
+      )
     }
-    const { mimeType, extension } = selectPreferredRecordingMime()
+
+    if (audioTrack) {
+      tracks.push(audioTrack)
+    }
+
+    const recordStream = new MediaStream(tracks)
+    const { mimeType, extension } = selectPreferredRecordingMime(Boolean(audioTrack))
     recordedChunksRef.current = []
     accumulatedMsRef.current = 0
     recordingSegmentStartMsRef.current = Date.now()
     setElapsedSec(0)
     setSelectedTakeId(null)
+    setRecordingUsesCanvas(usesCanvas)
 
     let recorder: MediaRecorder
     try {
-      recorder = new MediaRecorder(stream, {
+      recorder = new MediaRecorder(recordStream, {
         mimeType,
-        videoBitsPerSecond: 6_000_000,
+        videoBitsPerSecond: 3_500_000,
+        audioBitsPerSecond: 128_000,
       })
     } catch {
-      recorder = new MediaRecorder(stream)
+      try {
+        recorder = new MediaRecorder(recordStream, { mimeType })
+      } catch {
+        recorder = new MediaRecorder(recordStream)
+      }
     }
 
     recorder.ondataavailable = (ev) => {
@@ -1023,8 +1399,12 @@ export function DesktopCameraStudioModal({
         clearInterval(timerIntervalRef.current)
         timerIntervalRef.current = null
       }
+      stopRecordingHelpers()
+      isRecordingRef.current = false
+      isPausedRef.current = false
       setIsRecording(false)
       setIsPaused(false)
+      setRecordingUsesCanvas(false)
       setPrompterScrolling(false)
 
       const finalMs =
@@ -1059,7 +1439,14 @@ export function DesktopCameraStudioModal({
     }
 
     mediaRecorderRef.current = recorder
-    recorder.start(1000)
+    isRecordingRef.current = true
+    isPausedRef.current = false
+    // Call start() without a small timeslice so browsers write clean, unfragmented frames & intact MP4/WebM headers
+    recorder.start()
+    // Push an immediate complete frame at t=0 in manual captureStream(0) mode
+    if (usesCanvas) {
+      recordingCanvasHandleRef.current?.pushFrame?.()
+    }
     setIsRecording(true)
     setIsPaused(false)
     if (prompterVisible && prompterText.trim()) {
@@ -1074,7 +1461,7 @@ export function DesktopCameraStudioModal({
         setElapsedSec(ms / 1000)
       }
     }, 200)
-  }, [captureMode, prompterText, prompterVisible])
+  }, [captureMode, prompterText, prompterVisible, stopRecordingHelpers])
 
   const handleStartRecordingClick = useCallback(() => {
     if (isRecording || countdownSec !== null) return
@@ -1122,11 +1509,13 @@ export function DesktopCameraStudioModal({
     if (rec.state === 'recording') {
       accumulatedMsRef.current += Math.max(0, Date.now() - recordingSegmentStartMsRef.current)
       recordingSegmentStartMsRef.current = 0
+      isPausedRef.current = true
       rec.pause()
       setIsPaused(true)
       setPrompterScrolling(false)
     } else if (rec.state === 'paused') {
       recordingSegmentStartMsRef.current = Date.now()
+      isPausedRef.current = false
       rec.resume()
       setIsPaused(false)
       if (prompterVisible && prompterText.trim()) {
@@ -1269,11 +1658,7 @@ export function DesktopCameraStudioModal({
           </div>
         </DialogHeader>
 
-        {/* Hidden Capture & Compositor Elements */}
-        <video ref={rawCamVideoRef} className="hidden" muted playsInline autoPlay />
-        <video ref={pipScreenVideoRef} className="hidden" muted playsInline autoPlay />
-        <canvas ref={studioCanvasRef} className="hidden" />
-        <canvas ref={pipCanvasRef} className="hidden" />
+        {/* Hidden File Picker for Custom Studio Backdrop Uploads */}
         <input
           ref={backdropUploadInputRef}
           type="file"
@@ -1354,26 +1739,72 @@ export function DesktopCameraStudioModal({
                 )}
               </div>
 
-              {/* Main Stage: Live Studio Monitor or Take Review */}
+              {/* Main Stage: Zero-Lag Direct Live Monitor / Direct Studio Canvas / Take Review Overlay */}
               <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-800 bg-black">
-                {selectedTake ? (
+                {/* PiP Source Decoders — kept in-viewport behind the opaque canvas (NEVER display:none so browsers never throttle decoding!) */}
+                <video
+                  ref={rawCamVideoRef}
+                  aria-hidden="true"
+                  muted
+                  playsInline
+                  autoPlay
+                  className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-[0.001]"
+                />
+                <video
+                  ref={pipScreenVideoRef}
+                  aria-hidden="true"
+                  muted
+                  playsInline
+                  autoPlay
+                  className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-[0.001]"
+                />
+
+                {/* Direct Hardware Passthrough Video (Camera passthrough & Screen mode — ~16ms latency, never unmounted on take review) */}
+                <video
+                  ref={liveVideoRef}
+                  muted
+                  playsInline
+                  autoPlay
+                  className={cn(
+                    'absolute inset-0 h-full w-full object-contain bg-black',
+                    captureMode === 'desktop_camera' && mirrorPreview && 'scale-x-[-1]',
+                    captureMode === 'desktop_pip' || showStudioCanvasMonitor
+                      ? 'opacity-[0.001] pointer-events-none'
+                      : 'z-[2] opacity-100'
+                  )}
+                />
+
+                {/* Direct Studio Compositor Canvas (Camera mode with backgrounds/filters — zero captureStream->video double-hop!) */}
+                <canvas
+                  ref={studioCanvasRef}
+                  className={cn(
+                    'absolute inset-0 h-full w-full object-contain bg-black',
+                    captureMode === 'desktop_camera' && mirrorPreview && 'scale-x-[-1]',
+                    showStudioCanvasMonitor
+                      ? 'z-[5] opacity-100'
+                      : 'opacity-0 pointer-events-none'
+                  )}
+                />
+
+                {/* Direct Screen + Cam PiP Compositor Canvas */}
+                <canvas
+                  ref={pipCanvasRef}
+                  className={cn(
+                    'absolute inset-0 h-full w-full object-contain bg-black',
+                    captureMode === 'desktop_pip'
+                      ? 'z-[6] opacity-100'
+                      : 'opacity-0 pointer-events-none'
+                  )}
+                />
+
+                {/* Take Review Overlay (layered cleanly on top so live monitor stays mounted & warm) */}
+                {selectedTake && (
                   <video
                     key={selectedTake.id}
                     src={selectedTake.objectUrl}
                     controls
                     autoPlay
-                    className="h-full w-full object-contain bg-black"
-                  />
-                ) : (
-                  <video
-                    ref={liveVideoRef}
-                    muted
-                    playsInline
-                    autoPlay
-                    className={cn(
-                      'h-full w-full object-contain bg-black',
-                      captureMode === 'desktop_camera' && mirrorPreview && 'scale-x-[-1]'
-                    )}
+                    className="absolute inset-0 z-20 h-full w-full object-contain bg-black"
                   />
                 )}
 
@@ -1550,7 +1981,7 @@ export function DesktopCameraStudioModal({
 
                 {/* Selected Take Banner */}
                 {selectedTake && (
-                  <div className="absolute left-3 top-3 z-20 inline-flex items-center gap-2 rounded-full bg-slate-950/85 border border-emerald-500/40 px-3 py-1 text-xs font-medium text-emerald-200">
+                  <div className="absolute left-3 top-3 z-30 inline-flex items-center gap-2 rounded-full bg-slate-950/85 border border-emerald-500/40 px-3 py-1 text-xs font-medium text-emerald-200">
                     <span>
                       Reviewing Take #{selectedTake.takeNumber} ({selectedTake.durationSec.toFixed(1)}s)
                     </span>
@@ -1566,7 +1997,7 @@ export function DesktopCameraStudioModal({
 
                 {/* 3-2-1 Countdown Overlay */}
                 {countdownSec !== null && (
-                  <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 backdrop-blur-[2px]">
+                  <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/55 backdrop-blur-[2px]">
                     <div className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-emerald-400 bg-slate-950/80 text-6xl font-black text-white shadow-2xl">
                       {countdownSec}
                     </div>
@@ -1686,24 +2117,21 @@ export function DesktopCameraStudioModal({
                     )}
                   </div>
 
-                  {/* Live Post-DSP Mic VU Meter */}
+                  {/* Live Post-DSP Mic VU Meter (DOM ref-driven at 20Hz — zero React re-renders) */}
                   <div className="flex items-center gap-2 min-w-[155px]">
                     <Mic className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     <div className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
                       <div
-                        className={cn(
-                          'h-full transition-all duration-75 rounded-full',
-                          audioLevel > 0.85
-                            ? 'bg-red-500'
-                            : audioLevel > 0.55
-                              ? 'bg-amber-400'
-                              : 'bg-emerald-400'
-                        )}
-                        style={{ width: `${Math.round(audioLevel * 100)}%` }}
+                        ref={vuFillRef}
+                        className="h-full transition-[width] duration-75 rounded-full bg-emerald-400"
+                        style={{ width: '0%' }}
                       />
                     </div>
-                    <span className="text-[10px] text-slate-400 tabular-nums w-8 text-right">
-                      {Math.round(audioLevel * 100)}%
+                    <span
+                      ref={vuLabelRef}
+                      className="text-[10px] text-slate-400 tabular-nums w-8 text-right"
+                    >
+                      0%
                     </span>
                   </div>
                 </div>
@@ -1876,9 +2304,18 @@ export function DesktopCameraStudioModal({
 
                 {/* Tab Body */}
                 <div className="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
+                  {lockVisualFiltersForDirectRec && studioTab !== 'voice' && (
+                    <div className="rounded-lg border border-amber-500/35 bg-amber-950/30 px-2.5 py-2 text-[11px] text-amber-200 leading-snug">
+                      Recording in zero-lag Direct Camera mode — stop recording to enable visual backgrounds or look filters. Broadcast Voice EQ stays live.
+                    </div>
+                  )}
+
                   {/* TAB 1: STUDIO BACKGROUNDS (Continuity Locations, Upload, AI Generate, Bokeh, Chroma Key) */}
                   {studioTab === 'background' && (
-                    <>
+                    <fieldset
+                      disabled={lockVisualFiltersForDirectRec}
+                      className={cn('space-y-4', lockVisualFiltersForDirectRec && 'opacity-50')}
+                    >
                       <div className="space-y-2">
                         <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                           Background Mode
@@ -2173,12 +2610,15 @@ export function DesktopCameraStudioModal({
                           )}
                         </div>
                       )}
-                    </>
+                    </fieldset>
                   )}
 
                   {/* TAB 2: LOOK, APPEARANCE, LIGHTING & FRAMING */}
                   {studioTab === 'look' && (
-                    <>
+                    <fieldset
+                      disabled={lockVisualFiltersForDirectRec}
+                      className={cn('space-y-4', lockVisualFiltersForDirectRec && 'opacity-50')}
+                    >
                       <div className="space-y-2">
                         <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                           Broadcast Color Look
@@ -2356,7 +2796,7 @@ export function DesktopCameraStudioModal({
                           ))}
                         </div>
                       )}
-                    </>
+                    </fieldset>
                   )}
 
                   {/* TAB 3: BROADCAST VOICE DSP STUDIO */}
@@ -2440,12 +2880,16 @@ export function DesktopCameraStudioModal({
                   <span>Auto-saved per project</span>
                   <button
                     type="button"
+                    disabled={isRecording}
                     onClick={() => {
                       saveStudioLook(projectId, DEFAULT_STUDIO_LOOK_SETTINGS)
                       setStudioLook({ ...DEFAULT_STUDIO_LOOK_SETTINGS })
                       toast.success('Studio look reset to defaults')
                     }}
-                    className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
+                    className={cn(
+                      'inline-flex items-center gap-1 text-slate-300 hover:text-white',
+                      isRecording && 'opacity-40 cursor-not-allowed'
+                    )}
                   >
                     <RotateCcw className="w-3 h-3" />
                     Reset

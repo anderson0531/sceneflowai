@@ -353,11 +353,32 @@ describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Gua
     ).toBe('https://abc.public.blob.vercel-storage.com/set.png')
 
     expect(
+      needsStudioCanvasPipeline(DEFAULT_STUDIO_LOOK_SETTINGS)
+    ).toBe(false)
+    expect(buildStudioCanvasFilterString(DEFAULT_STUDIO_LOOK_SETTINGS)).toBe('none')
+    expect(
       needsStudioCanvasPipeline({
         ...DEFAULT_STUDIO_LOOK_SETTINGS,
         backgroundMode: 'image',
       })
     ).toBe(true)
+
+    // Regression checks for low-latency preview & complete-frame capture pipeline
+    const modalSrc = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/vision/scene-production/DesktopCameraStudioModal.tsx'
+      ),
+      'utf8'
+    )
+    expect(modalSrc).not.toContain('<video ref={rawCamVideoRef} className="hidden"')
+    expect(modalSrc).not.toContain('<video ref={pipScreenVideoRef} className="hidden"')
+    expect(modalSrc).not.toContain('video/mp4;codecs=avc1.42E01E')
+    expect(modalSrc).toContain('video/mp4;codecs=avc1.640028,mp4a.40.2')
+    expect(modalSrc).toContain('createCanvasRecordingTrack')
+    expect(modalSrc).toContain('startBackgroundSafeHeartbeat')
+    expect(modalSrc).toContain('prepareSegmentationInputCanvas')
+    expect(modalSrc).toContain('vuFillRef')
 
     // Chroma key: pixel 0 is bright green screen (keyed out), pixel 1 is warm skin tone (preserved opaque)
     const pixels = new Uint8ClampedArray([
