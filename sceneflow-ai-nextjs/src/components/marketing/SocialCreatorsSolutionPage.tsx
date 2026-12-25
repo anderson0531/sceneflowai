@@ -16,6 +16,7 @@ import { Header } from '@/app/components/Header'
 import { FinalCTA } from '@/app/components/FinalCTA'
 import { Footer } from '@/app/components/Footer'
 import { IndieCreatorMonetizationSection } from '@/components/landing/IndieCreatorMonetizationSection'
+import { CreatorProductionSpectrumSection } from '@/components/marketing/CreatorProductionSpectrumSection'
 import { SeriesToPromoWalkthroughSection } from '@/components/landing/SeriesToPromoWalkthroughSection'
 import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStoryboardSpotlight'
 import PricingCredits from '@/components/landing/PricingCredits'
@@ -80,8 +81,10 @@ export function SocialCreatorsSolutionPage() {
               {tr('headlineLead', fb.headlineLead)}{' '}
               <span className="bg-gradient-to-r from-indigo-300 via-cyan-300 to-emerald-300 bg-clip-text text-transparent">
                 {tr('headlineAccent', fb.headlineAccent)}
-              </span>{' '}
-              {tr('headlineEnd', fb.headlineEnd)}
+              </span>
+              {tr('headlineEnd', fb.headlineEnd) ? (
+                <> {tr('headlineEnd', fb.headlineEnd)}</>
+              ) : null}
             </h1>
 
             <p className="mx-auto mt-4 max-w-3xl text-sm sm:text-lg text-slate-300 leading-relaxed">
@@ -151,6 +154,9 @@ export function SocialCreatorsSolutionPage() {
           })}
         </div>
       </section>
+
+      {/* Interactive Mix Dial, 60-Min Showrunner Timeline & Editorial Illustration Trust */}
+      <CreatorProductionSpectrumSection />
 
       {/* Refocused Existing Creator Monetization, Walkthrough & Blueprint Sections */}
       <IndieCreatorMonetizationSection />

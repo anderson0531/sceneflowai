@@ -232,7 +232,8 @@ export function PricingCredits() {
                     price: '$29/mo ($290/yr)',
                     credits: '1,000 cr/mo · 1.40× wholesale',
                     vault: '50 GB · 2 voice clones',
-                    bestFor: 'Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)',
+                    bestFor:
+                      'Weekly YouTube storytellers & hybrids (~$61/hr 50/45/5 Growing Hybrid · ~$76/hr All-Digital 4K Doc · ~$21 / 15-min ep)',
                   },
                   {
                     idx: 3,
@@ -242,7 +243,8 @@ export function PricingCredits() {
                     price: '$49/mo ($490/yr)',
                     credits: '1,500 cr/mo · 1.35× wholesale',
                     vault: '100 GB · 5 clones · 2 seats',
-                    bestFor: 'All 4K Express & Full-Motion models, Priority Queue (~$20.70 / 15-min · ~$65 / 50-min Smart 4K)',
+                    bestFor:
+                      'All 4K Express, Hybrid & Full-Motion models, Priority Queue (~$102/hr 50/35/15 Showrunner Cut · ~$122 / 15-min Full Motion)',
                   },
                   {
                     idx: 4,
@@ -325,15 +327,15 @@ export function PricingCredits() {
               },
               {
                 idx: 1,
-                label: 'Nano Banana 3 Stills & Staging',
-                cost: '~5–23 cr / frame',
-                note: 'Smart 4K Express (1K drafts + 2K/4K upscales) at subscriber wholesale compute (1.30×–1.40×).',
+                label: 'Express 4K Editorial Art',
+                cost: '~$1.00 / min (~5–23 cr/frame)',
+                note: 'Smart 4K Express stills (~$61/hr in 50/45/5 Hybrid · ~$76/hr all-digital doc) at 1.30×–1.40× wholesale.',
               },
               {
                 idx: 2,
-                label: '4K / 1080p Cinema Clips',
-                cost: '~120–220 cr / 8s',
-                note: 'Veo 3.1 motion & native lip-sync shots with pre-render cost preview.',
+                label: 'Selective & Full-Motion Clips',
+                cost: '~$7.88 / min (360p → 1080p)',
+                note: 'Draft fast at 360p & upscale winners only (~$102/hr 50/35/15 Showrunner Cut · ~$122 / 15-min Full Motion).',
               },
               {
                 idx: 3,

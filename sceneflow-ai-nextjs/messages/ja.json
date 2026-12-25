@@ -1533,33 +1533,13 @@
     "description": "SceneFlowは長編の一貫性に特化したクラウドAI映像制作スタジオ。クリエイターの映画・シリーズ・ポッドキャスト制作から、ホワイトラベル映像制作会社の70言語以上のクライアント納品まで一貫対応します。"
   },
   "nav": {
-    "overview": "概要",
-    "videoServices": "ビデオ・ビジネス",
-    "mobileApp": "モバイルアプリ",
-    "studioTour": "スタジオツアー",
-    "plansPricing": "プランと価格",
-    "productionExamples": "制作事例",
-    "keyFeatures": "機能",
-    "trustSafety": "信頼と安全",
-    "signIn": "サインイン",
-    "startProject": "プロジェクトを開始する",
-    "dashboard": "ダッシュボード",
-    "adminPanel": "管理画面",
-    "signOut": "サインアウト",
-    "goToDashboard": "ダッシュボードへ移動",
-    "userFallback": "ユーザー",
-    "searchLanguages": "言語を検索",
-    "noLanguagesFound": "言語が見つかりません",
-    "primaryNavigation": "主要ナビゲーション",
-    "openMenu": "メニューを開く",
-    "closeMenu": "メニューを閉じる",
-    "whiteLabelStudios": "ホワイトラベル・スタジオ",
-    "creditPricing": "クレジット料金",
     "whatItIs": "それが何であるか",
     "howItWorks": "仕組み",
     "howToMonetize": "収益化の方法",
     "longformBlueprint": "ロングフォーム・ブループリント",
+    "twoPerspectives": "クリエイターとホワイトラベル",
     "overviewWhatItIs": "概要 · SceneFlowとは",
+    "threeStepWorkflow": "3ステップ制作フロー（自動化＋演出制御）",
     "blueprint30Min": "30分間 Blueprint ストーリーボード",
     "productionLine10": "5ステージ・シーン制作パイプライン",
     "studioAtlasAndFeatures": "インタラクティブ・スタジオ・アトラスと機能",
@@ -1578,16 +1558,36 @@
     "footerStudioAtlas": "インタラクティブ・スタジオ・アトラス",
     "footerSocialSmartTv": "クリエイター · 映画・シリーズ・ポッドキャスト",
     "footerAboutLeadership": "会社概要・経営陣",
-    "requestAccess": "アクセスをリクエストする",
-    "threeStepWorkflow": "3ステップ制作フロー（自動化＋演出制御）",
-    "twoPerspectives": "クリエイターとホワイトラベル",
     "vspSolutionNav": "動画制作エージェンシー（VSP）",
     "creatorsSolutionNav": "ソーシャルクリエイター",
     "filmmakersSolutionNav": "映画製作者",
     "solutionsByUseCase": "ユースケース別ソリューション",
     "platformAndPricing": "プラットフォームと料金",
     "realEstate360Sub": "不動産360°＆リビングツアー",
-    "footerLiveCondoTour": "360度物件ツアーのライブデモ"
+    "footerLiveCondoTour": "360度物件ツアーのライブデモ",
+    "overview": "概要",
+    "videoServices": "ビデオ・ビジネス",
+    "whiteLabelStudios": "ホワイトラベル・スタジオ",
+    "mobileApp": "モバイルアプリ",
+    "studioTour": "スタジオツアー",
+    "plansPricing": "プランと価格",
+    "creditPricing": "クレジット料金",
+    "productionExamples": "制作事例",
+    "keyFeatures": "機能",
+    "trustSafety": "信頼と安全",
+    "signIn": "サインイン",
+    "startProject": "プロジェクトを開始する",
+    "dashboard": "ダッシュボード",
+    "adminPanel": "管理画面",
+    "signOut": "サインアウト",
+    "goToDashboard": "ダッシュボードへ移動",
+    "userFallback": "ユーザー",
+    "searchLanguages": "言語を検索",
+    "noLanguagesFound": "言語が見つかりません",
+    "primaryNavigation": "主要ナビゲーション",
+    "openMenu": "メニューを開く",
+    "closeMenu": "メニューを閉じる",
+    "requestAccess": "アクセスをリクエストする"
   },
   "floatingNav": {
     "whoItsFor": "道",
@@ -2080,7 +2080,7 @@
           ],
           "retailRangeLabel": "$199–$1,200",
           "estComputeUsd": 28,
-          "estOperatorUsd": 70,
+          "estOperatorUsd": 88,
           "activeMinutesLabel": "約1.75時間",
           "keyAdvantage": "地域 Web・広告代理店向けのホワイトラベル制作：$199 当日 Express 4K ブランド映像（コスト約 $22・利益率約 89%）や 9:16 カット付き $650 フルモーションパックを展開できます。"
         }
@@ -2589,6 +2589,1720 @@
     "pricingShort": "価格",
     "renderedViaCredits": "SceneFlowクレジットでレンダリング",
     "scrollToSolutions": "SceneFlowの対象ユーザーを見る"
+  },
+  "landingActs": {
+    "whatIs": {
+      "actNumber": "第1幕",
+      "eyebrow": "SceneFlowとは",
+      "headline": "長編の一貫性のために設計された、オールインワンAI映像制作スタジオ。",
+      "summary": "10秒の短尺クリップアプリではありません。登場人物・ロケーション・小道具・70言語以上の音声を全編で固定し、クリエイター直利用にもホワイトラベル受託制作にも対応します。",
+      "quickLinks": {
+        "perspectives": "2つの視点",
+        "formats": "プレイ可能な6つのフォーマット",
+        "continuity": "長編作品における継続性の構築技術",
+        "howItWorks": "仕組みへ移動",
+        "monetize": "収益化の方法へ移動"
+      }
+    },
+    "howItWorks": {
+      "actNumber": "第2幕",
+      "eyebrow": "SceneFlowの仕組み",
+      "headline": "脚本から4Kマスターまでを自動化 — ショット単位の制御を実現。",
+      "summary": "コンセプトから共有可能な16:9の絵コンテまでを30分以内に作成し、シーン生成を自動化しつつ、精度が求められる場面ではいつでも各ショットを微調整できます。",
+      "quickLinks": {
+        "fullWalkthrough": "ライブ・コンセプト → プロモーション用試作",
+        "threeSteps": "3ステップのワークフロー",
+        "storyboard": "30分でできるストーリーボード",
+        "studioTour": "4部屋のスタジオツアー",
+        "productionLine": "5段パイプライン",
+        "studioAtlas": "インタラクティブ・スタジオ・アトラス"
+      }
+    }
+  },
+  "audienceSolutions": {
+    "ariaLabel": "SceneFlowソリューションを選ぶ",
+    "eyebrow": "インテリジェントな自動動画制作プラットフォーム — 企画から公開まで",
+    "headlineLead": "動力を生み出すための設計",
+    "headlineAccent": "動画制作エージェンシー、ソーシャルクリエイター、インディペンデント・フィルムメーカー",
+    "subtitle": "スクリプトの自動生成・最適化、迅速なエンドツーエンドの制作、ビジュアルの自動レビュー・編集、そして自動公開機能を活用し、スタジオ品質の動画を大規模に配信しましょう。以下から重点を置く領域を選択し、ワークフローの詳細をご確認ください。",
+    "cards": {
+      "vsp": {
+        "badge": "ホワイトラベル・クライアントスタジオ · レベニューシェア0%",
+        "title": "動画サービス事業者（VSP）",
+        "subtitle": "単発プロジェクト（回顧録、研修、ブランドCM、不動産など）のクライアントを、SceneFlowへのレベニューシェアが0%の、高利益率かつ継続的なホワイトラベル・スタジオ事業へと転換させましょう。",
+        "proofMetric": "80%～94%",
+        "proofLabel": "149ドル～1,499ドルの顧客案件における、人件費控除前の利益率",
+        "bullets": [
+          "149ドルの「Express 4K Tributes」（計算コスト約17ドル）および699ドルの「Full-Motion Signature films」（計算コスト43～128ドル）を販売する",
+          "完全ホワイトラベル対応のクライアント受付、見積もりゲート、クレジット上限設定、およびログイン不要のスクリーニングルーム",
+          "Concurrent Production AgentとFlow Director QAの活用により、PM（プロジェクト管理）の工数を1案件あたり1.5～2時間未満に抑えられます。"
+        ],
+        "ctaLabel": "VSPソリューションを探索する",
+        "recommendedPlans": "Operator Pro（月額149ドル） · Agency Scale（月額499ドル）"
+      },
+      "creators": {
+        "badge": "YouTube、ポッドキャスト、ドキュメンタリー、ショート動画",
+        "title": "ソーシャルメディアクリエイター",
+        "subtitle": "「Express 4Kスチル」から「ライブスタジオ＋4Kのハイブリッド（当社のビデオポッドキャストのような形式）」、そして「完全なフルモーション映像」に至るまで、コストと視聴者の反響のバランスを単一のタイムライン上で最適に調整できます。",
+        "proofMetric": "時給61～102ドル",
+        "proofLabel": "1時間のハイブリッド形式エピソード（実写Aロール50% ＋ 4Kアート ＋ モーション）",
+        "spectrumBar": {
+          "label": "ショーランナー・カット（60分版）の例",
+          "live": "50% ライブ ($0)",
+          "express": "35% 4Kアート",
+          "motion": "15%の動き"
+        },
+        "bullets": [
+          "台本とスタジオ撮影のメイン映像（Aロール）をご用意いただくだけで、30〜60分の4K映像コンテンツを2〜6時間で自動生成します。",
+          "実際のホスト映像 (計算コスト 0 ドル)、定型化された Express 4K エディトリアル アート、および選択されたフルモーション フックをブレンドします。",
+          "Audience Resonance™ QA は YPP およびスマート TV RPM を保護 + ワンクリックで 70 か国語以上の吹き替えとショート動画を保護"
+        ],
+        "ctaLabel": "ソーシャルクリエイターソリューションをチェックする",
+        "recommendedPlans": "Creator Express（月額29ドル） · Creator Studio（月額49ドル）"
+      },
+      "filmmakers": {
+        "badge": "ハリウッドのハイブリッド型実写＋AI",
+        "title": "インディペンデント映画作家",
+        "subtitle": "ハリウッド流のAIと実写を融合させた制作手法をインディペンデント映画に導入し、ロケ、アクション撮影、時代劇セット、VFX、再撮影にかかるコストを最大75%削減します。",
+        "proofMetric": "最大75%",
+        "proofLabel": "ロケ、アクション、VFX、再撮影にかかる費用の削減",
+        "bullets": [
+          "実在する俳優の顔写真や撮影現場の映像素材をアップロードし、整合性が保たれたAIシーンや追加ショットを生成します。",
+          "360pで高速ドラフト生成（$0.0232/秒） → Flow Director QAで検証 → 採用されたものを1080p/4Kにアップスケール",
+          "DaVinci ResolveやPremiere Pro用のクリーンプレートを書き出したり、ピッチ用シズル動画や映画祭用上映素材を編集・構成したりします。"
+        ],
+        "ctaLabel": "映像制作者向けソリューションを見る",
+        "recommendedPlans": "Creator Studio（月額49ドル） · Agency Scale（月額499ドル）"
+      }
+    }
+  },
+  "solutionPages": {
+    "vsp": {
+      "eyebrow": "ホワイトラベル動画サービスプロバイダー (VSP) · レベニューシェア 0%",
+      "headlineLead": "単発のプロジェクトで終わるクライアントを……に変える",
+      "headlineAccent": "高利益率の動画制作事業",
+      "subtitle": "記念のメモリアル動画を依頼するご家族、研修用コンテンツを求める企業、5分間のCMを展開するブランド、そして不動産仲介業者など、多くのクライアントが、撮影クルーに3,500ドル〜25,000ドルを支払う代わりに、149ドル〜1,499ドル以上という価格で喜んでサービスを利用しています。SceneFlowは、依頼の受付から、構成の一貫性維持、動画の同時生成、そして「Flow Director」による品質管理（QA）までを、貴社のブランド名義で自動化します。そのため、短時間での納品が可能となり、クライアントからの収益を100%確保できます。",
+      "ctaPrelaunch": "Operator Proへのアクセスをリクエスト（月額149ドル）",
+      "ctaLive": "Launch Operator Pro（月額149ドル）",
+      "ctaStorefront": "ホワイトラベル・クライアント向けストアフロントのプレビュー",
+      "stats": [
+        {
+          "val": "0%",
+          "label": "SceneFlow レベニューシェア",
+          "sub": "クライアントに直接請求する"
+        },
+        {
+          "val": "+501ドル～603ドル",
+          "label": "純利益 / 699ドルの案件",
+          "sub": "PM後の5～15mフルモーション"
+        },
+        {
+          "val": "10〜29分",
+          "label": "同時エージェント速度",
+          "sub": "並列ウェーブ ＋ ビジュアルQA"
+        },
+        {
+          "val": "1.30倍～1.35倍",
+          "label": "ホールセール・コンピュート",
+          "sub": "ProおよびAgency Scaleプラン限定"
+        }
+      ],
+      "rateEyebrow": "Express 4K + フルモーション・ドラフト＆アップスケール · Operator Pro（卸売価格 1.35倍）",
+      "rateTitle": "クライアント向け料金表の例（$149 → $1,499）およびプロジェクトごとの純現金利益",
+      "charterLink": "創業メンバー向け90日間チャーター（299ドル） →",
+      "signatureBadge": "署名",
+      "colPackage": "クライアントパッケージ",
+      "colPipeline": "パイプライン",
+      "colClientFee": "クライアント手数料",
+      "colCompute": "SceneFlow Compute",
+      "colPmLabor": "予防保全作業費（時給35ドル）",
+      "colNetProfit": "VSP純利益",
+      "mobileClientFee": "クライアント手数料",
+      "mobileCompute": "計算する",
+      "mobilePmLabor": "午後勤務の労働力",
+      "packages": [
+        {
+          "name": "10～15分・即日仕上げ・4Kトリビュート動画",
+          "mode": "Smart 4K Express",
+          "clientFee": "149ドル",
+          "compute": "約17ドル",
+          "pmTime": "1時間（35ドル）",
+          "netProfit": "+$97",
+          "margin": "分娩前 89%"
+        },
+        {
+          "name": "30～60分 4K・短納期記念ムービー",
+          "mode": "Smart 4K Express",
+          "clientFee": "349ドル",
+          "compute": "32ドル～51ドル",
+          "pmTime": "2時間（70ドル）",
+          "netProfit": "+238ドル",
+          "margin": "88%が陣痛開始前"
+        },
+        {
+          "name": "5～15分のフルモーション・コマーシャル／モジュール／トリビュート",
+          "mode": "360pドラフト → 1080pアップスケール",
+          "clientFee": "699ドル",
+          "compute": "43ドル～128ドル",
+          "pmTime": "1.5～2時間（53～70ドル）",
+          "netProfit": "+501ドル～+603ドル",
+          "margin": "分娩前 82%～94%"
+        },
+        {
+          "name": "50分間のシネマティック・ムービー／家宝",
+          "mode": "360pドラフト → 1080pアップスケール",
+          "clientFee": "999ドル～1,499ドル",
+          "compute": "311ドル～425ドル",
+          "pmTime": "3～4時間（105～140ドル）",
+          "netProfit": "+$434～+$950以上",
+          "margin": "分娩前 58%～79%"
+        }
+      ],
+      "pillars": [
+        {
+          "title": "360pで素早くドラフト作成 → 採用案のみアップスケール",
+          "body": "1秒あたり0.0232ドル（1080p比で78%安）でショットの試行錯誤を行い、クライアントの承認を得たテイクに対してのみ、1.30〜1.35倍へのアップスケールを卸売価格で適用できます。これにより、プロンプト入力に頼るDIYツールと比較して、フルモーション生成にかかる計算コストを最大55%削減可能です。"
+        },
+        {
+          "title": "Flow Director ビジュアルQA + クレジット上限",
+          "body": "アップスケール前に、マルチモーダルなビジュアルレビューによって11種類の不備（アイデンティティの不整合、衣装、180度ルールの逸脱、音声の同期ズレなど）が検証される一方、プロジェクトごとの厳格なクレジット上限設定により、すべてのクライアント案件で確実に利益が確保されます。"
+        },
+        {
+          "title": "並行生産エージェント・ウェーブ",
+          "body": "独立した「ビートクリップ」を並列処理で同時に実行し、5分のCMなら約10分、15分のトレーニング・回想録なら約29分、50分の長編作品なら約98分で、人の手を介さずに処理を完了させます。"
+        }
+      ],
+      "crossLinkPrompt": "ダイレクト・クリエイションやハイブリッド・シネマといった手法も探求していますか？",
+      "crossLinkCreators": "ソーシャルクリエイター・ソリューション",
+      "crossLinkFilmmakers": "インディペンデント映画制作者向けソリューション"
+    },
+    "creators": {
+      "eyebrow": "ソーシャル メディアと YouTube クリエイター · 長編ターンアラウンド エンジン",
+      "headlineLead": "バランスコストと Audience Resonance —",
+      "headlineAccent": "Express 4K から 60 分のハイブリッドおよびフルモーションまで。",
+      "headlineEnd": "",
+      "subtitle": "台本とスタジオ A ロールを持参してください。 SceneFlow は、ビジュアル ストーリーテリング レイヤーを 2 ～ 6 時間で構築します。 Audience Resonance™ QA と 70 以上の言語吹き替えを使用して、実際のホスト映像 (計算コスト 0 ドル)、様式化された Express 4K エディトリアル アート、選択したフルモーション フックを 1 つのタイムラインにダイヤルするか、100% フルモーション シリーズを自動化します。",
+      "ctaPrelaunch": "Creator Expressへのアクセスをリクエスト（月額29ドル）",
+      "ctaLive": "Creator Expressを開始（月額29ドル）",
+      "ctaCompare": "比較：$29 PAYG · $29 Express · $49 Studio",
+      "stats": [
+        {
+          "val": "~$61/時間",
+          "label": "50/45/5 成長型ハイブリッド",
+          "sub": "RPM 5ドルの場合、約1万2000回再生で損益分岐点に到達"
+        },
+        {
+          "val": "時給約102ドル",
+          "label": "50/35/15 ショーランナー・カット",
+          "sub": "再生回数30万回時点での広告収益の3%〜8%"
+        },
+        {
+          "val": "2～6時間",
+          "label": "ビジュアル・ポストプロダクション",
+          "sub": "5〜10日分の編集作業を代替します"
+        },
+        {
+          "val": "70以上の言語",
+          "label": "世界の吹き替え＆ショート動画",
+          "sub": "ワンクリックで多言語展開"
+        }
+      ],
+      "pillars": [
+        {
+          "title": "撮影と脚本はあなたに。ビジュアルの構築はSceneFlowが担います。",
+          "body": "実際のホスト、ジャーナリズム、そして本人の声をそのまま活かしつつ（計算コストはゼロ）、SceneFlowが、構成の確定した30分間の4K映像（編集用素材、モーショントリガー、Flow DirectorによるQA、マスタリングを含む）をわずか一午後で自動生成します。"
+        },
+        {
+          "title": "チャネル拡大に伴うコストとリテンションの調整",
+          "body": "視聴数1万〜5万回の段階で収益を確保するには、まず「Live 50% / Express 4K 45% / Motion 5%」（時給約61ドル）の構成から始め、スポンサーやスマートTVのRPM（1,000回再生あたりの収益）が拡大するにつれて、「Showrunner Cut（50/35/15）」（時給約102ドル）や「Full Motion 100%」へと比率を引き上げていくのが良いでしょう。"
+        },
+        {
+          "title": "YPPおよびスマートTV向けに制作されたエディトリアル・イラストレーション",
+          "body": "出演者による説得力のある解説と、スタイリッシュな4Kマップ、タイムライン、視覚的メタファーを融合させます。これらは、YouTubeパートナープログラムにおける独自性を守り、ミッドロール広告の視聴時間を最大化するために、Audience Resonance™による事前検証を経たものです。"
+        }
+      ],
+      "productionStudio": {
+        "eyebrow": "インタラクティブ制作のスペクトラム · 完成時間あたりのコスト",
+        "titleLead": "60分間のショーランナー・カット ＆",
+        "titleAccent": "ビュー・ティア・ミックス・ダイヤル",
+        "subtitle": "分かりにくい「AIクレジット（秒単位）」での予算管理はやめましょう。チャンネルの視聴ティアを選択するか、ミックス用スライダーを調整して、「Live Studio A-roll」（0ドル）、「Express 4Kエディトリアル・イラストレーション」（約1ドル/分）、「Selectiveフルモーション・クリップ」（約7.88ドル/分：360pドラフトから1080pへアップスケール）のバランスを最適化できます。",
+        "presetLabel": "1. チャンネル表示階層のプリセットを選択してください（または以下でカスタマイズしてください）：",
+        "runtimeLabel": "エピソードの長さ：",
+        "presets": {
+          "growing_hybrid": {
+            "title": "成長中のチャンネル",
+            "split": "50 / 45 / 5",
+            "views": "1話あたり1万〜5万回再生",
+            "summary": "スタジオ司会者による進行（50%）、Express 4Kグラフィック（45%）、フルモーション映像のコールドオープン（5%）という構成で、週ごとの制作リズムを確立しつつ、利益率を最大化します。"
+          },
+          "showrunner_cut": {
+            "title": "ショーランナー・カット",
+            "split": "50 / 35 / 15",
+            "views": "1話あたり10万〜30万回以上の再生数",
+            "summary": "Asian Bossの主力コンテンツにおける解説構成比：実写ホスト（30分）＋「Express 4K」イラスト（21分）＋フルモーションのコールドオープンおよびチャプター切り替え（9分）。"
+          },
+          "all_digital_4k": {
+            "title": "完全デジタル4Kドキュメンタリー",
+            "split": "0 / 100 / 0",
+            "views": "顔出しなしのドキュメンタリー・エッセイ動画",
+            "summary": "スタジオ収録のナレーションと確立されたビジュアル世界観を組み合わせた、完全スマートな「4Kエクスプレス」制作。深掘りしたストーリーテリングを、極めて低い損益分岐点で実現します。"
+          },
+          "flagship_hybrid": {
+            "title": "フラッグシップ・スペシャル",
+            "split": "50 / 25 / 25",
+            "views": "スポンサー支援あり ＋ 吹き替え版",
+            "summary": "フルモーション映像の尺を25%拡大し、70言語以上の吹き替えを組み合わせることで、世界のスマートTV視聴者層におけるROIを飛躍的に高めました。"
+          },
+          "full_motion": {
+            "title": "100%フルモーション",
+            "split": "0 / 0 / 100",
+            "views": "プレステージ・シリーズ / TV",
+            "summary": "各シーンの構成案（ビート）は360pで迅速に作成・ドラフト化され、Flow DirectorによるQAを経て検証された後、ドラマやアニメ作品向けに1080pまたは4Kへとアップスケールされます。"
+          }
+        },
+        "sliders": {
+          "liveLabel": "ライブスタジオ / 司会者Aロール",
+          "liveRate": "コンピューティング料金：$0/分",
+          "expressLabel": "Express 4K エディトリアル・アート",
+          "expressRate": "約1.00ドル/分（Smart 4K）",
+          "motionLabel": "選択されたフルモーション・クリップ",
+          "motionRate": "約7.88ドル/分 (360p → 1080p)"
+        },
+        "kpis": {
+          "episodeCostLabel": "SceneFlowの推定ビジュアルコスト",
+          "costPerMinSuffix": "/ 完了（分）",
+          "turnaroundLabel": "ビジュアル・ポストプロダクションにかかる時間",
+          "turnaroundSub": "台本とスタジオでのAロール（メイン映像）の撮影後",
+          "breakEvenLabel": "AdSenseの損益分岐点となる閲覧数",
+          "breakEvenSub": "スマートTVの長尺動画RPM（スポンサー収入を除く）を5ドルとした場合",
+          "traditionalLabel": "対 フリーランス・ビジュアル・チーム",
+          "traditionalSub": "編集・ストック素材ライセンス・モーショングラフィックス"
+        },
+        "ctaPrefix": "～から始める",
+        "ctaExpressName": "Creator Express（月額29ドル）",
+        "ctaStudioName": "クリエイター・スタジオ（月額49ドル）",
+        "podcastProofLink": "ビデオ・ポッドキャスト・ハイブリッドの事例を見る →",
+        "timeline": {
+          "eyebrow": "60分番組のショーランナーによるエピソード編集の仕組み",
+          "title": "「50 / 35 / 15」の1時間タイムラインの構成",
+          "subtitle": "60分間にわたる「話し手中心の映像」による視聴者の疲れを解消するため、リアルなスタジオ映像による信頼感、構成の整った「Express 4K」イラスト、そしてYouTubeのミッドロール広告直前での動きのある演出（モーション・フック）を交互に織り交ぜます。",
+          "blocks": [
+            {
+              "time": "0:00–1:30",
+              "type": "動き",
+              "label": "フルモーション・コールドオープン",
+              "role": "映画的なフックと視覚的な緊張感で、公開後90日間のAVD（平均視聴日数）を急伸させる"
+            },
+            {
+              "time": "13:30–14:00",
+              "type": "ライブ",
+              "label": "ライブ進行・インタビュー",
+              "role": "人間としての権威とパラソーシャルな信頼（計算コストゼロ）"
+            },
+            {
+              "time": "14:00～24:00",
+              "type": "表現する",
+              "label": "Express 4K コンテキスト",
+              "role": "地図、年表、統計データ、視覚的メタファー（1分あたり1ドル）"
+            },
+            {
+              "time": "24:00～27:30",
+              "type": "動き",
+              "label": "チャプター切り替え動作",
+              "role": "ミッドロール広告2の導入部となる、ドラマチックな場面転換"
+            },
+            {
+              "time": "27:30～45:00",
+              "type": "ライブ",
+              "label": "スタジオ収録：詳細解説（Aロール）",
+              "role": "本格的な報道・討論・解説（計算コストゼロ）"
+            },
+            {
+              "time": "45:00～56:00",
+              "type": "表現する",
+              "label": "Express 4K：詳細解説",
+              "role": "歴史的背景と様式化された事例研究アート"
+            },
+            {
+              "time": "56:00～60:00",
+              "type": "動き",
+              "label": "モーション・クライマックス＆ダブズ",
+              "role": "インパクト抜群のクロージング ＋ 70言語以上への書き出し・Shorts対応"
+            }
+          ],
+          "roles": [
+            {
+              "share": "50%（約30分）",
+              "title": "ライブ司会 / スタジオ / インタビュー",
+              "source": "クリエイターの実際のカメラ映像（Aロール）",
+              "body": "生成コストゼロで、人間味のある信頼性、感情的なつながり、そしてジャーナリズムとしての権威を確立します。"
+            },
+            {
+              "share": "35%（約21分）",
+              "title": "Express 4K エディトリアル・アート",
+              "source": "SceneFlow スマート4Kケン・バーンズ・プレート",
+              "body": "解説、統計データ、地図、年表、歴史的背景などの説明に伴う「話し手ばかりの映像」による退屈さを、最小限のクレジット消費で解消します。"
+            },
+            {
+              "share": "15%（約9分）",
+              "title": "選択的フルモーション 4K/1080p",
+              "source": "SceneFlow Draft-Fast → クリップをアップスケール",
+              "body": "視聴維持率を急伸させるため、コールドオープン、章の切り替わり、そしてミッドロール広告直前のドラマチックなストーリー展開に注力しました。"
+            }
+          ]
+        },
+        "trust": {
+          "eyebrow": "本気で取り組むクリエイターのために — 安易な「AI量産コンテンツ」とは無縁の設計",
+          "title": "エディトリアル・イラストレーション — フェイク映像ではありません。",
+          "cards": [
+            {
+              "badge": "オーディエンスの信頼性",
+              "title": "実機カメラでは撮影不可能な領域を捉えた、スタイリッシュな4Kエディトリアル・アート",
+              "body": "Asian Bossのようなチャンネルが支持されるのは、リアルで本物の「生の声」を届けているからです。SceneFlowの「50%ビジュアルレイヤー」を活用すれば、歴史的背景、文化解説、経済の比喩、あるいは匿名化されたストーリーなどを表現できます。誤解を招くようなフォトリアリスティックな「偽の街頭映像」を使うことなく、スタジオのトーンと自然に調和させることが可能です。"
+            },
+            {
+              "badge": "YouTubeの収益化とQA",
+              "title": "50%のリアルホストとAudience Resonance™がYPPを保護",
+              "body": "YouTubeの「不誠実なコンテンツ」に関するポリシーは、制作の手間をかけない自動生成スライドショーを対象としています。Audience Resonance™に基づくスクリプトの品質保証（QA）やFlow Directorによる映像確認を経て、実在のホストを動画時間の半分にわたって画面に登場させることで、独自の編集的価値が強化され、スマートTVでの高RPM（再生1,000回あたりの収益）な視聴セッションの実現につながります。"
+            }
+          ]
+        },
+        "comparison": {
+          "eyebrow": "視聴可能な動画1時間あたりのコスト",
+          "title": "60分のハイブリッド型エピソードにおける30分間のビジュアル・レイヤーの構築",
+          "subtitle": "リサーチ資料、台本、そして実際のスタジオ収録による30分間のAロール（メイン映像）をご用意ください。残りの30分間の映像ストーリーテリングを、従来の手法で組み立てる場合と、「SceneFlow」を使って組み立てる場合とを、ある午後を使って比較してみましょう。",
+          "colStage": "ポストプロダクション・コンポーネント",
+          "colTraditional": "従来のフリーランス・パイプライン",
+          "colSceneflow": "SceneFlow 自動化パイプライン",
+          "colAdvantage": "結果",
+          "rows": [
+            {
+              "stage": "21分間のエディトリアル・イラスト、地図、および文脈を補足するBロール映像",
+              "traditional": "800〜1,800ドル（ストック素材ライセンス＋グラフィックデザイナー · 3〜5日）",
+              "sceneflow": "約21ドル（ご自身の画風に最適化されたSmart 4K Expressプレート）",
+              "advantage": "97%低価格 · 同日の午後"
+            },
+            {
+              "stage": "9分間のコールド・オープン、チャプターの切り替わり、およびモーショングラフィックによるドラマ化",
+              "traditional": "700～1,800ドル（モーショングラフィックス・エディター · 2～4日間）",
+              "sceneflow": "約71ドル（360pドラフト → Flow DirectorによるQA → 1080pアップスケール）",
+              "advantage": "90%以上の低コスト · 同時ウェーブ"
+            },
+            {
+              "stage": "ペース配分の確認、音楽ミックス、および4Kマスターの組み立て",
+              "traditional": "300～600ドル（修正回数・1～2日）",
+              "sceneflow": "約10ドル (Audience Resonance™ + 自動ダッキング処理済み4K Cloud Runレンダリング)",
+              "advantage": "修正に伴うボトルネックの解消"
+            },
+            {
+              "stage": "多言語音声吹き替え（70言語以上）＆縦型ショート動画編集",
+              "traditional": "1,500ドル～4,000ドル以上（音声翻訳者＋専任の編集者）",
+              "sceneflow": "低負荷なワンクリック吹き替え ＋ Shorts動画の自動抽出",
+              "advantage": "世界におけるスマートテレビのリーチが2～4倍に"
+            }
+          ],
+          "totalTraditional": "1,800ドル～4,200ドル以上 · 5～10日間",
+          "totalSceneflow": "約102ドル（ショーランナー・カット） · 2～6時間"
+        }
+      },
+      "crossLinkPrompt": "クライアント向けの制作物を収益化したり、AIと実写映像を融合させたりする準備はできていますか？",
+      "crossLinkVsp": "ホワイトラベルVSPソリューション",
+      "crossLinkFilmmakers": "インディペンデント映画制作者向けソリューション"
+    },
+    "filmmakers": {
+      "eyebrow": "インディペンデント・フィルムメーカー · 実写×AIハイブリッド・スタジオ",
+      "headlineLead": "ハリウッドのAIと実写を融合させた制作パイプライン —",
+      "headlineAccent": "生産コストを最大75%削減します。",
+      "subtitle": "大手スタジオではすでに、本編撮影と、AI生成のロケーション、セカンドユニットによるアクション撮影、VFX用プレート、そして迅速なプリビジュアライゼーションを組み合わせた制作手法が取り入れられています。SceneFlowは、まさにそのハイブリッドなワークフローをインディペンデント系の監督たちにもたらします。実写の俳優、衣装、セットの情報を「Continuity Vault（コンティニュイティ・ヴォルト）」に統合・固定することで、撮影されたシーンとAI生成のショットをシームレスにつなぎ合わせることが可能になります。",
+      "ctaPrelaunch": "Creator Studioへのアクセスをリクエストする（月額49ドル）",
+      "ctaLive": "Creator Studioを開始（月額49ドル）",
+      "ctaSeed": "Originals Seed Programに申し込む",
+      "stats": [
+        {
+          "val": "最大75%",
+          "label": "撮影にかかる総費用の削減",
+          "sub": "ロケーション、アクション、再撮影の変更"
+        },
+        {
+          "val": "43ドル / 5m",
+          "label": "AIアクション／VFXユニット",
+          "sub": "360pドラフト → 1080pアップスケール"
+        },
+        {
+          "val": "11項目のチェック",
+          "label": "Flow Director ビジュアルQA",
+          "sub": "顔、衣装、180度軸、そして照明"
+        },
+        {
+          "val": "100% IP",
+          "label": "すべてのフレームを、あなたが所有する。",
+          "sub": "クリーンな1080p/4K映像をNLEに書き出す"
+        }
+      ],
+      "workflowEyebrow": "インディーズ映画監督はいかにして実写撮影とSceneFlow AIを融合させているのか",
+      "workflowTitle": "主役となるパフォーマンスをカメラに収め、その周囲を取り巻くコストのかかる環境を自動化しましょう。",
+      "stepPrefix": "ステップ",
+      "steps": [
+        {
+          "title": "ロック・リアル・キャスト＆セット・プレート",
+          "body": "俳優の顔写真、衣装写真、そして実際の撮影で撮られたスチール画像をSceneFlowの「Continuity Vault」にアップロードしてください。そうすることで、すべてのAI生成ショットが実際の撮影機材の仕様と整合するようになります。"
+        },
+        {
+          "title": "コストのかかるシーンを素早くラフ作成する (360p)",
+          "body": "Audience Resonance™による脚本最適化を実施した後、空撮、SFや時代劇の世界観、群衆シーン、スタント、追加インサート映像のドラフトを、ネイティブ1080pより78%安価な0.0232ドル/秒で並行制作します。"
+        },
+        {
+          "title": "フローディレクター継続性監査",
+          "body": "マルチモーダルなビジュアルレビューにより、アップスケール用クレジットを消費する前の360pドラフト段階で、人物の同一性の不整合、衣装の不一致、照明の急激な変化、180度ルールの違反といった問題が検出されます。"
+        },
+        {
+          "title": "アップスケールしてNLEで編集",
+          "body": "編集が確定したテイクを1080pや4Kにアップスケールし、クリーンなクリップをDaVinci Resolve、Premiere Pro、またはAvidへ直接取り込めるほか、単一のタイムラインから70以上の言語による国際映画祭向けの吹き替え版を書き出すことも可能です。"
+        }
+      ],
+      "tableTitle": "マイクロバジェット長編映画の比較例：従来のクルー体制 vs. SceneFlowハイブリッド方式",
+      "tableSubtitle": "主要キャストのセリフは実写のまま維持しつつ、ロケーション撮影、セカンドユニットのアクション、VFX、追加撮影、プリビジュアライゼーションといった作業はSceneFlow AIに任せます。",
+      "tableTotalBadge": "総予算：14万～31万ドル → 3.6万～6.1万ドル（約75%削減）",
+      "colLineItem": "生産ライン項目",
+      "colTraditional": "伝統的なインディー・シューター",
+      "colHybrid": "SceneFlow ハイブリッド・パイプライン",
+      "colImpact": "インパクト",
+      "mobileTraditional": "トラディショナル・シュート",
+      "mobileHybrid": "SceneFlow Hybrid",
+      "costRows": [
+        {
+          "lineItem": "エキゾチック／時代劇風ロケーション、撮影許可、移動撮影チーム",
+          "traditional": "35,000ドル～80,000ドル",
+          "sceneflow": "45ドル～180ドル（AIロケーションプレート＆シーン）",
+          "savings": "最大95%"
+        },
+        {
+          "lineItem": "セカンドユニットによるアクション、スタント、空撮、VFXシークエンス（5～10分）",
+          "traditional": "40,000ドル～100,000ドル",
+          "sceneflow": "43ドル～86ドル（360pドラフト → 1080p/4Kアップスケール）",
+          "savings": "最大95%"
+        },
+        {
+          "lineItem": "追加撮影、再撮影、およびコンティニュイティ修正用インサート",
+          "traditional": "15,000ドル～35,000ドル",
+          "sceneflow": "15ドル～40ドル（鋳込み固定式AIインサート）",
+          "savings": "最大95%"
+        },
+        {
+          "lineItem": "プリビズ・アニマティク、資金調達用ピッチ・シズル、映画祭向け吹き替え（70言語以上）",
+          "traditional": "15,000ドル～35,000ドル",
+          "sceneflow": "26ドル～95ドル（即日ピッチ＆ダビング）",
+          "savings": "最大95%"
+        },
+        {
+          "lineItem": "主要キャストの実写撮影（カメラに収められた映像）",
+          "traditional": "35,000ドル～60,000ドル",
+          "sceneflow": "35,000ドル～60,000ドル（ヒーロー・ダイアログ・デイ：集中セッション）",
+          "savings": "凝縮された品質"
+        }
+      ],
+      "crossLinkPrompt": "クライアント向けのホワイトラベル動画サービスや、継続的なソーシャルメディア向け動画シリーズなども提供していますか？",
+      "crossLinkVsp": "ホワイトラベルVSPソリューション",
+      "crossLinkCreators": "ソーシャルクリエイター・ソリューション"
+    }
+  },
+  "perspectiveAnchor": {
+    "ariaLabel": "1つのAI制作プラットフォーム、2つの視点",
+    "badge": "1つのプラットフォーム · 2つの視点",
+    "headlineLead": "選ばれる対象：",
+    "headlineAccent": "クリエイター＆ホワイトラベル映像制作事業者。",
+    "definition": "SceneFlowは長編映像の一貫性に特化したクラウドAI制作スタジオです。クリエイターが自身の映画やシリーズを制作・公開することも、映像制作事業者が黒子エンジンとしてホワイトラベル納品することもできます。",
+    "creator": {
+      "eyebrow": "視点 1 · 直接スタジオ利用",
+      "title": "独立クリエイター・映像作家",
+      "badge": "IP権利 100%保持",
+      "summary": "あなたが監督であり配信者。断片的なツールを行き来せず、アイデアや脚本から一貫性のあるシリーズ、ドキュメンタリー、映画、動画ポッドキャストを制作できます。",
+      "bullets": [
+        "1時間以上の長編映画、連続シリーズ、ドキュメンタリー、自動動画ポッドキャストを制作",
+        "シリーズバイブルとコンティニュイティ保管庫で人物・声・セットを一度で固定",
+        "YouTubeスマートTV広告、スポンサー、メンバーシップ、FAST配信で収益化（IP100%）"
+      ],
+      "ctaPrimary": "クリエイター向けを見る",
+      "ctaSecondary": "6ジャンルの実例を見る"
+    },
+    "provider": {
+      "eyebrow": "視点 2 · B2B制作バックエンド",
+      "title": "ホワイトラベル映像制作事業者",
+      "badge": "レベニューシェア 0%",
+      "summary": "顧客に見せるのはあなたのブランド・ドメイン・価格のみ。ヒアリングから絵コンテ承認までを自動化し、見積承認後に予算上限付きで本制作を実行できます。",
+      "bullets": [
+        "自社ブランド受付、ナレーション付き絵コンテ、実写真反映、1080p MP4納品を自動化",
+        "見積承認ゲートと厳格なクレジット上限で価格と利益率を完全にコントロール",
+        "自分史・ブランド映像・研修・専門分野をレベニューシェア0%で納品"
+      ],
+      "ctaPrimary": "ホワイトラベル向けを見る",
+      "ctaSecondary": "プラットフォーム料金を比較"
+    },
+    "pillars": [
+      {
+        "label": "キャスト・年齢を固定",
+        "detail": "シーン1から100まで顔立ちと衣装を維持"
+      },
+      {
+        "label": "セット・小道具の一貫性",
+        "detail": "空間や世界観・アイテムを複数話で再利用"
+      },
+      {
+        "label": "70言語以上の吹替",
+        "detail": "1本のマスターから多言語音声・リップシンクを生成"
+      },
+      {
+        "label": "自動制作＋カット単位制御",
+        "detail": "エージェントが自動制作、必要な画だけ即修正"
+      }
+    ]
+  },
+  "proofWalkthrough": {
+    "tracks": {
+      "overview": {
+        "shortTabLabel": "エンドツーエンドの証明",
+        "cardSubtitle": "シリーズ・コンセプト → 60秒プロモーション用マスター",
+        "badge": "ライブでのエンドツーエンド実証 · 一発撮りによる本番制作",
+        "heading": "シリーズの構想から60秒の放送用プロモーションまで――ノーカットで。",
+        "tagline": "Series Room、Blueprint Room、5段階のシーン・パイプライン（準備・音響・映像・レビュー・納品）、そしてPromo Builderを駆使して『The Meridian Protocol』がライブ制作される様子をご覧ください。最終的には、クラウドレンダリングによる60秒間の劇場用プロモーション・マスターが完成します。",
+        "personaHighlight": "ソーシャルクリエイターのスピード（自動生成されたベースライン＋4倍のエージェント）と、シネマティッククリエイターの精度（Shot Director＋Production Mixer）を両立させるスタジオ。"
+      },
+      "automation": {
+        "shortTabLabel": "自動化とエージェント",
+        "cardSubtitle": "ベースライン + 4倍のエージェント（75%高速化）",
+        "badge": "徹底解説 01 · 自動化",
+        "heading": "徹底解説：自動化と4倍の同時実行エージェント",
+        "tagline": "ゼロから始める必要はありません。ベースラインの生成から、4つのエージェントによる並列実行へとスケールアップしましょう。",
+        "personaHighlight": "ソーシャルメディアやハイペースな制作を行うクリエイター向けに設計：Canonの仕様に完全準拠しつつ、20ショットの処理時間を75%短縮します。"
+      },
+      "review": {
+        "shortTabLabel": "レビューと共同作業",
+        "cardSubtitle": "Audience Resonance · FlowDirector · 共有",
+        "badge": "徹底解説 02 · 品質とコラボレーション",
+        "heading": "詳細解説：レビュー、FlowDirector、およびコラボレーション",
+        "tagline": "ワンクリックでの修正、目視による確認、そしてステークホルダーとの円滑な共有。",
+        "personaHighlight": "テンポの緩み、カット間の不整合、リップシンクのズレなどを早期に発見し、単一のリンクでクライアントやチームからの承認を得ることができます。"
+      },
+      "director": {
+        "shortTabLabel": "ディレクター兼ミキサー",
+        "cardSubtitle": "ボイス／テキスト・ディレクター · Production Mixer",
+        "badge": "ディープ・ダイブ 03 · シネマティック・クラフト",
+        "heading": "詳細解説：Director Control および Production Mixer",
+        "tagline": "照明、アクション、感情など、すべてのシーンやショットを音声またはテキストで演出・指示し、Production Mixerでマスターを作成します。",
+        "personaHighlight": "シネマティックな映像を創り出すクリエイターのために設計。カメラワーク、演技、サウンドデザイン、そして最終的なカットのタイミングに至るまで、完全な創造的裁量を発揮できます。"
+      }
+    },
+    "segments": {
+      "cold-open": {
+        "label": "コールド・オープン",
+        "description": "10秒間のノーカット・プロモーション・ハイライトおよびエンドツーエンドのロードマップ"
+      },
+      "series-room": {
+        "label": "Series Room",
+        "description": "コンセプトから5話構成のバイブルへ、ストーリーの一貫性とビジュアルの連続性、そしてシリーズの共鳴"
+      },
+      "blueprint-room": {
+        "label": "Blueprint Room",
+        "description": "5タブ構成の映像トリートメント、アートスタイルの確定、Audience Resonance (80+)、および Blueprint ディレクター"
+      },
+      "scene-pipeline": {
+        "label": "シーンパイプライン（5段階）",
+        "description": "26シーンの脚本に加え、準備・音声・映像・確認・納品、Scene Agent、および制作エージェント"
+      },
+      "promo-master": {
+        "label": "プロモ・ビルダー＆60秒マスター",
+        "description": "放送用トレーラーのシーンを構築し、MP4をクラウドレンダリングして、60秒のノーカット・マスターを視聴する"
+      }
+    },
+    "chapters": {
+      "ch01-cold-open": {
+        "title": "オープニング＆私たちが構築しているもの",
+        "lowerThirdTitle": "SceneFlow AI Studio",
+        "lowerThirdSubtitle": "2文のシリーズ・コンセプトから放送用プロモーション・マスターまで"
+      },
+      "ch02-series-concept": {
+        "title": "Series Room：コンセプトから5話構成のバイブルまで",
+        "lowerThirdTitle": "Series Room",
+        "lowerThirdSubtitle": "あらすじ、シーズン・アーク、シリーズ・バイブルを明確にする"
+      },
+      "ch03-story-vs-visual-continuity": {
+        "title": "物語の整合性対視覚的な連続性",
+        "lowerThirdTitle": "ストーリーの一貫性とビジュアルの連続性",
+        "lowerThirdSubtitle": "2つの独立した柱：プロット上の正史（カノン）と確定済みのビジュアル・リファレンス"
+      },
+      "ch04-series-resonance-handoff": {
+        "title": "シリーズ「Audience Resonance」および第1回エピソードの公開",
+        "lowerThirdTitle": "シリーズ Audience Resonance",
+        "lowerThirdSubtitle": "シーズン全体の構成を検証し、公開準備状況を確認して、エピソード1を公開する"
+      },
+      "ch05-blueprint-treatment": {
+        "title": "Blueprint Room: トリートメント、アートスタイル、オーディオ",
+        "lowerThirdTitle": "Blueprint Room",
+        "lowerThirdSubtitle": "5タブ構成の映像企画案、アートスタイルの確定、およびナレーション・プレビュー"
+      },
+      "ch06-blueprint-ar-director": {
+        "title": "Blueprint Audience ResonanceおよびBlueprint担当ディレクター",
+        "lowerThirdTitle": "Audience Resonance (80以上の承認)",
+        "lowerThirdSubtitle": "本番稼働前に、Blueprint担当ディレクターと反復的な調整を行う"
+      },
+      "ch07-production-script-continuity": {
+        "title": "Production Stage: スクリプト、監査、およびビジュアル・コンティニュイティ",
+        "lowerThirdTitle": "Production Stage",
+        "lowerThirdSubtitle": "完全版マルチシーン・スクリプト、ブラッシュアップ・監査 ＆ Continuity Library"
+      },
+      "ch08-scene-shots-audio-multilang": {
+        "title": "5段階のシーン制作パイプライン：準備、サウンド、ビジュアル、レビュー、納品",
+        "lowerThirdTitle": "5段階のシーン制作パイプライン（全26シーン＋プロモーション映像）",
+        "lowerThirdSubtitle": "準備 · 音声 · 映像 · 確認 · 納品 — ディレクター、Scene Agent、または制作エージェント"
+      },
+      "ch09-promo-builder": {
+        "title": "Promo Builder：20シーンをレンダリングすることなく、放送用トレーラーを編集",
+        "lowerThirdTitle": "プロモビルダーおよびPromo Agent",
+        "lowerThirdSubtitle": "インパクトのある映像を厳選し、トレーラーのナレーションと音楽を自動で構成"
+      },
+      "ch10-screening-mixer-render": {
+        "title": "Screening Room、Production Mixer、およびクラウドMP4レンダリング",
+        "lowerThirdTitle": "Screening Room & クラウドレンダリング",
+        "lowerThirdSubtitle": "放送用プロモーションMP4のレンダリング、ストリームの検証、および多言語配信"
+      },
+      "ch11-promo-finale-outro": {
+        "title": "完全ノーカット・プロモ・マスター — The Meridian Protocol + アウトロ",
+        "lowerThirdTitle": "『ザ・メリディアン・プロトコル』 — 公式プロモーション映像（ファーストテイク版）",
+        "lowerThirdSubtitle": "SceneFlow AIでエンドツーエンド構築 · sceneflowai.studio"
+      },
+      "auto-ch01-baseline-cascade": {
+        "title": "ベースライン・オートメーション：コンセプト → シリーズ → Blueprint → 詳細スクリプト",
+        "lowerThirdTitle": "ベースライン・オートメーション — 空白ページ・ゼロ",
+        "lowerThirdSubtitle": "コンセプト → シリーズ・バイブル → トリートメント → 26シーン構成の演出用脚本"
+      },
+      "auto-ch02-production-agent": {
+        "title": "プロダクションエージェント：ドラフト対ファイナル ＆ 4並列実行",
+        "lowerThirdTitle": "プロダクション・エージェント — エピソード全体の自動化",
+        "lowerThirdSubtitle": "ドラフト品質 vs. 最終品質 · 4並列処理（所要時間を75%短縮）"
+      },
+      "auto-ch03-scene-and-stage-agents": {
+        "title": "Scene Agent、Audio Agent、Stills Agent、および Clips Agent",
+        "lowerThirdTitle": "ステージごとの粒度の細かいバッチエージェント",
+        "lowerThirdSubtitle": "Scene Agent · Audio Agent · Stills Agent · Clips Agent (スタンダード vs. クリエイティブ)"
+      },
+      "auto-ch04-velocity-summary": {
+        "title": "自動化されたベースラインから、選択的なクリエイティブ・コントロールへ",
+        "lowerThirdTitle": "ロックインなしで生産性を4倍に",
+        "lowerThirdSubtitle": "90%の定型業務を自動化し、10%の「ヒーロー・モーメント」を指揮する"
+      },
+      "rev-ch01-ar-series-blueprint": {
+        "title": "Audience Resonance: シリーズおよび Blueprint のワンクリック修正",
+        "lowerThirdTitle": "Audience Resonance (シリーズおよびBlueprint)",
+        "lowerThirdSubtitle": "詳細なスコア内訳 · スコア80点以上（合格ライン）へのワンクリック修正"
+      },
+      "rev-ch02-ar-production-writers-room": {
+        "title": "Production Stage ライターズ・ルーム：シーンごとの修正",
+        "lowerThirdTitle": "Production Stage — シーン別レビュー",
+        "lowerThirdSubtitle": "ライターズルーム・インパクトカード · ブラッシュアップ・コンティニュイティ・監査 · Scene Director エージェント"
+      },
+      "rev-ch03-flowdirector-visual-review": {
+        "title": "FlowDirector: 静止画、クリップ、およびレンダリング済みシーンのビジュアルレビュー",
+        "lowerThirdTitle": "FlowDirector — インテリジェント・ビジュアル・レビュー",
+        "lowerThirdSubtitle": "静止画、クリップ、シーンMP4の確認 · ワンクリックでのピックアップ"
+      },
+      "rev-ch04-collaboration-sharing": {
+        "title": "コラボレーション：シリーズ、Blueprint、およびScreening Roomのリンクを共有",
+        "lowerThirdTitle": "チームとクライアントの連携",
+        "lowerThirdSubtitle": "シリーズ、Blueprint、およびScreening Room間でのパスワード不要の共有リンク"
+      },
+      "dir-ch01-macro-directors": {
+        "title": "シリーズディレクター、ブループリント・ディレクター ＆ シーン・ディレクター",
+        "lowerThirdTitle": "インタラクティブ・シアン・ディレクター（マクロからシーンへ）",
+        "lowerThirdSubtitle": "シリーズディレクター · ディレクター · シーンディレクター — 音声またはテキストによるメモ"
+      },
+      "dir-ch02-shot-director-craft": {
+        "title": "Shot Director：照明、カメラ、演技、そしてキャラクターの感情の演出",
+        "lowerThirdTitle": "Shot Director — 刻一刻の精密さ",
+        "lowerThirdSubtitle": "ライティングによる造形、カメラワーク、ブロッキング、アクション、そしてキャラクターの感情"
+      },
+      "dir-ch03-production-mixer": {
+        "title": "シーン Production Mixer：マルチトラックオーディオ、ペース配分、およびマスター出力",
+        "lowerThirdTitle": "シーン Production Mixer (5. 納品)",
+        "lowerThirdSubtitle": "セリフ・ナレーション・SFX・音楽のバランス調整 · クリップの伸縮によるペース調整 · 多言語レンダリング"
+      },
+      "dir-ch04-balance-automation-and-control": {
+        "title": "そのバランス：ソーシャルクリエイターのスピード感と、映画監督のクラフトマンシップの融合",
+        "lowerThirdTitle": "自動化 ＋ ディレクターによる制御",
+        "lowerThirdSubtitle": "4倍のエージェントでスケールアップ · 音声やテキストで完璧なヒーローショットを生成 · sceneflowai.studio"
+      }
+    },
+    "ui": {
+      "switchAudioHint": "7言語の音声トラックをライブで切り替えられます。",
+      "exampleSeriesLabel": "シリーズ例：{title}",
+      "watchPromoMasterCta": "60秒プロモーション用マスター（ノーカット版）を視聴 ({timestamp})",
+      "allChaptersTab": "全章 ({count})",
+      "chaptersUnit": "{count} ch",
+      "playTrackCta": "{track} · {duration} · 7言語でプレイ",
+      "chapterOf": "{total}の章{current}",
+      "prev": "前へ",
+      "next": "次へ",
+      "allWalkthroughChapters": "全攻略チャプター",
+      "trackChaptersHeading": "{track}の章",
+      "showAll": "すべて表示 ({count})",
+      "play": "再生",
+      "pause": "一時停止",
+      "previousChapter": "前の章",
+      "nextChapter": "次の章",
+      "mute": "ミュート",
+      "unmute": "ミュートを解除",
+      "toggleCaptions": "字幕の切り替え（7言語）",
+      "ccLabel": "CC",
+      "enterFullscreen": "全画面表示にする",
+      "exitFullscreen": "全画面表示を終了",
+      "tracksAriaLabel": "ライブスタジオ・プルーフ・ウォークスルー・トラック",
+      "segmentsAriaLabel": "ワークフローの各セグメントを順を追って確認する",
+      "scrubberAriaLabel": "チャプタータイムライン・スクラバー"
+    }
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "オートパイロット",
+    "controlLabel": "ディレクター制御",
+    "step1": {
+      "stepLabel": "ステップ 01",
+      "title": "ブループリントと一貫性ロック",
+      "timing": "約30分",
+      "summary": "1文の構想や脚本からナレーション付き16:9絵コンテを生成し、レンダリング前に人物・衣装・ロケーション・小道具を固定します。",
+      "autopilot": "トリートメント、脚本、リファレンス保管庫、共有可能な絵コンテプレイヤーを自動生成。",
+      "control": "任意のシーン編集、ショット別の衣装・ロケーション指定、物語強度の事前確認が可能。"
+    },
+    "step2": {
+      "stepLabel": "ステップ 02",
+      "title": "シーン制作の自動化",
+      "timing": "自動＋微調整",
+      "summary": "セリフ、ナレーション、音楽、効果音、開始/終了静止画、動画クリップを各シーンで一貫性を保ちながら自動生成します。",
+      "autopilot": "プロダクションエージェントが連続性を保った順序で音声・静止画・クリップを一括生成。",
+      "control": "任意のショットでShot Directorを開き、構図変更・部分補正・カメラワークを自在に指示。"
+    },
+    "step3": {
+      "stepLabel": "ステップ 03",
+      "title": "品質レビュー・多言語吹替・4K納品",
+      "timing": "70+言語",
+      "summary": "視聴者基準に合わせたFlowDirector映像検査、音声ミキシング、70言語以上の吹替、自社ブランドでの納品まで完結します。",
+      "autopilot": "ワンクリックFlowDirector品質検査（SNS／クリエイター／シネマ）、多言語吹替、4K出力。",
+      "control": "ショット単位の修正適用、ミキサーでの音量調整、ホワイトラベル顧客ポータル共有。"
+    },
+    "pipeline5": {
+      "eyebrow": "すべてのシーン内部 · 5ステージ制作パイプライン",
+      "title": "1. 準備 → 2. 音声 → 3. 映像 → 4. レビュー → 5. 納品",
+      "subtitle": "オートパイロットが全5ステージを一貫実行 — 各ステージをクリックして操作を確認できます。",
+      "stages": {
+        "prep": {
+          "label": "準備",
+          "summary": "カメラ構図の設計とキャスト・背景参照の固定",
+          "tools": [
+            "ディレクション",
+            "一貫性ロック"
+          ]
+        },
+        "sound": {
+          "label": "音声",
+          "summary": "キャスト音声・ナレーション・専用スコア生成",
+          "tools": [
+            "セリフ＆効果音",
+            "ナレーション",
+            "音楽"
+          ]
+        },
+        "visuals": {
+          "label": "映像",
+          "summary": "4Kキーフレーム静止画・マスク修正・動画クリップ",
+          "tools": [
+            "静止画",
+            "クリップ"
+          ]
+        },
+        "review": {
+          "label": "レビュー",
+          "summary": "AI映像品質チェックとワンクリック修正",
+          "tools": [
+            "FlowDirector"
+          ]
+        },
+        "deliver": {
+          "label": "納品",
+          "summary": "マルチトラック編集と70言語以上の吹替配信",
+          "tools": [
+            "ミキサー",
+            "多言語ストリーム"
+          ]
+        }
+      }
+    },
+    "deepDiveTitle": "すべてのスタジオルームやエージェント機能を詳しく見ますか？",
+    "deepDiveSubtitle": "7画面のインタラクティブ・スタジオアトラスを探索するか、4ルームツアーと5ステージ詳細をここで展開できます。",
+    "openAtlasCta": "スタジオ全体ガイドを見る",
+    "expandBreakdownCta": "4ルームツアーと5ステージ詳細を表示",
+    "hideBreakdownCta": "詳細を折りたたむ"
+  },
+  "productionExamplesExtras": {
+    "genreTabs": {
+      "drama": "映画のようなドラマ",
+      "animation": "アニメシリーズ",
+      "documentary": "ドキュメンタリー",
+      "training": "トレーニングシリーズ",
+      "podcast": "ビデオポッドキャスト",
+      "memoir": "人生の回想録"
+    },
+    "recipePills": {
+      "drama": "完全フルモーション・シネマ · 360pドラフト → 1080p/4K",
+      "animation": "完全フルモーション・シリーズ · キャスト・スタイル固定",
+      "documentary": "Express 4K + Selective Motion · 約1.27～1.70ドル/分",
+      "training": "4Kモーショングラフィック解説動画（特急制作） · 70以上の言語に対応",
+      "podcast": "ハイブリッド・ショーランナー・ミックス：スタジオ・ホスト ＋ 4Kアート ＋ モーション",
+      "memoir": "Smart 4K Express Cinema · 1作品あたり約17～51ドル"
+    },
+    "liveBadge": "ライブ",
+    "liveBannerLead": "「15章のブループリント」ストーリーボード・プレーヤー＆スクリーニングルーム、本日公開",
+    "liveBannerTail": "ライブの「Shared Blueprint Player」を今すぐ起動してください。承認時にフルモーション4Kマスターがスケーリングされます。"
+  },
+  "blueprintSpotlight": {
+    "badge": "共有ブループリント＆15章構成のストーリーボード・プレーヤー",
+    "titleLead": "～で、あなたのビジョンを形に",
+    "titleAccent": "30分以内",
+    "titleTail": "— それなら、シェアしましょう。",
+    "subtitleLead": "すべてのBlueprintには、現在、インタラクティブな……が付属しています。",
+    "subtitleHighlight": "16:9 ナレーション付きストーリーボード・プレーヤー",
+    "subtitleMid": "イラスト付きの章（最大15章）、映画さながらのナレーション、ジャンルに合わせたBGM、そしてクリエイターが公開する多言語音声までを完備。リンクを1つ共有するだけで、即座に認識のすり合わせやクライアントの承認を得ることができます。",
+    "subtitleBefore": "前に",
+    "subtitleTail": "本格的な4K映像制作に取り組む",
+    "stage1": {
+      "pill": "ステージ1 · 30分以内",
+      "subPill": "自動セルフサービス",
+      "title": "共有ブループリント＆15章構成のストーリーボード・プレーヤー",
+      "desc": "すぐに作成・共有できる、完成された再生可能なビジュアル・ピッチです。ストーリー展開の検証や家族の思い出の収集、あるいは制作費を投じる前のクライアントからの承認獲得に最適です。",
+      "bullets": [
+        {
+          "lead": "16:9 シネマ・ストーリーボード・プレーヤー：",
+          "body": "Blueprintの最上部から、再生／一時停止、チャプター・フィルムストリップ・ナビゲーション、スクラバー、キャプション、フルスクリーン機能に直接アクセスできます。"
+        },
+        {
+          "lead": "映画的なナレーション＋BGM：",
+          "body": "格調高いナレーションに、ジャンルに合ったBGMを組み合わせ、各章の変わり目にはスムーズに音量を下げる処理を施しています。"
+        },
+        {
+          "lead": "クリエイターが管理する多言語音声：",
+          "body": "Studioから意図した音声言語を公開すれば、視聴者はスムーズに言語を切り替えられます。その際、意図しない生成やクレジットの無駄な消費は一切発生しません。"
+        },
+        {
+          "lead": "即時共有リンクと承認：",
+          "body": "家族、投資家、またはクライアントにリンクを1つ送るだけで、視聴、試聴、コメント、そして承認を行ってもらえます。"
+        }
+      ],
+      "tags": [
+        "ナレーション付きの章（最大15章）",
+        "ジャンル適合スコア",
+        "保護された読み取り専用リンク"
+      ]
+    },
+    "stage2": {
+      "pill": "ステージ2 · Blueprintの承認時",
+      "subPill": "シネマ設備の全面アップグレード",
+      "title": "フル4K映像制作・上映ルーム",
+      "desc": "全15章のブループリントが確定・承認されれば、キャラクター、衣装、ストーリーの要点をすべて維持したまま、手戻りなしでシーンごとの4K制作へとシームレスに移行できます。",
+      "bullets": [
+        {
+          "lead": "完全版制作台本・コンティニュイティ・アーカイブ：",
+          "body": "承認済みの各章を、キャラクターの顔立ち、衣装、ロケーション、小道具を確定させた、ショット単位のスクリプトへと展開してください。"
+        },
+        {
+          "lead": "マルチボイス・ダイアログ、SFX、スコアのミキシング：",
+          "body": "個々のキャラクターのボイスをキャスティングし、独自の効果音や特注の楽曲を重ね合わせ、Screening Roomでプレビューを行います。"
+        },
+        {
+          "lead": "4K静止画、フルモーションVeo/Omniクリップ、70言語以上の吹き替え：",
+          "body": "全員がストーリーに合意して初めて、即日4Kシネマカットを納品したり、フルモーションのエピソード用マスターをレンダリングしたりします。"
+        }
+      ],
+      "tags": [
+        "レンダリング費用の無駄をゼロに",
+        "4Kシネマ＆フルモーション対応"
+      ]
+    },
+    "scenarios": [
+      {
+        "title": "クリエイター・映画制作者",
+        "body": "30分以内に15章のナレーション付き絵コンテを生成し、4Kレンダリング前に構成と共鳴度を検証できます。"
+      },
+      {
+        "title": "家族・メモワール制作",
+        "body": "自動生成したブループリントのリンクを家族に共有し、本制作前に思い出や修正点を集約できます。"
+      },
+      {
+        "title": "ホワイトラベル映像制作事業者",
+        "body": "顧客の実写真反映や1080p絵コンテMP4にも対応した自社ブランド設計図を自動提供し、本制作費を使う前に見積依頼で安全に停止します。"
+      }
+    ],
+    "ctaPrimary": "ライブ共有型 Blueprint プレーヤーを体験する",
+    "ctaSecondary": "ライブ制作の事例を見る"
+  },
+  "sceneProductionLine": {
+    "badge": "プロダクションステージ内部 · 5ステージ・シーン制作パイプライン",
+    "titleLead": "専門家によるベースラインから始める。",
+    "titleAccent": "あらゆる詳細を、分かりやすい言葉で指示してください。",
+    "subtitle": "空白のプロンプトに悩む必要はありません。SceneFlowは全5ステージ（準備・音声・映像・レビュー・納品）で映画品質のベースラインを自動構築し、音声やテキストで1カットずつ演出できます。",
+    "modeBaseline": "1. 専門家によるベースライン",
+    "modeDirected": "2. 話すか入力して指示する",
+    "stagePrefix": "ステージ",
+    "stageToolsLabel": "ツール",
+    "stationPrefix": "ステージ",
+    "overrideActive": "ディレクターによる上書きが有効 · ベースラインを表示",
+    "viewingBaseline": "ベースラインを表示 · 指向性プレビュー",
+    "stationOutput": "ステージ出力:",
+    "nextPrefix": "次：",
+    "step1Label": "ステップ1 · 専門家によるベースライン",
+    "autoBuilt": "自動構築",
+    "step2Label": "ステップ2 · 行き先を話すか入力する",
+    "appliedLabel": "応募済み ✓",
+    "clickToPreview": "クリックしてプレビュー",
+    "resultLabel": "結果:",
+    "bottomNote": "1ショットを音声・テキストで細部演出することも、全5ステージを制作エージェントに自動実行させることも可能です。",
+    "ctaExamples": "実際に試せる例を見る",
+    "ctaStartDirecting": "スタジオでのディレクションを開始する",
+    "phases": {
+      "prep": "準備",
+      "sound": "音声",
+      "visuals": "映像",
+      "review": "レビュー",
+      "deliver": "納品"
+    },
+    "stageSummaries": {
+      "prep": "カメラ構図の設計とキャスト・背景参照の固定",
+      "sound": "キャスト音声・ナレーション・専用スコア生成",
+      "visuals": "4Kキーフレーム静止画・マスク修正・動画クリップ",
+      "review": "AI映像品質チェックとワンクリック修正",
+      "deliver": "マルチトラック編集と70言語以上の吹替配信"
+    },
+    "stations": {
+      "direction": {
+        "label": "方向",
+        "phaseLabel": "1. 準備",
+        "tagline": "最初の1フレームがレンダリングされる前に、すべてのショットが計画されています。",
+        "headline": "映画としての確固たる基準を土台にし、その上で、すべてのショットを演出する。",
+        "baselineTitle": "完全なショット別ベースライン",
+        "baselineSummary": "SceneFlowは、各ショットのカメラフレーミング、レンズ、ブロッキング、ペース配分、音声キュー、音楽のビート、スチール画像、および動きの意図を自動的に作成します。",
+        "directorCommand": "ショット3は、肩越し（OTS）のタイトな手持ち撮影とし、カットの前に震える手を2秒間捉え続け、照明を冷たい色味のナトリウム灯の光へと切り替えてください。",
+        "directedOutcome": "ショット3では、オーディオ、静止画、およびクリップの各プロンプトにおいて、フレーミング、レンズ（35mmから85mmへ変更）、ホールド時間、照明の雰囲気が更新されますが、ショット1、2、4は変更されません。",
+        "deliverable": "構成的ショット指示パック（カメラ・音声・音楽・スチール・クリップ）",
+        "nextStationLabel": "1. 準備 · 継続性",
+        "badges": [
+          "あらゆるショットを網羅",
+          "音声またはテキスト",
+          "ゼロプロンプト構文"
+        ]
+      },
+      "continuity": {
+        "label": "継続性",
+        "phaseLabel": "1. 準備",
+        "tagline": "8Kマスターからのリファレンス抽出、RGBA切り出し、およびJITロック。",
+        "headline": "不変の要素を固定しましょう。8Kマスターを拡大表示し、位置ずれのないリファレンスとして活用します。",
+        "baselineTitle": "シーンスコープの参照行列 (Nano Banana 3)",
+        "baselineSummary": "キャスト、衣装、ロケーション、小道具を固定したプリレンダリング素材と、Nano Banana 3の8Kマスターからリファレンスに合わせてズーム・クロップした映像や透過RGBAカットアウトを組み合わせます。これにより、世代ごとに品質が劣化・乖離する別々の素材を使うのではなく、単一のマスターからピクセル単位で正確なディテールプレートを抽出することが可能になります。",
+        "directorCommand": "承認済みの金庫の確立ショット（エスタブリッシング・ショット）を8Kにアップスケールし、焦げたコントロールパネルを固定プロッププレートとしてクロップした上で、雪で濡れたマーカスのオレンジ色の作業着をRGBAカットアウトとして切り出してください。",
+        "directedOutcome": "コアとなるアイデンティティを維持したまま、8Kマスターからピクセル単位で正確な小道具や衣装の参照用プレートを生成できます。生成にかかる追加コストはゼロであり、以前のシーンが上書きされることもありません。",
+        "deliverable": "検証済みキャスト、8Kクロップ済みプロップ／セットプレート、およびRGBAカットアウト",
+        "nextStationLabel": "2. 音声 · セリフ＆効果音",
+        "badges": [
+          "8K ズーム・トゥ・リファレンス",
+          "RGBAカットアウト (NB3)",
+          "1対1のアイデンティティ・ロック"
+        ]
+      },
+      "audio": {
+        "label": "セリフ＆効果音",
+        "phaseLabel": "2. 音声",
+        "tagline": "70以上の言語による、ショットごとのセリフと効果音。",
+        "headline": "すべてのショットにおいて、キャラクターの直接的なセリフと、必然性のある効果音を配置。",
+        "baselineTitle": "キャストに合わせたボイスとタイミングを合わせた効果音",
+        "baselineSummary": "すべてのセリフはキャストの確定済みボイスプロファイルで収録され、ビートに合わせた環境音（SFX）と組み合わされています。70以上の言語へのローカライズに対応可能です。",
+        "directorCommand": "マーカスのセリフは、独り言に近いような、より抑えたトーンで語らせてください。そして、その「間」の背後に、変圧器が発する重厚な金属的な唸り音と、遠くで吹く雪混じりの風の音を重ねてください。",
+        "directedOutcome": "ボーカルの表現は静まり返った緊張感のあるトーンへと変化し、同時に2つの独立したSFXステムがビートマーカーに固定され、すべてのターゲット言語トラックで同期されます。",
+        "deliverable": "ショットごとのセリフおよびSFXステム（70以上の言語に対応）",
+        "nextStationLabel": "2. 音声 · ナレーション",
+        "badges": [
+          "70以上の言語",
+          "キャスト音声ロック",
+          "ショットごとの効果音"
+        ]
+      },
+      "narration": {
+        "label": "ナレーション",
+        "phaseLabel": "2. 音声",
+        "tagline": "物語を前進させる、複数のショットにまたがるナレーション。",
+        "headline": "複数のショットにわたり、独自のナレーション・オーバーレイを織り交ぜます。",
+        "baselineTitle": "ストーリーテラー・オーバーレイ・トラック",
+        "baselineSummary": "トレーニング用コンテンツ、回想録、ドキュメンタリー、物件紹介ツアーなどに最適化された、複数のショットにまたがってシームレスに流れる専用のナレーション・トラックを追加できます。",
+        "directorCommand": "ショット2から4にかけて、この変電所がなぜ市にとって重要だったのかを説明する、温かみのある回想的なナレーションを挿入してください。そのナレーションは、アークフラッシュが発生する直前で終わるようにします。",
+        "directedOutcome": "カット2から4にかけて、自然な呼吸の「間」と自動的な音楽のダッキングを伴う、連続したマルチショットのナレーションが展開されます。",
+        "deliverable": "連続マルチショット・ナレーション・オーバーレイ",
+        "nextStationLabel": "2. 音声 · 音楽",
+        "badges": [
+          "複数のショットにまたがる",
+          "トレーニングと回想録",
+          "自動ダッキング処理済み"
+        ]
+      },
+      "music": {
+        "label": "音楽",
+        "phaseLabel": "2. 音声",
+        "tagline": "感情の起伏に合わせて制作された、特注の映画的スコア。",
+        "headline": "シーンを前進させるオリジナル楽曲を制作・演出する。",
+        "baselineTitle": "ジャンルに適合したアンダースコア・キュー",
+        "baselineSummary": "SceneFlowは、セリフやナレーションのための十分なスペースを確保しつつ、映画品質の楽器編成でシーンの感情的な盛り上がりを演出します。",
+        "directorCommand": "階段を降りていく間はストリングスを控えめに響かせ、銅製のバスバーが発火した瞬間に、低音金管楽器と脈動するようなパーカッションを大きく盛り上げてください。",
+        "directedOutcome": "ダイナミックな緊張感のカーブが、抑制されたストリングスからブラスのクレッシェンド、そしてパーカッシブなピークへと展開し、映像の「点火」の瞬間に正確にヒットします。",
+        "deliverable": "演出指定付きオリジナル・スコア・ステム",
+        "nextStationLabel": "3. 映像 · スチール写真",
+        "badges": [
+          "カスタム・スコア・キュー",
+          "テンションカーブ同期",
+          "セリフのヘッドルーム"
+        ]
+      },
+      "stills": {
+        "label": "スチール写真",
+        "phaseLabel": "3. 映像",
+        "tagline": "Nano Banana 3：キーフレーム、ハードマスクの修正、および8Kアップスケール。",
+        "headline": "4K/8Kのアクション・キーフレームを配置し、ピクセル単位で固定されたマスクを使って細部を調整します。",
+        "baselineTitle": "連続性固定キーフレーム ＆ ハードマスク・スタジオ",
+        "baselineSummary": "4Kシネマカットや精密なモーション・プリビジュアライゼーションにそのまま使える鮮明なアクション・スチルを生成し、続いて「Nano Banana 3」ハードマスクを描画して小道具、看板、あるいは手などを修正します。その際、マスクされていないピクセルはすべて保護され、変更が加えられることはありません。",
+        "directorCommand": "頭上のテレメトリー表示のみを鮮明な緑色の蛍光文字としてマスクし、濡れた床面にコロナの反射を広げてください。その際、3人の演者全員とカメラのフレーミングはピクセル単位で完全に固定（ロック）した状態を維持してください。",
+        "directedOutcome": "Nano Banana 3は、出演者の顔、衣装、背景の建築物などを完全に維持したまま、マスクされた表示領域のみを再生成し、4K/8Kマスタリングに対応可能な状態にします。",
+        "deliverable": "承認済み4K/8Kアクションスチル（マスク調整済み・マスター作成可能）",
+        "nextStationLabel": "3. 映像 · クリップ",
+        "badges": [
+          "ピクセル固定マスク",
+          "4K・8Kアップスケール",
+          "正確な動作のプレビジュアライゼーション"
+        ]
+      },
+      "clips": {
+        "label": "クリップ",
+        "phaseLabel": "3. 映像",
+        "tagline": "マスター映像に組み込めるよう制作された、フルモーションのショット。",
+        "headline": "シーン、チャプター、マスターへと編集可能なフルモーション・クリップを演出する。",
+        "baselineTitle": "モーション主導型シーンクリップ",
+        "baselineSummary": "承認済みの4Kキーフレームは、一貫性が確保されたフルモーション・クリップへとアニメーション化されます。これらは、完全なシーン、チャプター、そしてマスター動画へとスムーズにつなぎ合わせられるよう設計されています。",
+        "directorCommand": "ショット4は、頭上のアークライトを明滅させながら、ゆっくりと前進するドリー撮影にしてください。カメラを急激に振るような動きは一切避け、マテオの足さばきが地に足のついた自然なものになるようにします。",
+        "directedOutcome": "フルモーション・クリップは、制御されたドリーの物理挙動、リアルなアーク・フリッカー、そしてクリーンなカットイン／カットアウト処理を伴い、承認済みの開始フレームに正確に固定されます。",
+        "deliverable": "フルモーション・クリップ → シーン、チャプター、マスター動画",
+        "nextStationLabel": "4. レビュー · FlowDirector",
+        "badges": [
+          "フルモーション・クリップ",
+          "シーン → チャプター → マスター",
+          "キーフレーム固定"
+        ]
+      },
+      "flowdirector": {
+        "label": "FlowDirector",
+        "phaseLabel": "4. レビュー",
+        "tagline": "あらゆる工程で、あなたを監督・指導するAIディレクター。",
+        "headline": "静止画、クリップ、シーン全体をAIが専門的にレビューし、具体的な改善策を提示します。",
+        "baselineTitle": "撮影およびコンティニュイティの自動監査",
+        "baselineSummary": "FlowDirectorは、すべての静止画、動画クリップ、および編集済みシーンを検証し、連続性の不整合、視線の不自然な途切れ、ペースの乱れ、そして具体的な修正が必要な箇所を特定します。",
+        "directorCommand": "ショット1から6まで、コンティニュイティやアイラインの不整合がないか確認し、ショット4には推奨されているタイトなフレーミングを適用してください。",
+        "directedOutcome": "FlowDirectorは、ショット4における微妙な視線の不整合を検出し、ワンクリックでピンポイントの修正を適用し、シーンの完成度を86%から98%に引き上げます。",
+        "deliverable": "QC確認済みスチール・クリップ・シーンカット",
+        "nextStationLabel": "5. 納品 · ミキサー",
+        "badges": [
+          "スチール · クリップ · シーン",
+          "具体的な改善につながるフィードバック",
+          "ワンクリック応募"
+        ]
+      },
+      "mixer": {
+        "label": "ミキサー",
+        "phaseLabel": "5. 納品",
+        "tagline": "フルモーション・シーンに対する完全な編集権限。",
+        "headline": "単一の放送用タイムライン上で、すべてのカット、ステム、フェードを微調整できます。",
+        "baselineTitle": "事前同期済みマルチトラック・シーン・アセンブリ",
+        "baselineSummary": "フルモーション・クリップ、セリフ、ナレーション、SFX、オリジナル・スコアが、編集の完全な精度を確保できるよう、マルチトラック・タイムライン上で事前に構成された状態で提供されます。",
+        "directorCommand": "ショット2の冒頭を0.5秒カットし、トランスのハムノイズに対してナレーションのレベルを2dB上げ、音楽の末尾をブラックアウトまで延ばしてください。",
+        "directedOutcome": "ショット2はすっきりと引き締まり、ナレーションのオートメーションカーブはハムノイズの箇所で+2dB持ち上がり、スコアの末尾はスムーズにフェードアウトへと収束していきます。",
+        "deliverable": "放送用ミックス済みフルモーション・シーン・マスター",
+        "nextStationLabel": "5. 納品 · ストリーム",
+        "badges": [
+          "マルチトラックNLE",
+          "完全な編集制御",
+          "放送レベル"
+        ]
+      },
+      "streams": {
+        "label": "ストリーム",
+        "phaseLabel": "5. 納品",
+        "tagline": "演出された一つのシーン。世界中のあらゆる言語での配信。",
+        "headline": "単一のカットから、同期された多言語ストリームを管理・配信します。",
+        "baselineTitle": "マスターカット ＋ ローカライズ版ストリームハブ",
+        "baselineSummary": "映像編集、SFX、音楽を一度確定させれば、再編集やタイミングのズレを生じさせることなく、同期された複数の言語ストリームを管理できます。",
+        "directorCommand": "オリジナルのSFXとスコアのミックスを維持したまま、このロック済みカットからスペイン語、日本語、ポルトガル語のストリームを公開してください。",
+        "directedOutcome": "ローカライズされた3つの音声ストリームが、マスター映像、SFX、およびスコアとフレーム単位の精度で完全に同期し、世界規模での上映や書き出しが可能な状態となります。",
+        "deliverable": "多言語グローバル・マスター・ストリーム",
+        "nextStationLabel": "1. 準備 · 方向",
+        "badges": [
+          "多言語ストリーム",
+          "確定済みSFX・スコア",
+          "グローバル配送"
+        ]
+      }
+    }
+  },
+  "keyFeaturesExtras": {
+    "subtitleUnified": "Interactive Studio Atlasで、あらゆる画面やコントロールを確認したり、未編集のライブキャプチャを視聴したり、ユースケース別に閲覧したりできます。",
+    "tabStudioAtlas": "スタジオ・アトラス",
+    "tabStudioAtlasTitle": "7つのスタジオ画面、40のワークスペース、および7言語のガイドナレーションをすべて確認してください。",
+    "tabLiveWalkthroughs": "ライブ・ウォークスルー",
+    "tabLiveWalkthroughsTitle": "SceneFlow Studioの、編集されていない実際のアプリ内操作デモ動画をご覧ください。",
+    "atlasStatsSuffix": "主要画面 · ワークスペース · コントロール · 7言語対応スタジオボイス",
+    "atlasHeadline": "すべての画面、タブ、コントロールを、こちらでご確認ください。",
+    "atlasDescription": "以下のワークスペースからいずれかを選択すると、新しいウィンドウを開くことなく、Spotlight X-Rayピン、即時コントロール検索、7言語対応のガイドナレーションを備えた「Interactive Studio Atlas」をインラインで展開できます。",
+    "showAtlasCta": "インタラクティブ・スタジオ・アトラスを表示",
+    "tourBadge30s": "30代向けツアー",
+    "atlasScreens": {
+      "dashboard": {
+        "title": "ダッシュボード",
+        "badge": "司令センター"
+      },
+      "projects": {
+        "title": "プロジェクト",
+        "badge": "かんばん＆カタログ"
+      },
+      "series-room": {
+        "title": "Series Room",
+        "badge": "共有の聖書と正典"
+      },
+      "producer-team": {
+        "title": "プロデューサー＆チーム",
+        "badge": "エージェンシー・ホワイトラベル"
+      },
+      "blueprint-room": {
+        "title": "Blueprint Room",
+        "badge": "スクリプトおよびレゾナンスのQA"
+      },
+      "production-stage": {
+        "title": "Production Stage",
+        "badge": "5ステージ・シーン制作パイプライン"
+      },
+      "screening-room": {
+        "title": "試写室",
+        "badge": "レビューと世界への輸出"
+      }
+    }
+  },
+  "monetizeHub": {
+    "eyebrow": "Act 03 · SceneFlowの収益化方法 · 単一のクレジットエンジン · 2つの構築手法",
+    "titleLead": "1基の量産エンジンを～に変える",
+    "titleAccent": "2つの自動化された収益モデル",
+    "subtitle": "クリエイターとして映画・ドキュメンタリー・ポッドキャストのシリーズを量産するか、レベニューシェア0%の100%ホワイトラベル制作スタジオとしてクライアント案件を納品できます。",
+    "mobileTabSocial": "クリエイター",
+    "mobileTabWhiteLabel": "ホワイトレーベル・スタジオ",
+    "social": {
+      "eyebrow": "パス 1 · クリエイター · SNS＆スマートTV収益化",
+      "title": "映画、ドキュメンタリー、ポッドキャスト シリーズ",
+      "badge": "自動化あり",
+      "formats": [
+        "映画シリーズと映画",
+        "ドキュメンタリーシリーズ",
+        "自動化されたポッドキャスト シリーズ",
+        "70 以上の言語 MLA"
+      ],
+      "description": "Continuity Vault に 1 つのユニバースをロックし、映画シリーズ、ドキュメンタリー、ビデオ ポッドキャスト全体で繰り返し発生するエピソードを自動化します。スタック YouTube スマート TV ミッドロール AdSense ($4 ～ $10+ RPM)、自動ショート/リール クリップ パック、70 以上の言語の MLA リーチ、ブランド スポンサーシップ、Patreon & Tubi/FAST ライセンス。",
+      "bullets": [
+        {
+          "lead": "30 分未満:",
+          "body": "完全な 4K 制作前に、イラスト入りの 15 章のナレーション付きストーリーボード プレーヤーをスコアとともに共有します"
+        },
+        {
+          "lead": "自動化されたシリーズ パイプライン:",
+          "body": "バッチエピソードのディレクション、70 を超える言語の MLA オーディオ トラック、および 1 時間ごとの YouTube Hype 開始アラート"
+        },
+        {
+          "lead": "",
+          "body": "YPP の収益化と広告 RPM を保護するために構築された Audience Resonance™ ストーリー QA"
+        }
+      ],
+      "ctaPrimary": "クリエイター向けを見る",
+      "ctaSecondary": "クレジット価格を表示する"
+    },
+    "whitelabel": {
+      "eyebrow": "パス 2 · ホワイトラベル映像制作事業者",
+      "title": "自社ブランド受託制作スタジオ",
+      "badge": "売上シェア 0%",
+      "formats": [
+        "ビデオメモワール",
+        "ブランド・PR映像",
+        "研修・マニュアル",
+        "物件・イベント映像"
+      ],
+      "description": "一括クレジットと80%〜88%の純利益率、100%自社ブランドポータルでSceneFlowを黒子エンジン化。メモワール、ブランド映像、研修、専門領域まで対応します。",
+      "bullets": [
+        {
+          "lead": "自動クライアント設計図＆実写真反映:",
+          "body": "顧客が15章の音声付き絵コンテを作成し、実写真反映や1080p MP4購入後、見積依頼で安全に停止"
+        },
+        {
+          "lead": "見積ゲート＆予算上限付き制作:",
+          "body": "範囲確認後に価格とクレジット上限を設定し、並列エージェントでメモワール・ブランド・研修・8K 360°物件案件を制作"
+        },
+        {
+          "lead": "",
+          "body": "100%ホワイトラベル受付、独自ドメイン、複数PM権限管理、BYOKエンタープライズ対応"
+        }
+      ],
+      "ctaPrimary": "ホワイトラベル・スタジオをチェックする",
+      "ctaSecondary": "ホワイトラベル店舗例を見る"
+    },
+    "filterLabel": "以下を表示：",
+    "filterAll": "両方の道",
+    "filterSocial": "パス 1：クリエイター",
+    "filterWhiteLabel": "パス 2：ホワイトラベル"
+  },
+  "indieMonetization": {
+    "eyebrow": "パス1 · ソーシャルメディアとスマートTVの収益化 · 自動化の活用",
+    "titleLead": "シネマティック、ドキュメンタリー、ポッドキャストのシリーズ制作を自動化する。",
+    "titleAccent": "スマートTVとソーシャルでのリーチを自社で確保する。",
+    "subtitle": "視聴者は、従来のストリーミングアプリよりも、リビングルームのスマートTVでYouTubeのドキュメンタリー、インディペンデント映画、動画ポッドキャストシリーズを視聴する傾向を強めています。シリーズの基本指針（シリーズ・バイブル）を確立し、エピソード制作や70言語以上でのMLA（機械学習支援）吹き替えを自動化することで、ソーシャルメディアとストリーミングという5つの収益源を積み上げ、相乗効果を生み出しましょう。",
+    "smartTvCaption": "リビングルームのスマートTV向け30～60分番組フォーマット",
+    "smartTvBadge": "ShortsのRPMが100倍",
+    "mobileTabs": {
+      "scifi": "映画のような",
+      "docs": "ドキュメンタリー",
+      "podcast": "ポッドキャスト"
+    },
+    "lanes": {
+      "scifi": {
+        "badge": "レーン1 · シネマティック・シリーズ",
+        "metric": "7日間限定ハイプIP",
+        "title": "シェアード・ユニバース形式のSF／ドラマシリーズおよび長編作品",
+        "body": "Series Roomでキャスト、ロケーション、トーンを確定させ、エピソードの継続的な生成を自動化し、テレビ放送用の45～60分（長編映画形式）のカットをパッケージ化します。セリフの整合性管理をVeo 3.1へ、ダイナミックなアクション処理をKlingへと振り分け、その後、放送1時間前のYouTube告知アラートを発信します。"
+      },
+      "docs": {
+        "badge": "レーン2 · ドキュメンタリーシリーズ",
+        "metric": "Tier-1 RPM：4ドル～10ドル以上",
+        "title": "ドキュメンタリー、科学の深掘り、歴史ドキュドラマ",
+        "body": "リビングルームの視聴者は、宇宙、物理学、古代文明、驚異的な工学技術、ビジネスの歴史などを深く掘り下げた30〜60分のコンテンツを積極的に一気見しています。「Express 4K Cinema」と自動化された歴史再現映像を組み合わせることで、極めて低い計算コスト、高い視聴維持率、そして広告主にとって魅力的なRPM（1,000回表示あたりの収益）を実現できます。"
+      },
+      "podcast": {
+        "badge": "レーン3 · ポッドキャスト・シリーズ",
+        "metric": "自動化されたケイデンス",
+        "title": "自動生成ビデオポッドキャスト＆ビジュアル・エッセイ・シリーズ",
+        "body": "一貫したスタジオセットやクローン音声・ライセンス音声を使用し、複数ホストによる番組、調査・解説コンテンツ、あるいは解説者ネットワークを運営しましょう。YouTubeやSpotify向けの16:9動画エピソード、70言語以上に対応したMLA（多言語音声）吹き替え、そして縦型ショート動画（Shorts/Reels）のハイライトクリップを自動生成し、オムニチャネルでのスポンサー収益化を実現します。"
+      }
+    },
+    "stackTitle": "インディーAIスタジオの5層収益スタック",
+    "stackSubtitle": "AdSense（RPM 1.50～10ドル超） · MLA 70社以上 · スポンサー（CPM 15～35ドル） · Patreon · Tubi/FAST（IP 100%保有）",
+    "stackNote": "継続性が確保された単一のIPポートフォリオ · 複利的に拡大する5つの収益源",
+    "layers": [
+      {
+        "tag": "RPM $1.50～$10+",
+        "title": "スマートテレビ向けミッドロールAdSense",
+        "detail": "30〜60分程度のドキュメンタリー、科学の深掘り解説、インディーズ映画といった、視聴者がリラックスしてじっくり楽しめるコンテンツは、4〜6枠以上のミッドロール広告枠と、リビングのテレビ視聴における高単価なCPM（インプレッション単価）をもたらします。これは、ShortsのRPM（1,000回再生あたりの収益）である0.03ドルと比較して、100倍も高い収益性です。"
+      },
+      {
+        "tag": "2～4倍のグローバルなリーチ",
+        "title": "70言語以上対応 MLAマルチプライヤー",
+        "detail": "映像を再編集することなく、「多言語音声」機能を使用して、スペイン語、ポルトガル語、ヒンディー語、アラビア語、日本語、タイ語のネイティブ音声トラックを同一のYouTube動画に追加できます。"
+      },
+      {
+        "tag": "CPM 15～35ドル",
+        "title": "ミッドロール・ブランド・スポンサーシップ",
+        "detail": "テクノロジー、ゲーミング、VPN、教育、AI分野のスポンサーは、単なる登録者数ではなく、平均的な再生の伸び（ビュー・ベロシティ）を基準に広告枠を購入します。これにより、大きな反響を呼んだエピソードは、5,000ドルから15,000ドル超のスポンサー付きコンテンツへと変わります。"
+      },
+      {
+        "tag": "月額1,000ドル〜10,000ドル以上",
+        "title": "Patreon、メンバーシップ、有料ハイプ",
+        "detail": "ローンチ週に、先行アクセス、シリーズ・バイブル、制作の舞台裏、ストーリー投票、YouTubeの「Paid Hype」などを活用し、熱心なファンを継続的なメンバーへと転換させましょう。"
+      },
+      {
+        "tag": "知的財産権を100%保持する",
+        "title": "TubiおよびFAST向けカタログ・ライセンス供与",
+        "detail": "IP（知的財産権）を完全に保持したまま、完成済みの45～90分の長編作品や複数エピソードからなるシリーズをパッケージ化し、Tubi、Freevee、Filmhubでの非独占的なFAST配信契約を締結する。"
+      }
+    ],
+    "safeguardBadge": "YouTubeの「不真正なコンテンツ」に関するポリシーをクリアし、広告RPMを保護するように設計されています。",
+    "safeguardBody": "YouTubeは、プロンプトを大量投入しただけのありきたりな動画の収益化を停止する一方で、人間が主導して制作した独創的なストーリー重視の作品は積極的に評価・優遇しています。SceneFlowは、バラバラだった6つのサブスクリプションサービスを統合し、Audience Resonance™によるストーリー品質検証（QA）、Continuity Vault（一貫性保持機能）、VeoとKlingを組み合わせたハイブリッド・モーション生成、70言語以上に対応したMLA同期、そして公開直後の盛り上がりを捉える「Hour-1 Hype Launch Alerts」といった機能を提供します。",
+    "safeguardBullets": [
+      "ストーリーの展開をしっかりと維持（単なる断片的なクリップの羅列ではない）",
+      "YouTube Hype用7日間メールトリガー機能",
+      "合成メディアの開示とRPMガードレール"
+    ],
+    "ctaPrelaunch": "ローンチ前のアクセスをリクエストする",
+    "ctaLaunch": "インディースタジオを立ち上げる（9ドル）",
+    "ctaCompare": "クリエイタープランとスタジオプランを比較する"
+  },
+  "videoServicesExtras": {
+    "realEstateHubEyebrow": "業界特化型ホワイトラベル・ソリューション：不動産向け「True-Space」360°＆リビングツアー",
+    "realEstateHubTitle": "不動産向け360°＆リビングツアー・スタジオ、回想録作成サービス、またはエージェンシーをホワイトラベルで立ち上げましょう。",
+    "realEstateHubDesc": "未加工のスマートフォン写真から、継ぎ目のない「True-Space」360度ルーム、バーチャルな整理・装飾（デクラター＆デコ）、実際の生活シーンを想起させる動画コンテンツ、そして多言語（英語・スペイン語・日本語・タイ語）対応の15分間ソーシャルツアーを生成します。対象物件は、15万ドルのコンドミニアムから1,000万ドルの高級邸宅まで幅広く対応可能です。",
+    "realEstateHubCta": "不動産360°＆リビングツアー",
+    "condoLiveCta": "18万5千ドルのコンドミニアムを360度ビューで体験",
+    "memoirHubCta": "ビデオ回想録",
+    "indieStudiosHubCta": "インディー＆ブランド・スタジオ",
+    "pathBadge": "パス2 · ホワイトラベル・クライアント・スタジオ",
+    "mobileStrip": {
+      "blueprint": "ブループリント",
+      "express4k": "10～15m Express 4K",
+      "fullMotion": "ハイブリッド4K機能",
+      "netSuffix": "ネット"
+    },
+    "ladderDisclosureTitle": "クライアント向けオファーの段階構成例（49ドル / 149ドル / 699ドル ※設定は任意）と利益率の計算",
+    "ladderDisclosureSubtitle": "人件費控除前の利益率 86%～92% · SceneFlowへのレベニューシェア 0% · プラットフォーム利用料（Pro：月額149ドル、Scale：月額499ドル）との比較",
+    "ladderEyebrow": "クライアント向け料金設定の例（$49 / $149 / $699） · SceneFlow SaaSの利用料金とは別",
+    "ladderTitle": "自動生成された設計図から、見積もり承認を前提とした4K制作に至るまで、86%～92%の労務費控除前利益率を確保",
+    "zeroRevShare": "SceneFlow レベニューシェア 0%",
+    "creditTiersLink": "SceneFlowプラットフォームのプラン（Pro $149 · Scale $499） →",
+    "tiers": [
+      {
+        "price": "49ドル",
+        "offer": "自動ブループリント＋写真の類似性パス",
+        "badge": "クライアント費用の例・自己負担での初回受付",
+        "compute": "約4ドルのコンピュート",
+        "pm": "0分 PM ($0)",
+        "profit": "+45ドルの純利益",
+        "margin": "約92%の利益率",
+        "detail": "クライアントからのヒアリングを自動化し、ナレーション付き15章構成の絵コンテを作成します。実写の再現性を高める調整やARでの確認もオプションで利用可能です。レンダリングの予算を確定させる前に、「見積もり依頼」の段階でスムーズに手続きを止めることができます。"
+      },
+      {
+        "price": "149ドル",
+        "offer": "4K達成記念トリビュート動画（10～15分）",
+        "badge": "クライアント料金の例・即日納品",
+        "compute": "約17ドルのコンピューティング費用",
+        "pm": "PM 約1時間（約35ドル）",
+        "profit": "+97ドルの純利益",
+        "margin": "陣痛開始前：約89%",
+        "detail": "即日仕上げの10〜15分間「エクスプレス4Kトリビュート」（演出付きカット約110点、音声クローンとBGMを2〜4時間で作成）、または30〜60分間の本格的な「長編回想録」へのアップグレードも可能です（制作費299〜399ドル ＋ コンピューティング費用32〜51ドル）。"
+      },
+      {
+        "price": "699ドル",
+        "offer": "ハイブリッド・フルモーション4Kドキュメンタリー（30～50分）",
+        "badge": "クライアント料金例：フラッグシップ・パッケージ",
+        "compute": "約98ドルのコンピューティング",
+        "pm": "午後 約3時間（約105ドル）",
+        "profit": "+496ドルの純利益",
+        "margin": "陣痛開始前 約86%",
+        "detail": "フルモーションOmniヒーローシーン（15%）＋Smart 4K Express（85%）、クライアントクレジット枠、FlowDirectorによるQA、スクリーニングルームでの承認、および70言語以上の吹き替え。"
+      }
+    ],
+    "previewStorefrontDemo": "ホワイトラベルのクライアント向けストアフロントのサンプルをプレビューする →",
+    "previewStorefrontShort": "ホワイトラベルのクライアント向けストアフロントのサンプルをプレビューする →",
+    "longformCraftDisclosureTitle": "クライアント向け納品物の確認：68分間のライフストーリー＆不動産リノベーション作品",
+    "proMath": {
+      "title": "プラットフォーム費用：月額149ドル（Operator Pro） · 月額3,500クレジット",
+      "badge": "卸売コンピュート価格の1.35倍 ＋ クレジット追加購入（1クレジットあたり0.01ドル）",
+      "item1Lead": "10～15分のトリビュート（149ドル） · 30～60分の特集（299～399ドル）：",
+      "item1Body": "149ドルの「Tribute」（10～15分）では約17ドル（人件費控除前の利益率約89%）、299～399ドルの「Feature」（30～60分）では32～51ドル（人件費控除前の利益率約87～89%）の計算となります。",
+      "item2Lead": "ハイブリッド・フルモーション4Kドキュメンタリー（699ドル）：",
+      "item2Body": "計算コスト約98ドル（Omni 15% + Smart 4K 85%）＋PM工数約3時間 → クライアントへの請求額699ドル（例）＝ 差額496ドル（人件費控除前の利益率約86%）。最初の1件の受注で、Operator Proの費用を3回分回収可能。"
+    },
+    "scaleMath": {
+      "title": "プラットフォーム費用：月額499ドル（Agency Scale） · 月間12,000クレジット",
+      "badge": "卸売価格の1.30倍 · 22時枠 · BYOK 15%",
+      "item1Lead": "大量処理対応 Express 4K スレート：",
+      "item1Body": "月間12,000クレジット（初期付与）と最安値の卸売レート（1.30倍）により、10〜15分の「Tribute」動画7本以上（149ドル相当）または60分の「Feature」動画3本（349ドル相当）を制作可能。追加クレジットは1クレジットあたり0.01ドルで購入でき、収益分配（レベニューシェア）は0%です。",
+      "item2Lead": "代理店およびブローカーの混成ラインナップ：",
+      "item2Body": "ハイブリッド・フルモーション4K作品（計算コスト約98ドル／販売価格699ドル）と30～60分のエクスプレス作品（計算コスト約42ドル／販売価格349ドル）は、250ドル／25,000クレジット（1クレジットあたり0.0100ドル）のまとめ買いチャージを除き、月間5,000～10,000ドル超の売上を生み出します。"
+    },
+    "modularAddons": {
+      "disclosureTitle": "モジュール式ホワイトラベル・アドオン（追加ツアー、Vault、シート）",
+      "disclosureSubtitle": "月間150クレジット（ツアー枠） · ストレージ追加：100GBあたり15ドル · 一時停止：月額19ドル · 追加シート：1席あたり29ドル",
+      "eyebrow": "モジュール式ホワイトラベル・アドオン · VSP入力価格設定",
+      "heading": "ホスト型ポータル、コンティニュイティ・ボルト、オペレーター・シートをオンデマンドで拡張",
+      "pricingNote": "VSPは、顧客向けの価格設定やバンドルを独自に決定します。",
+      "items": [
+        {
+          "title": "実施中の没入型ツアー枠",
+          "price": "月額150クレジット（約1.50ドル）",
+          "detail": "各プランに含まれる枠数（Proは15件、Scaleは60件）を超えて公開される物件・クライアント向けツアー1件につき。再生時のクレジット消費は0。"
+        },
+        {
+          "title": "追加のコンティニュイティ・ボルト・ストレージ",
+          "price": "100 GBあたり月額15ドル追加",
+          "detail": "含まれるストレージ容量（Pro：150 GB、Scale：750 GB）を超えて、アクティブなクライアントアセットおよびキャストの保持容量を拡張します。"
+        },
+        {
+          "title": "Vaultホスティング一時停止モード",
+          "price": "月額19ドル",
+          "detail": "季節的な閑散期には、クライアント向けのスクリーニングルームのリンクやコンティニュイティ・ボルトを「読み取り専用」の状態で維持してください。"
+        },
+        {
+          "title": "カスタムドメインとPM用追加シート",
+          "price": "Scaleに含まれる · +$29/席",
+          "detail": "Operator Proでは3シート、Agency ScaleではPM向け10シートに加え、カスタムドメイン、RBAC、クレジット使用制限機能（ガードレール）が利用可能です。"
+        }
+      ]
+    },
+    "trustStrip": {
+      "zeroLoginWhiteLabel": "ログイン不要のホワイトラベル",
+      "expressMotionFirewall": "Express 4K モーション・ファイアウォール",
+      "photosNeverTrainAi": "クライアントの写真はAIの学習には一切使用されません。"
+    },
+    "expand": "展開する",
+    "collapse": "折りたたむ"
+  },
+  "immersiveTour": {
+    "eyebrowPrimary": "不動産向けオプション・アドオン · SceneFlow イマーシブ・ツアー™",
+    "eyebrowSecondary": "Nano Banana 3 搭載 · 8K 360° & 3Dデプス",
+    "titleLead": "～で不動産パッケージをワンランク上のものに",
+    "titleAccent": "SceneFlow イマーシブ・ツアー™",
+    "subtitle": "不動産物件の販売において、プロモーション動画やメインのウォークスルー動画に加え、購入検討者にユニークでインタラクティブな360度体験を提供する、高利益率なオプションサービスです。「SceneFlow Blueprint & Production」で一度制作すれば、「静止画＋音声のみ」（低コストかつ即日納品が可能）または「フルモーション動画」（PM監修の4Kフライスルー、リフォームのビフォー・アフター、ライブイベント、多言語対応エージェントとの同期など）の形式で提供できます。完全なホワイトラベル対応で、あらゆる不動産会社のウェブサイトに埋め込み可能です。",
+    "ctaExperienceDemo": "ライブツアーを体験する (/tour/demo)",
+    "ctaStudio": "ホワイトラベル・ツアー・スタジオ",
+    "tab360": "8K 360度ルームパノラマ",
+    "tabAerial": "4K空撮フライスルー",
+    "roomGreatRoom": "オーシャンフロント・グレートルーム",
+    "roomGreatRoomShort": "グレートルーム 360°",
+    "roomKitchen": "シェフ仕様キッチンのリフォーム",
+    "roomKitchenShort": "シェフズ・キッチン 360°",
+    "aerialLocationBadge": "カリフォルニア州マリブ · ゴールデンアワーの空撮",
+    "viewerHint360": "ドラッグして360度見回す · Nano Banana 3 · + / − でズーム",
+    "panoCaptionEyebrow": "742 オーシャンフロント・テラス · カリフォルニア州マリブ · 8K 360度正距円筒図法オービター",
+    "panoCaptionDesc": "Nano Banana 3を介してN/E/S/Wの基準プレートに位置を固定 — LiDARリグは一切不要。",
+    "openFullTour": "フルツアーを開く",
+    "openPlayer": "プレーヤーを開く",
+    "portalBadge": "ライブポータル · 9つのスペース · 27の深掘りセッション · EN / ES / JA / TH",
+    "aerialHeadline": "8K 360°映像や東西南北の視点で探索し、リフォーム・増築の前後を比較・確認",
+    "audioHearSample": "エージェントのナレーションサンプルを聴く：",
+    "audioPlayingPrefix": "エージェントのナレーションを再生中：",
+    "miniCards": {
+      "orbiterLive": "ライブ",
+      "orbiterBadge": "8K 360° オービター",
+      "orbiterLabel": "Switch 360°ルーム",
+      "remodelBadge": "再設計",
+      "remodelLabel": "リフォームのビフォー・アフター",
+      "eventsBadge": "ライブイベント",
+      "eventsLabel": "サンセット・カクテルパーティー",
+      "additionsBadge": "追加事項",
+      "additionsLabel": "+ ゲスト用離れ（ADU）"
+    },
+    "packageDisclosureTitle": "内容：3部構成のパッケージ ＆ 4つのインタラクティブ・モード",
+    "packageDisclosureSubtitle": "プロモーション動画・メインウォークスルー・360°ツアー（オプション） · リデザイン · イベント · エージェント連携",
+    "packageDisclosureBadge": "4つのモード",
+    "pillars": [
+      {
+        "title": "8K 360度ルームパノラマ＆3Dデプスビュー（Nano Banana 3）",
+        "desc": "4K/8KにアップスケールされたインタラクティブなWebGL 360度正距円筒図法（Equirectangular）の室内ビューアに、3D視差および東西南北のクロスアングルでの位置合わせを可能にするメトリック深度マップを組み合わせました（LiDAR機材は不要）。"
+      },
+      {
+        "title": "ピクセル固定マスクのステージング、再設計、および追加",
+        "desc": "Nano Banana 3のハードマスク編集機能を活用し、壁、窓、360°パノラマの継ぎ目を固定したまま、家具、キャビネット、仕上げ材を入れ替えることができます。ビフォー・アフター比較や、ワインバー、プール、ADU（独立型居住ユニット）といった構造的な追加要素にも対応しています。"
+      },
+      {
+        "title": "ライブイベントとバイヤーのライフスタイル・マッチング",
+        "desc": "購入者は、日曜日の家族の集まりや夕暮れ時のカクテルパーティー、そして自分たちのライフスタイルに合わせたパーソナライズされた提案を思い描いています。"
+      },
+      {
+        "title": "In-Scene Agent 同期および英語・スペイン語・日本語・タイ語ナレーション",
+        "desc": "エージェントによるコンサルティング型セールスの解説（60分以上）に加え、英語、スペイン語、日本語、タイ語でのネイティブ・ローカライゼーションを提供します。"
+      }
+    ],
+    "vspCallout": {
+      "title": "動画サービスプロバイダー（VSP）向けに構築",
+      "badge": "完全ホワイトラベル",
+      "body": "SceneFlowの請求は、VSPからの利用実績（月額VSPサブスクリプションおよびホワイトラベル・ホスティング・ティア［有効なリスティング枠］に加え、Vertex AI／AIゲートウェイのプロダクション・クレジット）に基づいて行われます。AI再生にかかる追加コスト（限界費用）は発生しません。VSPは、独自の仲介パッケージやクライアント向け価格を独自に設定します。",
+      "chips": [
+        "8K 360度ルームパノラマ",
+        "全体紹介動画 ＋ SNS用リール動画",
+        "ライフスタイル・マッチング",
+        "アドオン・シミュレーター",
+        "EN · ES · JA · TH (タイ語)"
+      ]
+    },
+    "mobileHookLead": "単に800万ドルの邸宅だけではありません：",
+    "mobileHookTail": "2ベッドルームのコンドミニアム（約10～15分）から、60分を要する邸宅まで、規模に応じて比例的に対応します。",
+    "mobileHookBadge": "10分のコンドミニアム → 60分の邸宅",
+    "sizingDisclosureTitle": "物件規模に応じた適正価格：2ベッドルーム・コンドミニアム（10分）～高級邸宅（60分）",
+    "sizingDisclosureSubtitle": "比例配分されたクレジット費用 · さらに、プロモーション・マスタリング・ツアーの3点セットを完全網羅",
+    "sizingDisclosureBadge": "3段階",
+    "stackCards": [
+      {
+        "title": "プロモーション動画＆SNS用リール動画",
+        "desc": "MLS、Instagram、YouTube上の購入検討者を惹きつける、インパクト抜群の物件紹介動画（1〜3分）および縦型リール動画。"
+      },
+      {
+        "title": "物件紹介動画（マスター版）",
+        "desc": "物件と周辺地域の魅力を余すところなく伝える、構成が確定した動画マスター（または自動生成された4Kマスター）。"
+      },
+      {
+        "title": "オプションの追加アイテム：SceneFlow イマーシブ・ツアー™",
+        "desc": "ピクセル単位で固定・マスクされたバーチャル・ステージング、リフォームのビフォー・アフター、ライブイベント、増築情報の表示、および英語・スペイン語・日本語・タイ語に対応したエージェント連携機能を備えた、インタラクティブな8K 360度＆3Dデプス対応の購入検討者向けマイクロサイト。"
+      }
+    ],
+    "tiersEyebrow": "あらゆる施設に最適な規模 · スペースや稼働時間に応じてコストが変動",
+    "tiersIntro": "当社のデモでは、その機能の幅広さを示すために845万ドルのマリブの邸宅を取り上げていますが、自動化技術により、2ベッドルームのコンドミニアムのような一般的な物件でも「Immersive Tour™」を手軽に利用できるようになっています（所要時間は約10〜15分と60分の比較となり、コストもそれに応じて抑えられます）。",
+    "tiers": [
+      {
+        "tier": "2ベッドルームのコンドミニアム／タウンホーム",
+        "scope": "3～4スペース · 約10～15分",
+        "costHint": "比例的（全遺産の約20〜25%）",
+        "detail": "リビング・キッチン、主寝室、共用施設（屋上プール、ジム、コンシェルジュ）、および徒歩圏内の周辺環境や交通アクセスの8K 360度パノラマ画像。"
+      },
+      {
+        "tier": "郊外の戸建て住宅",
+        "scope": "5～6台分 · 約25～30分",
+        "costHint": "比例的（全遺産の約50%）",
+        "detail": "魅力的な外観、8K 360度映像で見るグレートルームとキッチンのリフォーム案、主寝室、裏庭のパティオ、そして近隣の学校や公園。"
+      },
+      {
+        "tier": "高級建築邸宅",
+        "scope": "8～9+スペース · 45～60+分",
+        "costHint": "マルチスペース・ショーケース（全エリア）",
+        "detail": "空撮、フル8K 360度室内撮影、リフォームのビフォー・アフター、ADU（付属居住用ユニット）やプールの増設撮影、ライブイベント、そして英語・スペイン語・日本語・タイ語対応エージェントとの連携。"
+      }
+    ],
+    "disclaimerLead": "AIによるイメージ画像および物件情報の正確性に関するお知らせ：",
+    "disclaimerBody": "Immersive Tour™のシーンは、実際の物件写真、構造上の寸法、既存の建築的特徴を基盤としつつ、購入者がイメージを膨らませ、理想のライフスタイルを具体的に描けるようAI技術で強化されています。購入者はいつでも「オリジナル（現状）」表示や「オリジナルとの比較」に切り替え、加工されていない物件写真を確認することができます。"
+  },
+  "pricingExtras": {
+    "prelaunchBannerLead": "ローンチ前招待アクセス：",
+    "prelaunchBannerBody": "セルフサービスでの購入手続きは現在停止中です。以下のいずれかのプランを選択して、Studioへの早期アクセスおよび管理者によるクレジット付与をお申し込みください（本日の時点ではお支払いは発生しません）。",
+    "explorerRateLine": "単発 · 小売価格の2.0倍 · 90日間",
+    "mobileFilterAll": "すべてのプラン (5)",
+    "mobileFilterCreators": "クリエイター ($29–$49)",
+    "mobileFilterVsps": "VSP（149ドル～499ドル）",
+    "track1Header": "トラック1 · クリエイター＆インディペンデント映画作家",
+    "track1Sub": "$29 従量課金 · $29/月 Express · $49/月 Studio",
+    "track2Header": "トラック2 · ホワイトラベル・ビデオスタジオ（VSP）",
+    "track2Sub": "代理店レベニューシェア0% · 月額149〜499ドル",
+    "track1Pill": "トラック1 · クリエイター",
+    "track2Pill": "トラック2 · ホワイトラベルVSP",
+    "oneTimePayg": "単発 · 従量課金",
+    "noMonthlyBill": "月額請求なし · クレジット有効期間12ヶ月",
+    "annualSaveSuffix": "/年 · 2ヶ月無料",
+    "creditsPayg": "クレジット（従量課金）",
+    "vspExampleLabel": "卸売コンピュート料金と、設定可能なクライアント料金の例",
+    "vspExamplePro": "「卸売価格の1.35倍の計算リソース料」＋「月間3,500スターター・クレジット」 → 149ドルの「Tribute」（10～15分）では計算リソース料が約17ドル（人件費を除く費用の約89%）、299～399ドルの「Feature」（30～60分）では32～51ドルとなります。",
+    "vspExampleScale": "「最低価格の代理店向けコンピュートの1.30倍」＋「月間12,000クレジット」＋「15%のBYOK（独自鍵利用）」の構成により、追加チャージ（1クレジットあたり0.01ドル）が発生する前に、7本以上のTribute（149ドル）または3本の60分フル尺Feature（349ドル）を生成可能です。",
+    "showFewer": "表示を減らす",
+    "moreIncluded": "さらに {count} 件が含まれます",
+    "byokDisclosureTitleSuffix": "卸売用チャージパック（25ドル～250ドル）およびBYOK",
+    "byokDisclosureSubtitle": "Continuity Vaultホスティング、0.01ドル/クレジットのチャージパック、および15%～20%のBYOKオーケストレーション",
+    "compareDisclosureTitle": "6つの信用ランクすべてを並べて比較する",
+    "compareDisclosureSubtitle": "含まれるクレジット、卸売価格ベースのコンピュート・マルチプライヤー、VaultストレージおよびVSPの計算",
+    "compareDisclosureBadge": "テーブル",
+    "tableEyebrow": "2つの区分による個別料金体系 · クリエイターおよびホワイトラベル動画制作スタジオ",
+    "tableTitle": "卸売向けコンピュート・マルチプライヤー、Continuity Vaultストレージ、およびホワイトラベル権限を比較する",
+    "seeVspMargins": "クライアント向け手数料・マージンの例を見る →",
+    "previewStorefront": "ホワイトラベルのクライアント向けストアフロントのサンプルをプレビューする →",
+    "tableCols": {
+      "tier": "階層",
+      "track": "追跡する",
+      "price": "料金・請求",
+      "credits": "含まれるクレジットと料金",
+      "vault": "コンティニュイティ・ヴォルト",
+      "capabilities": "機能・ホールセール・コンピュート対顧客手数料の採算性"
+    },
+    "tableRows": [
+      {
+        "tier": "9ドル・エクスプローラー",
+        "track": "テストフライト",
+        "price": "9ドル（一回限り）",
+        "credits": "750 cr（小売価格の2.0倍 · 90日）",
+        "vault": "5 GB（30日間トライアル）",
+        "bestFor": "4室スタジオの完全体験、「Blueprint AR」および「Smart 4K Express」のプレビュー"
+      },
+      {
+        "tier": "29ドル Creator Starter（従量課金）",
+        "track": "トラック1 · クリエイター",
+        "price": "29ドルの従量課金",
+        "credits": "2,000クレジット（小売価格の1.8倍 · 12ヶ月）",
+        "vault": "25 GB · 1つのボイスクローン",
+        "bestFor": "月額契約不要のSIMフリーSmart 4K Express"
+      },
+      {
+        "tier": "月額29ドル Creator Express",
+        "track": "トラック1 · クリエイター",
+        "price": "月額29ドル（年額290ドル）",
+        "credits": "月間1,000クレジット · 卸売価格の1.40倍",
+        "vault": "50 GB · 2つのボイスクローン",
+        "bestFor": "YouTube向けストーリーテラーおよびハイブリッド制作（週単位）（時給約61ドル：ハイブリッド型・成長中 · 時給約76ドル：フルデジタル4Kドキュメンタリー · 1話15分あたり約21ドル）"
+      },
+      {
+        "tier": "クリエイター・スタジオ（月額49ドル）",
+        "track": "トラック1 · クリエイター",
+        "price": "月額49ドル（年額490ドル）",
+        "credits": "月間1,500クレジット · 卸売価格の1.35倍",
+        "vault": "100 GB · 5 クローン · 2 ユーザー",
+        "bestFor": "すべての4K Express、Hybrid、およびFull-Motionモデル、優先キュー（約102ドル/時間：配分比率50/35/15 · 約122ドル/15分：Full Motion）"
+      },
+      {
+        "tier": "月額149ドル Operator Pro",
+        "track": "トラック2 · ホワイトラベルVSP",
+        "price": "月額149ドル（年額1,490ドル）",
+        "credits": "月間3,500クレジット · 卸売価格の1.35倍",
+        "vault": "150 GB · クライアントポータル 25個",
+        "bestFor": "ホワイトラベル・ポータル、モバイルPWA、3シート、BYOK（20%）、レベニューシェア0% · 例：コンピュート費用 約17ドル（10～15分のTribute：149ドル） · コンピュート費用 32～51ドル（30～60分のFeature：299～399ドル）"
+      },
+      {
+        "tier": "月額499ドル：エージェンシー・スケール",
+        "track": "トラック2 · ホワイトラベルVSP",
+        "price": "月額499ドル（年額4,990ドル）",
+        "credits": "月間12,000クレジット · 卸売価格の1.30倍",
+        "vault": "750 GB · 無制限のポータル",
+        "bestFor": "カスタムドメイン、クレジット上限付きPM/QA用シート10枠、4,000以上の優先キュー、15%のBYOK手数料 · 最安値の代理店向けコンピュート料金 ＋ 250ドルのバルクパック（0.0100ドル/クレジット）"
+      }
+    ],
+    "creditGuideEyebrow": "わかりやすいクレジット・ガイド ― 利用前に正確な費用を把握しましょう",
+    "creditGuideNote": "サブスクライバーのチャージ：$0.0100/クレジット（一括購入：$25 / $100 / $250） · 卸売価格：売上原価（COGS）の1.30～1.40倍 · BYOK：Pro 20% / Scale 15%",
+    "creditGuideItems": [
+      {
+        "label": "ブループリント＆ストーリーバイブル",
+        "cost": "約25～60 cr",
+        "note": "フレームをレンダリングする前に、スクリプト、オーディエンス・レゾナンス・スコア、およびビートを反復的に調整・改善してください。"
+      },
+      {
+        "label": "Express 4K エディトリアル・アート",
+        "cost": "約1.00ドル/分（約5～23クレジット/フレーム）",
+        "note": "Smart 4K Expressスチル（50/45/5ハイブリッド：約61ドル/時間、完全デジタル記録：約76ドル/時間）を、卸売価格の1.30～1.40倍で提供。"
+      },
+      {
+        "label": "選択式およびフルモーション・クリップ",
+        "cost": "約7.88ドル/分 (360p → 1080p)",
+        "note": "360pで素早くドラフトを作成し、採用されたもののみアップスケール（時給換算約102ドル：ショーランナー配分50/35/15 · 15分間のフルモーション動画あたり約122ドル）。"
+      },
+      {
+        "label": "グローバルオーディオ＆ツアー再生",
+        "cost": "低負荷 · 0クレジット再生",
+        "note": "動画を再レンダリングすることなく、70種類以上のナレーショントラックを切り替え可能 · 視聴回数 0回"
+      }
+    ]
+  },
+  "trustExtras": {
+    "disclosureSubtitle": "クライアントの写真、音声、ストーリーが共有AIの学習に使われることはありません · EXIFのGPS情報は削除 · ワンクリックで完全削除",
+    "infraLabel": "SaaSクラウドおよびAIインフラストラクチャ：",
+    "requestPreLaunchAccess": "ローンチ前のアクセスをリクエストする"
+  },
+  "founderSection": {
+    "badge": "リーダーシップ",
+    "titleLead": "～によって建設された",
+    "titleAccent": "エンタープライズクラウドのベテラン",
+    "subtitle": "30年以上にわたる技術的リーダーシップを活かし、現在はすべてのクリエイターの手に、映画やシリーズ作品を制作できる本格的なスタジオ環境を届けることに注力しています。",
+    "role": "創業者兼CEO",
+    "bio1": "ブライアンは、ITトランスフォーメーションおよび大規模システムアーキテクチャを専門とし、30年以上の経験を持つベテランのテクノロジーリーダーです。直近ではAmazon Web Services (AWS) に6年間在籍し、サービス事業開発リーダーおよびプラクティス・マネージャーとして、州・地方自治体向けのコンサルティング・プラクティスを統括しました。同職では、エンタープライズ顧客におけるクラウド導入やデジタルトランスフォーメーション（DX）戦略の推進を主導しました。",
+    "bio2": "AWS入社前、ブライアンはヒューストン市のプリンシパル・コンサルタントとして、世界最大規模となる自治体向け無線ブロードバンドネットワークの設計および導入を主導しました。このプロジェクトは、「2010年コミュニティ・ブロードバンド・ワイヤレス・ネットワーク・オブ・ザ・イヤー」に選出されています。",
+    "bio3": "ペンシルベニア大学で組織力学の修士号（MS）、ドレクセル大学でITの学士号（BS）を取得しています。ブライアンは、クラウドネイティブ・アーキテクチャとAIを活用した生産性向上に関する深い専門知識を活かし、クラウドスケールでのスタジオ品質の映画・シリーズ制作を実現しています。",
+    "highlights": [
+      {
+        "title": "AWSでの6年間",
+        "description": "サービス事業開発リーダー兼プラクティス・マネージャー"
+      },
+      {
+        "title": "エンタープライズスケール",
+        "description": "州・地方自治体向けコンサルティング事業を全国規模で統括した。"
+      },
+      {
+        "title": "受賞歴のある",
+        "description": "2010年 コミュニティ・ブロードバンド・ワイヤレス・ネットワーク・オブ・ザ・イヤー"
+      },
+      {
+        "title": "高度な教育",
+        "description": "組織ダイナミクス修士号（ペンシルベニア大学） • IT学士号（ドレクセル大学）"
+      }
+    ],
+    "quote": "「SceneFlow Studioは、Googleの生成AI動画機能を示す商用ショーケースです。今回の成功は、Veo 3.1、Imagen 3、Gemini 3.1 Proが、実制作に耐えうるクリエイティブツールであることを直接的に実証するものです。」",
+    "attribution": "— ブライアン・アンダーソン、創業者"
   },
   "twoModes": {
     "eyebrow": "私たちが取り除く摩擦",
@@ -4846,6 +6560,8 @@
     },
     "submit": "申請を提出する",
     "submitting": "送信中…",
+    "applyButton": "シード・コホートに申し込む",
+    "closeApplication": "アプリケーションを閉じる",
     "successTitle": "受信トレイを確認してください。",
     "successBody": "確認用リンクをお送りしました。リンクをクリックして、Seedへの申し込みを確定させてください。必要な操作はそれだけです。",
     "errorEmpty": "パイロット版を審査できるよう、すべての項目にご記入ください。",
@@ -4859,9 +6575,7 @@
     "confirmInvalidTitle": "そのリンクは無効です。",
     "confirmInvalidBody": "映像作家向けフォームから、新たな確認を依頼してください。",
     "confirmHome": "SceneFlowに戻る",
-    "privacy": "まず確認用リンクをメールでお送りします。編集者限定。スパムは送信しません。",
-    "applyButton": "シード・コホートに申し込む",
-    "closeApplication": "アプリケーションを閉じる"
+    "privacy": "まず確認用リンクをメールでお送りします。編集者限定。スパムは送信しません。"
   },
   "finalCta": {
     "title": "語り継ぐべき物語のために。",
@@ -4910,1521 +6624,5 @@
     "mute": "ミュート",
     "unmute": "ミュートを解除",
     "expandVideo": "動画を拡大する"
-  },
-  "landingActs": {
-    "whatIs": {
-      "actNumber": "第1幕",
-      "eyebrow": "SceneFlowとは",
-      "headline": "長編の一貫性のために設計された、オールインワンAI映像制作スタジオ。",
-      "summary": "10秒の短尺クリップアプリではありません。登場人物・ロケーション・小道具・70言語以上の音声を全編で固定し、クリエイター直利用にもホワイトラベル受託制作にも対応します。",
-      "quickLinks": {
-        "formats": "プレイ可能な6つのフォーマット",
-        "continuity": "長編作品における継続性の構築技術",
-        "howItWorks": "仕組みへ移動",
-        "monetize": "収益化の方法へ移動",
-        "perspectives": "2つの視点"
-      }
-    },
-    "howItWorks": {
-      "actNumber": "第2幕",
-      "eyebrow": "SceneFlowの仕組み",
-      "headline": "脚本から4Kマスターまでを自動化 — ショット単位の制御を実現。",
-      "summary": "コンセプトから共有可能な16:9の絵コンテまでを30分以内に作成し、シーン生成を自動化しつつ、精度が求められる場面ではいつでも各ショットを微調整できます。",
-      "quickLinks": {
-        "storyboard": "30分でできるストーリーボード",
-        "studioTour": "4部屋のスタジオツアー",
-        "productionLine": "5段パイプライン",
-        "studioAtlas": "インタラクティブ・スタジオ・アトラス",
-        "threeSteps": "3ステップのワークフロー",
-        "fullWalkthrough": "ライブ・コンセプト → プロモーション用試作"
-      }
-    }
-  },
-  "productionExamplesExtras": {
-    "genreTabs": {
-      "drama": "映画のようなドラマ",
-      "animation": "アニメシリーズ",
-      "documentary": "ドキュメンタリー",
-      "training": "トレーニングシリーズ",
-      "podcast": "ビデオポッドキャスト",
-      "memoir": "人生の回想録"
-    },
-    "liveBadge": "ライブ",
-    "liveBannerLead": "「15章のブループリント」ストーリーボード・プレーヤー＆スクリーニングルーム、本日公開",
-    "liveBannerTail": "ライブの「Shared Blueprint Player」を今すぐ起動してください。承認時にフルモーション4Kマスターがスケーリングされます。"
-  },
-  "blueprintSpotlight": {
-    "badge": "共有ブループリント＆15章構成のストーリーボード・プレーヤー",
-    "titleLead": "～で、あなたのビジョンを形に",
-    "titleAccent": "30分以内",
-    "titleTail": "— それなら、シェアしましょう。",
-    "subtitleLead": "すべてのBlueprintには、現在、インタラクティブな……が付属しています。",
-    "subtitleHighlight": "16:9 ナレーション付きストーリーボード・プレーヤー",
-    "subtitleMid": "イラスト付きの章（最大15章）、映画さながらのナレーション、ジャンルに合わせたBGM、そしてクリエイターが公開する多言語音声までを完備。リンクを1つ共有するだけで、即座に認識のすり合わせやクライアントの承認を得ることができます。",
-    "subtitleBefore": "前に",
-    "subtitleTail": "本格的な4K映像制作に取り組む",
-    "stage1": {
-      "pill": "ステージ1 · 30分以内",
-      "subPill": "自動セルフサービス",
-      "title": "共有ブループリント＆15章構成のストーリーボード・プレーヤー",
-      "desc": "すぐに作成・共有できる、完成された再生可能なビジュアル・ピッチです。ストーリー展開の検証や家族の思い出の収集、あるいは制作費を投じる前のクライアントからの承認獲得に最適です。",
-      "bullets": [
-        {
-          "lead": "16:9 シネマ・ストーリーボード・プレーヤー：",
-          "body": "Blueprintの最上部から、再生／一時停止、チャプター・フィルムストリップ・ナビゲーション、スクラバー、キャプション、フルスクリーン機能に直接アクセスできます。"
-        },
-        {
-          "lead": "映画的なナレーション＋BGM：",
-          "body": "格調高いナレーションに、ジャンルに合ったBGMを組み合わせ、各章の変わり目にはスムーズに音量を下げる処理を施しています。"
-        },
-        {
-          "lead": "クリエイターが管理する多言語音声：",
-          "body": "Studioから意図した音声言語を公開すれば、視聴者はスムーズに言語を切り替えられます。その際、意図しない生成やクレジットの無駄な消費は一切発生しません。"
-        },
-        {
-          "lead": "即時共有リンクと承認：",
-          "body": "家族、投資家、またはクライアントにリンクを1つ送るだけで、視聴、試聴、コメント、そして承認を行ってもらえます。"
-        }
-      ],
-      "tags": [
-        "ナレーション付きの章（最大15章）",
-        "ジャンル適合スコア",
-        "保護された読み取り専用リンク"
-      ]
-    },
-    "stage2": {
-      "pill": "ステージ2 · Blueprintの承認時",
-      "subPill": "シネマ設備の全面アップグレード",
-      "title": "フル4K映像制作・上映ルーム",
-      "desc": "全15章のブループリントが確定・承認されれば、キャラクター、衣装、ストーリーの要点をすべて維持したまま、手戻りなしでシーンごとの4K制作へとシームレスに移行できます。",
-      "bullets": [
-        {
-          "lead": "完全版制作台本・コンティニュイティ・アーカイブ：",
-          "body": "承認済みの各章を、キャラクターの顔立ち、衣装、ロケーション、小道具を確定させた、ショット単位のスクリプトへと展開してください。"
-        },
-        {
-          "lead": "マルチボイス・ダイアログ、SFX、スコアのミキシング：",
-          "body": "個々のキャラクターのボイスをキャスティングし、独自の効果音や特注の楽曲を重ね合わせ、Screening Roomでプレビューを行います。"
-        },
-        {
-          "lead": "4K静止画、フルモーションVeo/Omniクリップ、70言語以上の吹き替え：",
-          "body": "全員がストーリーに合意して初めて、即日4Kシネマカットを納品したり、フルモーションのエピソード用マスターをレンダリングしたりします。"
-        }
-      ],
-      "tags": [
-        "レンダリング費用の無駄をゼロに",
-        "4Kシネマ＆フルモーション対応"
-      ]
-    },
-    "scenarios": [
-      {
-        "title": "クリエイター・映画制作者",
-        "body": "30分以内に15章のナレーション付き絵コンテを生成し、4Kレンダリング前に構成と共鳴度を検証できます。"
-      },
-      {
-        "title": "家族・メモワール制作",
-        "body": "自動生成したブループリントのリンクを家族に共有し、本制作前に思い出や修正点を集約できます。"
-      },
-      {
-        "title": "ホワイトラベル映像制作事業者",
-        "body": "顧客の実写真反映や1080p絵コンテMP4にも対応した自社ブランド設計図を自動提供し、本制作費を使う前に見積依頼で安全に停止します。"
-      }
-    ],
-    "ctaPrimary": "ライブ共有型 Blueprint プレーヤーを体験する",
-    "ctaSecondary": "ライブ制作の事例を見る"
-  },
-  "sceneProductionLine": {
-    "badge": "プロダクションステージ内部 · 5ステージ・シーン制作パイプライン",
-    "titleLead": "専門家によるベースラインから始める。",
-    "titleAccent": "あらゆる詳細を、分かりやすい言葉で指示してください。",
-    "subtitle": "空白のプロンプトに悩む必要はありません。SceneFlowは全5ステージ（準備・音声・映像・レビュー・納品）で映画品質のベースラインを自動構築し、音声やテキストで1カットずつ演出できます。",
-    "modeBaseline": "1. 専門家によるベースライン",
-    "modeDirected": "2. 話すか入力して指示する",
-    "stationPrefix": "ステージ",
-    "overrideActive": "ディレクターによる上書きが有効 · ベースラインを表示",
-    "viewingBaseline": "ベースラインを表示 · 指向性プレビュー",
-    "stationOutput": "ステージ出力:",
-    "nextPrefix": "次：",
-    "step1Label": "ステップ1 · 専門家によるベースライン",
-    "autoBuilt": "自動構築",
-    "step2Label": "ステップ2 · 行き先を話すか入力する",
-    "appliedLabel": "応募済み ✓",
-    "clickToPreview": "クリックしてプレビュー",
-    "resultLabel": "結果:",
-    "bottomNote": "1ショットを音声・テキストで細部演出することも、全5ステージを制作エージェントに自動実行させることも可能です。",
-    "ctaExamples": "実際に試せる例を見る",
-    "ctaStartDirecting": "スタジオでのディレクションを開始する",
-    "phases": {
-      "prep": "準備",
-      "sound": "音声",
-      "visuals": "映像",
-      "review": "レビュー",
-      "deliver": "納品"
-    },
-    "stations": {
-      "direction": {
-        "label": "方向",
-        "phaseLabel": "1. 準備",
-        "tagline": "最初の1フレームがレンダリングされる前に、すべてのショットが計画されています。",
-        "headline": "映画としての確固たる基準を土台にし、その上で、すべてのショットを演出する。",
-        "baselineTitle": "完全なショット別ベースライン",
-        "baselineSummary": "SceneFlowは、各ショットのカメラフレーミング、レンズ、ブロッキング、ペース配分、音声キュー、音楽のビート、スチール画像、および動きの意図を自動的に作成します。",
-        "directorCommand": "ショット3は、肩越し（OTS）のタイトな手持ち撮影とし、カットの前に震える手を2秒間捉え続け、照明を冷たい色味のナトリウム灯の光へと切り替えてください。",
-        "directedOutcome": "ショット3では、オーディオ、静止画、およびクリップの各プロンプトにおいて、フレーミング、レンズ（35mmから85mmへ変更）、ホールド時間、照明の雰囲気が更新されますが、ショット1、2、4は変更されません。",
-        "deliverable": "構成的ショット指示パック（カメラ・音声・音楽・スチール・クリップ）",
-        "nextStationLabel": "1. 準備 · 継続性",
-        "badges": [
-          "あらゆるショットを網羅",
-          "音声またはテキスト",
-          "ゼロプロンプト構文"
-        ]
-      },
-      "audio": {
-        "label": "セリフ＆効果音",
-        "phaseLabel": "2. 音声",
-        "tagline": "70以上の言語による、ショットごとのセリフと効果音。",
-        "headline": "すべてのショットにおいて、キャラクターの直接的なセリフと、必然性のある効果音を配置。",
-        "baselineTitle": "キャストに合わせたボイスとタイミングを合わせた効果音",
-        "baselineSummary": "すべてのセリフはキャストの確定済みボイスプロファイルで収録され、ビートに合わせた環境音（SFX）と組み合わされています。70以上の言語へのローカライズに対応可能です。",
-        "directorCommand": "マーカスのセリフは、独り言に近いような、より抑えたトーンで語らせてください。そして、その「間」の背後に、変圧器が発する重厚な金属的な唸り音と、遠くで吹く雪混じりの風の音を重ねてください。",
-        "directedOutcome": "ボーカルの表現は静まり返った緊張感のあるトーンへと変化し、同時に2つの独立したSFXステムがビートマーカーに固定され、すべてのターゲット言語トラックで同期されます。",
-        "deliverable": "ショットごとのセリフおよびSFXステム（70以上の言語に対応）",
-        "nextStationLabel": "2. 音声 · ナレーション",
-        "badges": [
-          "70以上の言語",
-          "キャスト音声ロック",
-          "ショットごとの効果音"
-        ]
-      },
-      "narration": {
-        "label": "ナレーション",
-        "phaseLabel": "2. 音声",
-        "tagline": "物語を前進させる、複数のショットにまたがるナレーション。",
-        "headline": "複数のショットにわたり、独自のナレーション・オーバーレイを織り交ぜます。",
-        "baselineTitle": "ストーリーテラー・オーバーレイ・トラック",
-        "baselineSummary": "トレーニング用コンテンツ、回想録、ドキュメンタリー、物件紹介ツアーなどに最適化された、複数のショットにまたがってシームレスに流れる専用のナレーション・トラックを追加できます。",
-        "directorCommand": "ショット2から4にかけて、この変電所がなぜ市にとって重要だったのかを説明する、温かみのある回想的なナレーションを挿入してください。そのナレーションは、アークフラッシュが発生する直前で終わるようにします。",
-        "directedOutcome": "カット2から4にかけて、自然な呼吸の「間」と自動的な音楽のダッキングを伴う、連続したマルチショットのナレーションが展開されます。",
-        "deliverable": "連続マルチショット・ナレーション・オーバーレイ",
-        "nextStationLabel": "2. 音声 · 音楽",
-        "badges": [
-          "複数のショットにまたがる",
-          "トレーニングと回想録",
-          "自動ダッキング処理済み"
-        ]
-      },
-      "music": {
-        "label": "音楽",
-        "phaseLabel": "2. 音声",
-        "tagline": "感情の起伏に合わせて制作された、特注の映画的スコア。",
-        "headline": "シーンを前進させるオリジナル楽曲を制作・演出する。",
-        "baselineTitle": "ジャンルに適合したアンダースコア・キュー",
-        "baselineSummary": "SceneFlowは、セリフやナレーションのための十分なスペースを確保しつつ、映画品質の楽器編成でシーンの感情的な盛り上がりを演出します。",
-        "directorCommand": "階段を降りていく間はストリングスを控えめに響かせ、銅製のバスバーが発火した瞬間に、低音金管楽器と脈動するようなパーカッションを大きく盛り上げてください。",
-        "directedOutcome": "ダイナミックな緊張感のカーブが、抑制されたストリングスからブラスのクレッシェンド、そしてパーカッシブなピークへと展開し、映像の「点火」の瞬間に正確にヒットします。",
-        "deliverable": "演出指定付きオリジナル・スコア・ステム",
-        "nextStationLabel": "3. 映像 · スチール写真",
-        "badges": [
-          "カスタム・スコア・キュー",
-          "テンションカーブ同期",
-          "セリフのヘッドルーム"
-        ]
-      },
-      "continuity": {
-        "label": "継続性",
-        "phaseLabel": "1. 準備",
-        "tagline": "8Kマスターからのリファレンス抽出、RGBA切り出し、およびJITロック。",
-        "headline": "不変の要素を固定しましょう。8Kマスターを拡大表示し、位置ずれのないリファレンスとして活用します。",
-        "baselineTitle": "シーンスコープの参照行列 (Nano Banana 3)",
-        "baselineSummary": "キャスト、衣装、ロケーション、小道具を固定したプリレンダリング素材と、Nano Banana 3の8Kマスターからリファレンスに合わせてズーム・クロップした映像や透過RGBAカットアウトを組み合わせます。これにより、世代ごとに品質が劣化・乖離する別々の素材を使うのではなく、単一のマスターからピクセル単位で正確なディテールプレートを抽出することが可能になります。",
-        "directorCommand": "承認済みの金庫の確立ショット（エスタブリッシング・ショット）を8Kにアップスケールし、焦げたコントロールパネルを固定プロッププレートとしてクロップした上で、雪で濡れたマーカスのオレンジ色の作業着をRGBAカットアウトとして切り出してください。",
-        "directedOutcome": "コアとなるアイデンティティを維持したまま、8Kマスターからピクセル単位で正確な小道具や衣装の参照用プレートを生成できます。生成にかかる追加コストはゼロであり、以前のシーンが上書きされることもありません。",
-        "deliverable": "検証済みキャスト、8Kクロップ済みプロップ／セットプレート、およびRGBAカットアウト",
-        "nextStationLabel": "2. 音声 · セリフ＆効果音",
-        "badges": [
-          "8K ズーム・トゥ・リファレンス",
-          "RGBAカットアウト (NB3)",
-          "1対1のアイデンティティ・ロック"
-        ]
-      },
-      "stills": {
-        "label": "スチール写真",
-        "phaseLabel": "3. 映像",
-        "tagline": "Nano Banana 3：キーフレーム、ハードマスクの修正、および8Kアップスケール。",
-        "headline": "4K/8Kのアクション・キーフレームを配置し、ピクセル単位で固定されたマスクを使って細部を調整します。",
-        "baselineTitle": "連続性固定キーフレーム ＆ ハードマスク・スタジオ",
-        "baselineSummary": "4Kシネマカットや精密なモーション・プリビジュアライゼーションにそのまま使える鮮明なアクション・スチルを生成し、続いて「Nano Banana 3」ハードマスクを描画して小道具、看板、あるいは手などを修正します。その際、マスクされていないピクセルはすべて保護され、変更が加えられることはありません。",
-        "directorCommand": "頭上のテレメトリー表示のみを鮮明な緑色の蛍光文字としてマスクし、濡れた床面にコロナの反射を広げてください。その際、3人の演者全員とカメラのフレーミングはピクセル単位で完全に固定（ロック）した状態を維持してください。",
-        "directedOutcome": "Nano Banana 3は、出演者の顔、衣装、背景の建築物などを完全に維持したまま、マスクされた表示領域のみを再生成し、4K/8Kマスタリングに対応可能な状態にします。",
-        "deliverable": "承認済み4K/8Kアクションスチル（マスク調整済み・マスター作成可能）",
-        "nextStationLabel": "3. 映像 · クリップ",
-        "badges": [
-          "ピクセル固定マスク",
-          "4K・8Kアップスケール",
-          "正確な動作のプレビジュアライゼーション"
-        ]
-      },
-      "clips": {
-        "label": "クリップ",
-        "phaseLabel": "3. 映像",
-        "tagline": "マスター映像に組み込めるよう制作された、フルモーションのショット。",
-        "headline": "シーン、チャプター、マスターへと編集可能なフルモーション・クリップを演出する。",
-        "baselineTitle": "モーション主導型シーンクリップ",
-        "baselineSummary": "承認済みの4Kキーフレームは、一貫性が確保されたフルモーション・クリップへとアニメーション化されます。これらは、完全なシーン、チャプター、そしてマスター動画へとスムーズにつなぎ合わせられるよう設計されています。",
-        "directorCommand": "ショット4は、頭上のアークライトを明滅させながら、ゆっくりと前進するドリー撮影にしてください。カメラを急激に振るような動きは一切避け、マテオの足さばきが地に足のついた自然なものになるようにします。",
-        "directedOutcome": "フルモーション・クリップは、制御されたドリーの物理挙動、リアルなアーク・フリッカー、そしてクリーンなカットイン／カットアウト処理を伴い、承認済みの開始フレームに正確に固定されます。",
-        "deliverable": "フルモーション・クリップ → シーン、チャプター、マスター動画",
-        "nextStationLabel": "4. レビュー · FlowDirector",
-        "badges": [
-          "フルモーション・クリップ",
-          "シーン → チャプター → マスター",
-          "キーフレーム固定"
-        ]
-      },
-      "flowdirector": {
-        "label": "FlowDirector",
-        "phaseLabel": "4. レビュー",
-        "tagline": "あらゆる工程で、あなたを監督・指導するAIディレクター。",
-        "headline": "静止画、クリップ、シーン全体をAIが専門的にレビューし、具体的な改善策を提示します。",
-        "baselineTitle": "撮影およびコンティニュイティの自動監査",
-        "baselineSummary": "FlowDirectorは、すべての静止画、動画クリップ、および編集済みシーンを検証し、連続性の不整合、視線の不自然な途切れ、ペースの乱れ、そして具体的な修正が必要な箇所を特定します。",
-        "directorCommand": "ショット1から6まで、コンティニュイティやアイラインの不整合がないか確認し、ショット4には推奨されているタイトなフレーミングを適用してください。",
-        "directedOutcome": "FlowDirectorは、ショット4における微妙な視線の不整合を検出し、ワンクリックでピンポイントの修正を適用し、シーンの完成度を86%から98%に引き上げます。",
-        "deliverable": "QC確認済みスチール・クリップ・シーンカット",
-        "nextStationLabel": "5. 納品 · ミキサー",
-        "badges": [
-          "スチール · クリップ · シーン",
-          "具体的な改善につながるフィードバック",
-          "ワンクリック応募"
-        ]
-      },
-      "mixer": {
-        "label": "ミキサー",
-        "phaseLabel": "5. 納品",
-        "tagline": "フルモーション・シーンに対する完全な編集権限。",
-        "headline": "単一の放送用タイムライン上で、すべてのカット、ステム、フェードを微調整できます。",
-        "baselineTitle": "事前同期済みマルチトラック・シーン・アセンブリ",
-        "baselineSummary": "フルモーション・クリップ、セリフ、ナレーション、SFX、オリジナル・スコアが、編集の完全な精度を確保できるよう、マルチトラック・タイムライン上で事前に構成された状態で提供されます。",
-        "directorCommand": "ショット2の冒頭を0.5秒カットし、トランスのハムノイズに対してナレーションのレベルを2dB上げ、音楽の末尾をブラックアウトまで延ばしてください。",
-        "directedOutcome": "ショット2はすっきりと引き締まり、ナレーションのオートメーションカーブはハムノイズの箇所で+2dB持ち上がり、スコアの末尾はスムーズにフェードアウトへと収束していきます。",
-        "deliverable": "放送用ミックス済みフルモーション・シーン・マスター",
-        "nextStationLabel": "5. 納品 · ストリーム",
-        "badges": [
-          "マルチトラックNLE",
-          "完全な編集制御",
-          "放送レベル"
-        ]
-      },
-      "streams": {
-        "label": "ストリーム",
-        "phaseLabel": "5. 納品",
-        "tagline": "演出された一つのシーン。世界中のあらゆる言語での配信。",
-        "headline": "単一のカットから、同期された多言語ストリームを管理・配信します。",
-        "baselineTitle": "マスターカット ＋ ローカライズ版ストリームハブ",
-        "baselineSummary": "映像編集、SFX、音楽を一度確定させれば、再編集やタイミングのズレを生じさせることなく、同期された複数の言語ストリームを管理できます。",
-        "directorCommand": "オリジナルのSFXとスコアのミックスを維持したまま、このロック済みカットからスペイン語、日本語、ポルトガル語のストリームを公開してください。",
-        "directedOutcome": "ローカライズされた3つの音声ストリームが、マスター映像、SFX、およびスコアとフレーム単位の精度で完全に同期し、世界規模での上映や書き出しが可能な状態となります。",
-        "deliverable": "多言語グローバル・マスター・ストリーム",
-        "nextStationLabel": "1. 準備 · 方向",
-        "badges": [
-          "多言語ストリーム",
-          "確定済みSFX・スコア",
-          "グローバル配送"
-        ]
-      }
-    },
-    "stagePrefix": "ステージ",
-    "stageToolsLabel": "ツール",
-    "stageSummaries": {
-      "prep": "カメラ構図の設計とキャスト・背景参照の固定",
-      "sound": "キャスト音声・ナレーション・専用スコア生成",
-      "visuals": "4Kキーフレーム静止画・マスク修正・動画クリップ",
-      "review": "AI映像品質チェックとワンクリック修正",
-      "deliver": "マルチトラック編集と70言語以上の吹替配信"
-    }
-  },
-  "keyFeaturesExtras": {
-    "subtitleUnified": "Interactive Studio Atlasで、あらゆる画面やコントロールを確認したり、未編集のライブキャプチャを視聴したり、ユースケース別に閲覧したりできます。",
-    "tabStudioAtlas": "スタジオ・アトラス",
-    "tabStudioAtlasTitle": "7つのスタジオ画面、40のワークスペース、および7言語のガイドナレーションをすべて確認してください。",
-    "tabLiveWalkthroughs": "ライブ・ウォークスルー",
-    "tabLiveWalkthroughsTitle": "SceneFlow Studioの、編集されていない実際のアプリ内操作デモ動画をご覧ください。",
-    "atlasStatsSuffix": "主要画面 · ワークスペース · コントロール · 7言語対応スタジオボイス",
-    "atlasHeadline": "すべての画面、タブ、コントロールを、こちらでご確認ください。",
-    "atlasDescription": "以下のワークスペースからいずれかを選択すると、新しいウィンドウを開くことなく、Spotlight X-Rayピン、即時コントロール検索、7言語対応のガイドナレーションを備えた「Interactive Studio Atlas」をインラインで展開できます。",
-    "showAtlasCta": "インタラクティブ・スタジオ・アトラスを表示",
-    "atlasScreens": {
-      "dashboard": {
-        "title": "ダッシュボード",
-        "badge": "司令センター"
-      },
-      "projects": {
-        "title": "プロジェクト",
-        "badge": "かんばん＆カタログ"
-      },
-      "series-room": {
-        "title": "Series Room",
-        "badge": "共有の聖書と正典"
-      },
-      "producer-team": {
-        "title": "プロデューサー＆チーム",
-        "badge": "エージェンシー・ホワイトラベル"
-      },
-      "blueprint-room": {
-        "title": "Blueprint Room",
-        "badge": "スクリプトおよびレゾナンスのQA"
-      },
-      "production-stage": {
-        "title": "Production Stage",
-        "badge": "5ステージ・シーン制作パイプライン"
-      },
-      "screening-room": {
-        "title": "試写室",
-        "badge": "レビューと世界への輸出"
-      }
-    },
-    "tourBadge30s": "30代向けツアー"
-  },
-  "monetizeHub": {
-    "eyebrow": "Act 03 · SceneFlowの収益化方法 · 単一のクレジットエンジン · 2つの構築手法",
-    "titleLead": "1基の量産エンジンを～に変える",
-    "titleAccent": "2つの自動化された収益モデル",
-    "subtitle": "クリエイターとして映画・ドキュメンタリー・ポッドキャストのシリーズを量産するか、レベニューシェア0%の100%ホワイトラベル制作スタジオとしてクライアント案件を納品できます。",
-    "mobileTabSocial": "クリエイター",
-    "mobileTabWhiteLabel": "ホワイトレーベル・スタジオ",
-    "social": {
-      "eyebrow": "パス 1 · クリエイター · SNS＆スマートTV収益化",
-      "title": "映画、ドキュメンタリー、ポッドキャスト シリーズ",
-      "badge": "自動化あり",
-      "formats": [
-        "映画シリーズと映画",
-        "ドキュメンタリーシリーズ",
-        "自動化されたポッドキャスト シリーズ",
-        "70 以上の言語 MLA"
-      ],
-      "description": "Continuity Vault に 1 つのユニバースをロックし、映画シリーズ、ドキュメンタリー、ビデオ ポッドキャスト全体で繰り返し発生するエピソードを自動化します。スタック YouTube スマート TV ミッドロール AdSense ($4 ～ $10+ RPM)、自動ショート/リール クリップ パック、70 以上の言語の MLA リーチ、ブランド スポンサーシップ、Patreon & Tubi/FAST ライセンス。",
-      "bullets": [
-        {
-          "lead": "30 分未満:",
-          "body": "完全な 4K 制作前に、イラスト入りの 15 章のナレーション付きストーリーボード プレーヤーをスコアとともに共有します"
-        },
-        {
-          "lead": "自動化されたシリーズ パイプライン:",
-          "body": "バッチエピソードのディレクション、70 を超える言語の MLA オーディオ トラック、および 1 時間ごとの YouTube Hype 開始アラート"
-        },
-        {
-          "lead": "",
-          "body": "YPP の収益化と広告 RPM を保護するために構築された Audience Resonance™ ストーリー QA"
-        }
-      ],
-      "ctaPrimary": "クリエイター向けを見る",
-      "ctaSecondary": "クレジット価格を表示する"
-    },
-    "whitelabel": {
-      "eyebrow": "パス 2 · ホワイトラベル映像制作事業者",
-      "title": "自社ブランド受託制作スタジオ",
-      "badge": "売上シェア 0%",
-      "formats": [
-        "ビデオメモワール",
-        "ブランド・PR映像",
-        "研修・マニュアル",
-        "物件・イベント映像"
-      ],
-      "description": "一括クレジットと80%〜88%の純利益率、100%自社ブランドポータルでSceneFlowを黒子エンジン化。メモワール、ブランド映像、研修、専門領域まで対応します。",
-      "bullets": [
-        {
-          "lead": "自動クライアント設計図＆実写真反映:",
-          "body": "顧客が15章の音声付き絵コンテを作成し、実写真反映や1080p MP4購入後、見積依頼で安全に停止"
-        },
-        {
-          "lead": "見積ゲート＆予算上限付き制作:",
-          "body": "範囲確認後に価格とクレジット上限を設定し、並列エージェントでメモワール・ブランド・研修・8K 360°物件案件を制作"
-        },
-        {
-          "lead": "",
-          "body": "100%ホワイトラベル受付、独自ドメイン、複数PM権限管理、BYOKエンタープライズ対応"
-        }
-      ],
-      "ctaPrimary": "ホワイトラベル・スタジオをチェックする",
-      "ctaSecondary": "ホワイトラベル店舗例を見る"
-    },
-    "filterLabel": "以下を表示：",
-    "filterAll": "両方の道",
-    "filterSocial": "パス 1：クリエイター",
-    "filterWhiteLabel": "パス 2：ホワイトラベル"
-  },
-  "indieMonetization": {
-    "eyebrow": "パス1 · ソーシャルメディアとスマートTVの収益化 · 自動化の活用",
-    "titleLead": "シネマティック、ドキュメンタリー、ポッドキャストのシリーズ制作を自動化する。",
-    "titleAccent": "スマートTVとソーシャルでのリーチを自社で確保する。",
-    "subtitle": "視聴者は、従来のストリーミングアプリよりも、リビングルームのスマートTVでYouTubeのドキュメンタリー、インディペンデント映画、動画ポッドキャストシリーズを視聴する傾向を強めています。シリーズの基本指針（シリーズ・バイブル）を確立し、エピソード制作や70言語以上でのMLA（機械学習支援）吹き替えを自動化することで、ソーシャルメディアとストリーミングという5つの収益源を積み上げ、相乗効果を生み出しましょう。",
-    "smartTvCaption": "リビングルームのスマートTV向け30～60分番組フォーマット",
-    "smartTvBadge": "ShortsのRPMが100倍",
-    "mobileTabs": {
-      "scifi": "映画のような",
-      "docs": "ドキュメンタリー",
-      "podcast": "ポッドキャスト"
-    },
-    "lanes": {
-      "scifi": {
-        "badge": "レーン1 · シネマティック・シリーズ",
-        "metric": "7日間限定ハイプIP",
-        "title": "シェアード・ユニバース形式のSF／ドラマシリーズおよび長編作品",
-        "body": "Series Roomでキャスト、ロケーション、トーンを確定させ、エピソードの継続的な生成を自動化し、テレビ放送用の45～60分（長編映画形式）のカットをパッケージ化します。セリフの整合性管理をVeo 3.1へ、ダイナミックなアクション処理をKlingへと振り分け、その後、放送1時間前のYouTube告知アラートを発信します。"
-      },
-      "docs": {
-        "badge": "レーン2 · ドキュメンタリーシリーズ",
-        "metric": "Tier-1 RPM：4ドル～10ドル以上",
-        "title": "ドキュメンタリー、科学の深掘り、歴史ドキュドラマ",
-        "body": "リビングルームの視聴者は、宇宙、物理学、古代文明、驚異的な工学技術、ビジネスの歴史などを深く掘り下げた30〜60分のコンテンツを積極的に一気見しています。「Express 4K Cinema」と自動化された歴史再現映像を組み合わせることで、極めて低い計算コスト、高い視聴維持率、そして広告主にとって魅力的なRPM（1,000回表示あたりの収益）を実現できます。"
-      },
-      "podcast": {
-        "badge": "レーン3 · ポッドキャスト・シリーズ",
-        "metric": "自動化されたケイデンス",
-        "title": "自動生成ビデオポッドキャスト＆ビジュアル・エッセイ・シリーズ",
-        "body": "一貫したスタジオセットやクローン音声・ライセンス音声を使用し、複数ホストによる番組、調査・解説コンテンツ、あるいは解説者ネットワークを運営しましょう。YouTubeやSpotify向けの16:9動画エピソード、70言語以上に対応したMLA（多言語音声）吹き替え、そして縦型ショート動画（Shorts/Reels）のハイライトクリップを自動生成し、オムニチャネルでのスポンサー収益化を実現します。"
-      }
-    },
-    "stackTitle": "インディーAIスタジオの5層収益スタック",
-    "stackSubtitle": "AdSense（RPM 1.50～10ドル超） · MLA 70社以上 · スポンサー（CPM 15～35ドル） · Patreon · Tubi/FAST（IP 100%保有）",
-    "stackNote": "継続性が確保された単一のIPポートフォリオ · 複利的に拡大する5つの収益源",
-    "layers": [
-      {
-        "tag": "RPM $1.50～$10+",
-        "title": "スマートテレビ向けミッドロールAdSense",
-        "detail": "30〜60分程度のドキュメンタリー、科学の深掘り解説、インディーズ映画といった、視聴者がリラックスしてじっくり楽しめるコンテンツは、4〜6枠以上のミッドロール広告枠と、リビングのテレビ視聴における高単価なCPM（インプレッション単価）をもたらします。これは、ShortsのRPM（1,000回再生あたりの収益）である0.03ドルと比較して、100倍も高い収益性です。"
-      },
-      {
-        "tag": "2～4倍のグローバルなリーチ",
-        "title": "70言語以上対応 MLAマルチプライヤー",
-        "detail": "映像を再編集することなく、「多言語音声」機能を使用して、スペイン語、ポルトガル語、ヒンディー語、アラビア語、日本語、タイ語のネイティブ音声トラックを同一のYouTube動画に追加できます。"
-      },
-      {
-        "tag": "CPM 15～35ドル",
-        "title": "ミッドロール・ブランド・スポンサーシップ",
-        "detail": "テクノロジー、ゲーミング、VPN、教育、AI分野のスポンサーは、単なる登録者数ではなく、平均的な再生の伸び（ビュー・ベロシティ）を基準に広告枠を購入します。これにより、大きな反響を呼んだエピソードは、5,000ドルから15,000ドル超のスポンサー付きコンテンツへと変わります。"
-      },
-      {
-        "tag": "月額1,000ドル〜10,000ドル以上",
-        "title": "Patreon、メンバーシップ、有料ハイプ",
-        "detail": "ローンチ週に、先行アクセス、シリーズ・バイブル、制作の舞台裏、ストーリー投票、YouTubeの「Paid Hype」などを活用し、熱心なファンを継続的なメンバーへと転換させましょう。"
-      },
-      {
-        "tag": "知的財産権を100%保持する",
-        "title": "TubiおよびFAST向けカタログ・ライセンス供与",
-        "detail": "IP（知的財産権）を完全に保持したまま、完成済みの45～90分の長編作品や複数エピソードからなるシリーズをパッケージ化し、Tubi、Freevee、Filmhubでの非独占的なFAST配信契約を締結する。"
-      }
-    ],
-    "safeguardBadge": "YouTubeの「不真正なコンテンツ」に関するポリシーをクリアし、広告RPMを保護するように設計されています。",
-    "safeguardBody": "YouTubeは、プロンプトを大量投入しただけのありきたりな動画の収益化を停止する一方で、人間が主導して制作した独創的なストーリー重視の作品は積極的に評価・優遇しています。SceneFlowは、バラバラだった6つのサブスクリプションサービスを統合し、Audience Resonance™によるストーリー品質検証（QA）、Continuity Vault（一貫性保持機能）、VeoとKlingを組み合わせたハイブリッド・モーション生成、70言語以上に対応したMLA同期、そして公開直後の盛り上がりを捉える「Hour-1 Hype Launch Alerts」といった機能を提供します。",
-    "safeguardBullets": [
-      "ストーリーの展開をしっかりと維持（単なる断片的なクリップの羅列ではない）",
-      "YouTube Hype用7日間メールトリガー機能",
-      "合成メディアの開示とRPMガードレール"
-    ],
-    "ctaPrelaunch": "ローンチ前のアクセスをリクエストする",
-    "ctaLaunch": "インディースタジオを立ち上げる（9ドル）",
-    "ctaCompare": "クリエイタープランとスタジオプランを比較する"
-  },
-  "videoServicesExtras": {
-    "pathBadge": "パス2 · ホワイトラベル・クライアント・スタジオ",
-    "mobileStrip": {
-      "blueprint": "ブループリント",
-      "express4k": "10～15m Express 4K",
-      "fullMotion": "ハイブリッド4K機能",
-      "netSuffix": "ネット"
-    },
-    "ladderDisclosureTitle": "クライアント向けオファーの段階構成例（49ドル / 149ドル / 699ドル ※設定は任意）と利益率の計算",
-    "ladderDisclosureSubtitle": "人件費控除前の利益率 86%～92% · SceneFlowへのレベニューシェア 0% · プラットフォーム利用料（Pro：月額149ドル、Scale：月額499ドル）との比較",
-    "ladderEyebrow": "クライアント向け料金設定の例（$49 / $149 / $699） · SceneFlow SaaSの利用料金とは別",
-    "ladderTitle": "自動生成された設計図から、見積もり承認を前提とした4K制作に至るまで、86%～92%の労務費控除前利益率を確保",
-    "zeroRevShare": "SceneFlow レベニューシェア 0%",
-    "creditTiersLink": "SceneFlowプラットフォームのプラン（Pro $149 · Scale $499） →",
-    "tiers": [
-      {
-        "price": "49ドル",
-        "offer": "自動ブループリント＋写真の類似性パス",
-        "badge": "クライアント費用の例・自己負担での初回受付",
-        "compute": "約4ドルのコンピュート",
-        "pm": "0分 PM ($0)",
-        "profit": "+45ドルの純利益",
-        "margin": "約92%の利益率",
-        "detail": "クライアントからのヒアリングを自動化し、ナレーション付き15章構成の絵コンテを作成します。実写の再現性を高める調整やARでの確認もオプションで利用可能です。レンダリングの予算を確定させる前に、「見積もり依頼」の段階でスムーズに手続きを止めることができます。"
-      },
-      {
-        "price": "149ドル",
-        "offer": "4K達成記念トリビュート動画（10～15分）",
-        "badge": "クライアント料金の例・即日納品",
-        "compute": "約17ドルのコンピューティング費用",
-        "pm": "PM 約1時間（約35ドル）",
-        "profit": "+97ドルの純利益",
-        "margin": "陣痛開始前：約89%",
-        "detail": "即日仕上げの10〜15分間「エクスプレス4Kトリビュート」（演出付きカット約110点、音声クローンとBGMを2〜4時間で作成）、または30〜60分間の本格的な「長編回想録」へのアップグレードも可能です（制作費299〜399ドル ＋ コンピューティング費用32〜51ドル）。"
-      },
-      {
-        "price": "699ドル",
-        "offer": "ハイブリッド・フルモーション4Kドキュメンタリー（30～50分）",
-        "badge": "クライアント料金例：フラッグシップ・パッケージ",
-        "compute": "約98ドルのコンピューティング",
-        "pm": "午後 約3時間（約105ドル）",
-        "profit": "+496ドルの純利益",
-        "margin": "陣痛開始前 約86%",
-        "detail": "フルモーションOmniヒーローシーン（15%）＋Smart 4K Express（85%）、クライアントクレジット枠、FlowDirectorによるQA、スクリーニングルームでの承認、および70言語以上の吹き替え。"
-      }
-    ],
-    "previewStorefrontDemo": "ホワイトラベルのクライアント向けストアフロントのサンプルをプレビューする →",
-    "previewStorefrontShort": "ホワイトラベルのクライアント向けストアフロントのサンプルをプレビューする →",
-    "proMath": {
-      "title": "プラットフォーム費用：月額149ドル（Operator Pro） · 月額3,500クレジット",
-      "badge": "卸売コンピュート価格の1.35倍 ＋ クレジット追加購入（1クレジットあたり0.01ドル）",
-      "item1Lead": "10～15分のトリビュート（149ドル） · 30～60分の特集（299～399ドル）：",
-      "item1Body": "149ドルの「Tribute」（10～15分）では約17ドル（人件費控除前の利益率約89%）、299～399ドルの「Feature」（30～60分）では32～51ドル（人件費控除前の利益率約87～89%）の計算となります。",
-      "item2Lead": "ハイブリッド・フルモーション4Kドキュメンタリー（699ドル）：",
-      "item2Body": "計算コスト約98ドル（Omni 15% + Smart 4K 85%）＋PM工数約3時間 → クライアントへの請求額699ドル（例）＝ 差額496ドル（人件費控除前の利益率約86%）。最初の1件の受注で、Operator Proの費用を3回分回収可能。"
-    },
-    "scaleMath": {
-      "title": "プラットフォーム費用：月額499ドル（Agency Scale） · 月間12,000クレジット",
-      "badge": "卸売価格の1.30倍 · 22時枠 · BYOK 15%",
-      "item1Lead": "大量処理対応 Express 4K スレート：",
-      "item1Body": "月間12,000クレジット（初期付与）と最安値の卸売レート（1.30倍）により、10〜15分の「Tribute」動画7本以上（149ドル相当）または60分の「Feature」動画3本（349ドル相当）を制作可能。追加クレジットは1クレジットあたり0.01ドルで購入でき、収益分配（レベニューシェア）は0%です。",
-      "item2Lead": "代理店およびブローカーの混成ラインナップ：",
-      "item2Body": "ハイブリッド・フルモーション4K作品（計算コスト約98ドル／販売価格699ドル）と30～60分のエクスプレス作品（計算コスト約42ドル／販売価格349ドル）は、250ドル／25,000クレジット（1クレジットあたり0.0100ドル）のまとめ買いチャージを除き、月間5,000～10,000ドル超の売上を生み出します。"
-    },
-    "realEstateHubEyebrow": "業界特化型ホワイトラベル・ソリューション：不動産向け「True-Space」360°＆リビングツアー",
-    "realEstateHubTitle": "不動産向け360°＆リビングツアー・スタジオ、回想録作成サービス、またはエージェンシーをホワイトラベルで立ち上げましょう。",
-    "realEstateHubDesc": "未加工のスマートフォン写真から、継ぎ目のない「True-Space」360度ルーム、バーチャルな整理・装飾（デクラター＆デコ）、実際の生活シーンを想起させる動画コンテンツ、そして多言語（英語・スペイン語・日本語・タイ語）対応の15分間ソーシャルツアーを生成します。対象物件は、15万ドルのコンドミニアムから1,000万ドルの高級邸宅まで幅広く対応可能です。",
-    "realEstateHubCta": "不動産360°＆リビングツアー",
-    "memoirHubCta": "ビデオ回想録",
-    "indieStudiosHubCta": "インディー＆ブランド・スタジオ",
-    "modularAddons": {
-      "disclosureTitle": "モジュール式ホワイトラベル・アドオン（追加ツアー、Vault、シート）",
-      "disclosureSubtitle": "月間150クレジット（ツアー枠） · ストレージ追加：100GBあたり15ドル · 一時停止：月額19ドル · 追加シート：1席あたり29ドル",
-      "eyebrow": "モジュール式ホワイトラベル・アドオン · VSP入力価格設定",
-      "heading": "ホスト型ポータル、コンティニュイティ・ボルト、オペレーター・シートをオンデマンドで拡張",
-      "pricingNote": "VSPは、顧客向けの価格設定やバンドルを独自に決定します。",
-      "items": [
-        {
-          "title": "実施中の没入型ツアー枠",
-          "price": "月額150クレジット（約1.50ドル）",
-          "detail": "各プランに含まれる枠数（Proは15件、Scaleは60件）を超えて公開される物件・クライアント向けツアー1件につき。再生時のクレジット消費は0。"
-        },
-        {
-          "title": "追加のコンティニュイティ・ボルト・ストレージ",
-          "price": "100 GBあたり月額15ドル追加",
-          "detail": "含まれるストレージ容量（Pro：150 GB、Scale：750 GB）を超えて、アクティブなクライアントアセットおよびキャストの保持容量を拡張します。"
-        },
-        {
-          "title": "Vaultホスティング一時停止モード",
-          "price": "月額19ドル",
-          "detail": "季節的な閑散期には、クライアント向けのスクリーニングルームのリンクやコンティニュイティ・ボルトを「読み取り専用」の状態で維持してください。"
-        },
-        {
-          "title": "カスタムドメインとPM用追加シート",
-          "price": "Scaleに含まれる · +$29/席",
-          "detail": "Operator Proでは3シート、Agency ScaleではPM向け10シートに加え、カスタムドメイン、RBAC、クレジット使用制限機能（ガードレール）が利用可能です。"
-        }
-      ]
-    },
-    "trustStrip": {
-      "zeroLoginWhiteLabel": "ログイン不要のホワイトラベル",
-      "expressMotionFirewall": "Express 4K モーション・ファイアウォール",
-      "photosNeverTrainAi": "クライアントの写真はAIの学習には一切使用されません。"
-    },
-    "expand": "展開する",
-    "collapse": "折りたたむ",
-    "longformCraftDisclosureTitle": "クライアント向け納品物の確認：68分間のライフストーリー＆不動産リノベーション作品",
-    "condoLiveCta": "18万5千ドルのコンドミニアムを360度ビューで体験"
-  },
-  "immersiveTour": {
-    "eyebrowPrimary": "不動産向けオプション・アドオン · SceneFlow イマーシブ・ツアー™",
-    "eyebrowSecondary": "Nano Banana 3 搭載 · 8K 360° & 3Dデプス",
-    "titleLead": "～で不動産パッケージをワンランク上のものに",
-    "titleAccent": "SceneFlow イマーシブ・ツアー™",
-    "subtitle": "不動産物件の販売において、プロモーション動画やメインのウォークスルー動画に加え、購入検討者にユニークでインタラクティブな360度体験を提供する、高利益率なオプションサービスです。「SceneFlow Blueprint & Production」で一度制作すれば、「静止画＋音声のみ」（低コストかつ即日納品が可能）または「フルモーション動画」（PM監修の4Kフライスルー、リフォームのビフォー・アフター、ライブイベント、多言語対応エージェントとの同期など）の形式で提供できます。完全なホワイトラベル対応で、あらゆる不動産会社のウェブサイトに埋め込み可能です。",
-    "ctaExperienceDemo": "ライブツアーを体験する (/tour/demo)",
-    "ctaStudio": "ホワイトラベル・ツアー・スタジオ",
-    "tab360": "8K 360度ルームパノラマ",
-    "tabAerial": "4K空撮フライスルー",
-    "roomGreatRoom": "オーシャンフロント・グレートルーム",
-    "roomGreatRoomShort": "グレートルーム 360°",
-    "roomKitchen": "シェフ仕様キッチンのリフォーム",
-    "roomKitchenShort": "シェフズ・キッチン 360°",
-    "aerialLocationBadge": "カリフォルニア州マリブ · ゴールデンアワーの空撮",
-    "viewerHint360": "ドラッグして360度見回す · Nano Banana 3 · + / − でズーム",
-    "panoCaptionEyebrow": "742 オーシャンフロント・テラス · カリフォルニア州マリブ · 8K 360度正距円筒図法オービター",
-    "panoCaptionDesc": "Nano Banana 3を介してN/E/S/Wの基準プレートに位置を固定 — LiDARリグは一切不要。",
-    "openFullTour": "フルツアーを開く",
-    "openPlayer": "プレーヤーを開く",
-    "portalBadge": "ライブポータル · 9つのスペース · 27の深掘りセッション · EN / ES / JA / TH",
-    "aerialHeadline": "8K 360°映像や東西南北の視点で探索し、リフォーム・増築の前後を比較・確認",
-    "audioHearSample": "エージェントのナレーションサンプルを聴く：",
-    "audioPlayingPrefix": "エージェントのナレーションを再生中：",
-    "miniCards": {
-      "orbiterLive": "ライブ",
-      "orbiterBadge": "8K 360° オービター",
-      "orbiterLabel": "Switch 360°ルーム",
-      "remodelBadge": "再設計",
-      "remodelLabel": "リフォームのビフォー・アフター",
-      "eventsBadge": "ライブイベント",
-      "eventsLabel": "サンセット・カクテルパーティー",
-      "additionsBadge": "追加事項",
-      "additionsLabel": "+ ゲスト用離れ（ADU）"
-    },
-    "packageDisclosureTitle": "内容：3部構成のパッケージ ＆ 4つのインタラクティブ・モード",
-    "packageDisclosureSubtitle": "プロモーション動画・メインウォークスルー・360°ツアー（オプション） · リデザイン · イベント · エージェント連携",
-    "packageDisclosureBadge": "4つのモード",
-    "pillars": [
-      {
-        "title": "8K 360度ルームパノラマ＆3Dデプスビュー（Nano Banana 3）",
-        "desc": "4K/8KにアップスケールされたインタラクティブなWebGL 360度正距円筒図法（Equirectangular）の室内ビューアに、3D視差および東西南北のクロスアングルでの位置合わせを可能にするメトリック深度マップを組み合わせました（LiDAR機材は不要）。"
-      },
-      {
-        "title": "ピクセル固定マスクのステージング、再設計、および追加",
-        "desc": "Nano Banana 3のハードマスク編集機能を活用し、壁、窓、360°パノラマの継ぎ目を固定したまま、家具、キャビネット、仕上げ材を入れ替えることができます。ビフォー・アフター比較や、ワインバー、プール、ADU（独立型居住ユニット）といった構造的な追加要素にも対応しています。"
-      },
-      {
-        "title": "ライブイベントとバイヤーのライフスタイル・マッチング",
-        "desc": "購入者は、日曜日の家族の集まりや夕暮れ時のカクテルパーティー、そして自分たちのライフスタイルに合わせたパーソナライズされた提案を思い描いています。"
-      },
-      {
-        "title": "In-Scene Agent 同期および英語・スペイン語・日本語・タイ語ナレーション",
-        "desc": "エージェントによるコンサルティング型セールスの解説（60分以上）に加え、英語、スペイン語、日本語、タイ語でのネイティブ・ローカライゼーションを提供します。"
-      }
-    ],
-    "vspCallout": {
-      "title": "動画サービスプロバイダー（VSP）向けに構築",
-      "badge": "完全ホワイトラベル",
-      "body": "SceneFlowの請求は、VSPからの利用実績（月額VSPサブスクリプションおよびホワイトラベル・ホスティング・ティア［有効なリスティング枠］に加え、Vertex AI／AIゲートウェイのプロダクション・クレジット）に基づいて行われます。AI再生にかかる追加コスト（限界費用）は発生しません。VSPは、独自の仲介パッケージやクライアント向け価格を独自に設定します。",
-      "chips": [
-        "8K 360度ルームパノラマ",
-        "全体紹介動画 ＋ SNS用リール動画",
-        "ライフスタイル・マッチング",
-        "アドオン・シミュレーター",
-        "EN · ES · JA · TH (タイ語)"
-      ]
-    },
-    "mobileHookLead": "単に800万ドルの邸宅だけではありません：",
-    "mobileHookTail": "2ベッドルームのコンドミニアム（約10～15分）から、60分を要する邸宅まで、規模に応じて比例的に対応します。",
-    "mobileHookBadge": "10分のコンドミニアム → 60分の邸宅",
-    "sizingDisclosureTitle": "物件規模に応じた適正価格：2ベッドルーム・コンドミニアム（10分）～高級邸宅（60分）",
-    "sizingDisclosureSubtitle": "比例配分されたクレジット費用 · さらに、プロモーション・マスタリング・ツアーの3点セットを完全網羅",
-    "sizingDisclosureBadge": "3段階",
-    "stackCards": [
-      {
-        "title": "プロモーション動画＆SNS用リール動画",
-        "desc": "MLS、Instagram、YouTube上の購入検討者を惹きつける、インパクト抜群の物件紹介動画（1〜3分）および縦型リール動画。"
-      },
-      {
-        "title": "物件紹介動画（マスター版）",
-        "desc": "物件と周辺地域の魅力を余すところなく伝える、構成が確定した動画マスター（または自動生成された4Kマスター）。"
-      },
-      {
-        "title": "オプションの追加アイテム：SceneFlow イマーシブ・ツアー™",
-        "desc": "ピクセル単位で固定・マスクされたバーチャル・ステージング、リフォームのビフォー・アフター、ライブイベント、増築情報の表示、および英語・スペイン語・日本語・タイ語に対応したエージェント連携機能を備えた、インタラクティブな8K 360度＆3Dデプス対応の購入検討者向けマイクロサイト。"
-      }
-    ],
-    "tiersEyebrow": "あらゆる施設に最適な規模 · スペースや稼働時間に応じてコストが変動",
-    "tiersIntro": "当社のデモでは、その機能の幅広さを示すために845万ドルのマリブの邸宅を取り上げていますが、自動化技術により、2ベッドルームのコンドミニアムのような一般的な物件でも「Immersive Tour™」を手軽に利用できるようになっています（所要時間は約10〜15分と60分の比較となり、コストもそれに応じて抑えられます）。",
-    "tiers": [
-      {
-        "tier": "2ベッドルームのコンドミニアム／タウンホーム",
-        "scope": "3～4スペース · 約10～15分",
-        "costHint": "比例的（全遺産の約20〜25%）",
-        "detail": "リビング・キッチン、主寝室、共用施設（屋上プール、ジム、コンシェルジュ）、および徒歩圏内の周辺環境や交通アクセスの8K 360度パノラマ画像。"
-      },
-      {
-        "tier": "郊外の戸建て住宅",
-        "scope": "5～6台分 · 約25～30分",
-        "costHint": "比例的（全遺産の約50%）",
-        "detail": "魅力的な外観、8K 360度映像で見るグレートルームとキッチンのリフォーム案、主寝室、裏庭のパティオ、そして近隣の学校や公園。"
-      },
-      {
-        "tier": "高級建築邸宅",
-        "scope": "8～9+スペース · 45～60+分",
-        "costHint": "マルチスペース・ショーケース（全エリア）",
-        "detail": "空撮、フル8K 360度室内撮影、リフォームのビフォー・アフター、ADU（付属居住用ユニット）やプールの増設撮影、ライブイベント、そして英語・スペイン語・日本語・タイ語対応エージェントとの連携。"
-      }
-    ],
-    "disclaimerLead": "AIによるイメージ画像および物件情報の正確性に関するお知らせ：",
-    "disclaimerBody": "Immersive Tour™のシーンは、実際の物件写真、構造上の寸法、既存の建築的特徴を基盤としつつ、購入者がイメージを膨らませ、理想のライフスタイルを具体的に描けるようAI技術で強化されています。購入者はいつでも「オリジナル（現状）」表示や「オリジナルとの比較」に切り替え、加工されていない物件写真を確認することができます。"
-  },
-  "pricingExtras": {
-    "prelaunchBannerLead": "ローンチ前招待アクセス：",
-    "prelaunchBannerBody": "セルフサービスでの購入手続きは現在停止中です。以下のいずれかのプランを選択して、Studioへの早期アクセスおよび管理者によるクレジット付与をお申し込みください（本日の時点ではお支払いは発生しません）。",
-    "explorerRateLine": "単発 · 小売価格の2.0倍 · 90日間",
-    "mobileFilterAll": "すべてのプラン (5)",
-    "mobileFilterCreators": "クリエイター ($29–$49)",
-    "mobileFilterVsps": "VSP（149ドル～499ドル）",
-    "track1Header": "トラック1 · クリエイター＆インディペンデント映画作家",
-    "track1Sub": "$29 従量課金 · $29/月 Express · $49/月 Studio",
-    "track2Header": "トラック2 · ホワイトラベル・ビデオスタジオ（VSP）",
-    "track2Sub": "代理店レベニューシェア0% · 月額149〜499ドル",
-    "track1Pill": "トラック1 · クリエイター",
-    "track2Pill": "トラック2 · ホワイトラベルVSP",
-    "oneTimePayg": "単発 · 従量課金",
-    "noMonthlyBill": "月額請求なし · クレジット有効期間12ヶ月",
-    "annualSaveSuffix": "/年 · 2ヶ月無料",
-    "creditsPayg": "クレジット（従量課金）",
-    "compareDisclosureTitle": "6つの信用ランクすべてを並べて比較する",
-    "compareDisclosureSubtitle": "含まれるクレジット、卸売価格ベースのコンピュート・マルチプライヤー、VaultストレージおよびVSPの計算",
-    "compareDisclosureBadge": "テーブル",
-    "tableEyebrow": "2つの区分による個別料金体系 · クリエイターおよびホワイトラベル動画制作スタジオ",
-    "tableTitle": "卸売向けコンピュート・マルチプライヤー、Continuity Vaultストレージ、およびホワイトラベル権限を比較する",
-    "seeVspMargins": "クライアント向け手数料・マージンの例を見る →",
-    "previewStorefront": "ホワイトラベルのクライアント向けストアフロントのサンプルをプレビューする →",
-    "tableCols": {
-      "tier": "階層",
-      "track": "追跡する",
-      "price": "料金・請求",
-      "credits": "含まれるクレジットと料金",
-      "vault": "コンティニュイティ・ヴォルト",
-      "capabilities": "機能・ホールセール・コンピュート対顧客手数料の採算性"
-    },
-    "tableRows": [
-      {
-        "tier": "9ドル・エクスプローラー",
-        "track": "テストフライト",
-        "price": "9ドル（一回限り）",
-        "credits": "750 cr（小売価格の2.0倍 · 90日）",
-        "vault": "5 GB（30日間トライアル）",
-        "bestFor": "4室スタジオの完全体験、「Blueprint AR」および「Smart 4K Express」のプレビュー"
-      },
-      {
-        "tier": "29ドル Creator Starter（従量課金）",
-        "track": "トラック1 · クリエイター",
-        "price": "29ドルの従量課金",
-        "credits": "2,000クレジット（小売価格の1.8倍 · 12ヶ月）",
-        "vault": "25 GB · 1つのボイスクローン",
-        "bestFor": "月額契約不要のSIMフリーSmart 4K Express"
-      },
-      {
-        "tier": "月額29ドル Creator Express",
-        "track": "トラック1 · クリエイター",
-        "price": "月額29ドル（年額290ドル）",
-        "credits": "月間1,000クレジット · 卸売価格の1.40倍",
-        "vault": "50 GB · 2つのボイスクローン",
-        "bestFor": "YouTube向けストーリーテリング・ドキュメンタリー（週次制作：15分エピソード約21ドル · スマート4Kドキュメンタリー50分・制作2〜4時間で約68ドル）"
-      },
-      {
-        "tier": "クリエイター・スタジオ（月額49ドル）",
-        "track": "トラック1 · クリエイター",
-        "price": "月額49ドル（年額490ドル）",
-        "credits": "月間1,500クレジット · 卸売価格の1.35倍",
-        "vault": "100 GB · 5 クローン · 2 ユーザー",
-        "bestFor": "すべての4K ExpressおよびFull-Motionモデル、優先キュー（約20.70ドル／15分・約65ドル／50分 Smart 4K）"
-      },
-      {
-        "tier": "月額149ドル Operator Pro",
-        "track": "トラック2 · ホワイトラベルVSP",
-        "price": "月額149ドル（年額1,490ドル）",
-        "credits": "月間3,500クレジット · 卸売価格の1.35倍",
-        "vault": "150 GB · クライアントポータル 25個",
-        "bestFor": "ホワイトラベル・ポータル、モバイルPWA、3シート、BYOK（20%）、レベニューシェア0% · 例：コンピュート費用 約17ドル（10～15分のTribute：149ドル） · コンピュート費用 32～51ドル（30～60分のFeature：299～399ドル）"
-      },
-      {
-        "tier": "月額499ドル：エージェンシー・スケール",
-        "track": "トラック2 · ホワイトラベルVSP",
-        "price": "月額499ドル（年額4,990ドル）",
-        "credits": "月間12,000クレジット · 卸売価格の1.30倍",
-        "vault": "750 GB · 無制限のポータル",
-        "bestFor": "カスタムドメイン、クレジット上限付きPM/QA用シート10枠、4,000以上の優先キュー、15%のBYOK手数料 · 最安値の代理店向けコンピュート料金 ＋ 250ドルのバルクパック（0.0100ドル/クレジット）"
-      }
-    ],
-    "creditGuideEyebrow": "わかりやすいクレジット・ガイド ― 利用前に正確な費用を把握しましょう",
-    "creditGuideNote": "サブスクライバーのチャージ：$0.0100/クレジット（一括購入：$25 / $100 / $250） · 卸売価格：売上原価（COGS）の1.30～1.40倍 · BYOK：Pro 20% / Scale 15%",
-    "creditGuideItems": [
-      {
-        "label": "ブループリント＆ストーリーバイブル",
-        "cost": "約25～60 cr",
-        "note": "フレームをレンダリングする前に、スクリプト、オーディエンス・レゾナンス・スコア、およびビートを反復的に調整・改善してください。"
-      },
-      {
-        "label": "Nano Banana 3：スチール画像とステージング",
-        "cost": "約5～23 cr/フレーム",
-        "note": "Smart 4K Express（1Kドラフト＋2K/4Kアップスケール）：サブスクライバー向け卸売コンピュート価格（1.30倍～1.40倍）"
-      },
-      {
-        "label": "4K / 1080p シネマクリップ",
-        "cost": "約120～220 cr / 8秒",
-        "note": "プリレンダー時のコストプレビュー機能を備えた、Veo 3.1のモーションおよびネイティブ・リップシンク・ショット。"
-      },
-      {
-        "label": "グローバルオーディオ＆ツアー再生",
-        "cost": "低負荷 · 0クレジット再生",
-        "note": "動画を再レンダリングすることなく、70種類以上のナレーショントラックを切り替え可能 · 視聴回数 0回"
-      }
-    ],
-    "vspExampleLabel": "卸売コンピュート料金と、設定可能なクライアント料金の例",
-    "vspExamplePro": "「卸売価格の1.35倍の計算リソース料」＋「月間3,500スターター・クレジット」 → 149ドルの「Tribute」（10～15分）では計算リソース料が約17ドル（人件費を除く費用の約89%）、299～399ドルの「Feature」（30～60分）では32～51ドルとなります。",
-    "vspExampleScale": "「最低価格の代理店向けコンピュートの1.30倍」＋「月間12,000クレジット」＋「15%のBYOK（独自鍵利用）」の構成により、追加チャージ（1クレジットあたり0.01ドル）が発生する前に、7本以上のTribute（149ドル）または3本の60分フル尺Feature（349ドル）を生成可能です。",
-    "showFewer": "表示を減らす",
-    "moreIncluded": "さらに {count} 件が含まれます",
-    "byokDisclosureTitleSuffix": "卸売用チャージパック（25ドル～250ドル）およびBYOK",
-    "byokDisclosureSubtitle": "Continuity Vaultホスティング、0.01ドル/クレジットのチャージパック、および15%～20%のBYOKオーケストレーション"
-  },
-  "trustExtras": {
-    "disclosureSubtitle": "クライアントの写真、音声、ストーリーが共有AIの学習に使われることはありません · EXIFのGPS情報は削除 · ワンクリックで完全削除",
-    "infraLabel": "SaaSクラウドおよびAIインフラストラクチャ：",
-    "requestPreLaunchAccess": "ローンチ前のアクセスをリクエストする"
-  },
-  "founderSection": {
-    "badge": "リーダーシップ",
-    "titleLead": "～によって建設された",
-    "titleAccent": "エンタープライズクラウドのベテラン",
-    "subtitle": "30年以上にわたる技術的リーダーシップを活かし、現在はすべてのクリエイターの手に、映画やシリーズ作品を制作できる本格的なスタジオ環境を届けることに注力しています。",
-    "role": "創業者兼CEO",
-    "bio1": "ブライアンは、ITトランスフォーメーションおよび大規模システムアーキテクチャを専門とし、30年以上の経験を持つベテランのテクノロジーリーダーです。直近ではAmazon Web Services (AWS) に6年間在籍し、サービス事業開発リーダーおよびプラクティス・マネージャーとして、州・地方自治体向けのコンサルティング・プラクティスを統括しました。同職では、エンタープライズ顧客におけるクラウド導入やデジタルトランスフォーメーション（DX）戦略の推進を主導しました。",
-    "bio2": "AWS入社前、ブライアンはヒューストン市のプリンシパル・コンサルタントとして、世界最大規模となる自治体向け無線ブロードバンドネットワークの設計および導入を主導しました。このプロジェクトは、「2010年コミュニティ・ブロードバンド・ワイヤレス・ネットワーク・オブ・ザ・イヤー」に選出されています。",
-    "bio3": "ペンシルベニア大学で組織力学の修士号（MS）、ドレクセル大学でITの学士号（BS）を取得しています。ブライアンは、クラウドネイティブ・アーキテクチャとAIを活用した生産性向上に関する深い専門知識を活かし、クラウドスケールでのスタジオ品質の映画・シリーズ制作を実現しています。",
-    "highlights": [
-      {
-        "title": "AWSでの6年間",
-        "description": "サービス事業開発リーダー兼プラクティス・マネージャー"
-      },
-      {
-        "title": "エンタープライズスケール",
-        "description": "州・地方自治体向けコンサルティング事業を全国規模で統括した。"
-      },
-      {
-        "title": "受賞歴のある",
-        "description": "2010年 コミュニティ・ブロードバンド・ワイヤレス・ネットワーク・オブ・ザ・イヤー"
-      },
-      {
-        "title": "高度な教育",
-        "description": "組織ダイナミクス修士号（ペンシルベニア大学） • IT学士号（ドレクセル大学）"
-      }
-    ],
-    "quote": "「SceneFlow Studioは、Googleの生成AI動画機能を示す商用ショーケースです。今回の成功は、Veo 3.1、Imagen 3、Gemini 3.1 Proが、実制作に耐えうるクリエイティブツールであることを直接的に実証するものです。」",
-    "attribution": "— ブライアン・アンダーソン、創業者"
-  },
-  "howItWorksSimple": {
-    "autopilotLabel": "オートパイロット",
-    "controlLabel": "ディレクター制御",
-    "step1": {
-      "stepLabel": "ステップ 01",
-      "title": "ブループリントと一貫性ロック",
-      "timing": "約30分",
-      "summary": "1文の構想や脚本からナレーション付き16:9絵コンテを生成し、レンダリング前に人物・衣装・ロケーション・小道具を固定します。",
-      "autopilot": "トリートメント、脚本、リファレンス保管庫、共有可能な絵コンテプレイヤーを自動生成。",
-      "control": "任意のシーン編集、ショット別の衣装・ロケーション指定、物語強度の事前確認が可能。"
-    },
-    "step2": {
-      "stepLabel": "ステップ 02",
-      "title": "シーン制作の自動化",
-      "timing": "自動＋微調整",
-      "summary": "セリフ、ナレーション、音楽、効果音、開始/終了静止画、動画クリップを各シーンで一貫性を保ちながら自動生成します。",
-      "autopilot": "プロダクションエージェントが連続性を保った順序で音声・静止画・クリップを一括生成。",
-      "control": "任意のショットでShot Directorを開き、構図変更・部分補正・カメラワークを自在に指示。"
-    },
-    "step3": {
-      "stepLabel": "ステップ 03",
-      "title": "品質レビュー・多言語吹替・4K納品",
-      "timing": "70+言語",
-      "summary": "視聴者基準に合わせたFlowDirector映像検査、音声ミキシング、70言語以上の吹替、自社ブランドでの納品まで完結します。",
-      "autopilot": "ワンクリックFlowDirector品質検査（SNS／クリエイター／シネマ）、多言語吹替、4K出力。",
-      "control": "ショット単位の修正適用、ミキサーでの音量調整、ホワイトラベル顧客ポータル共有。"
-    },
-    "deepDiveTitle": "すべてのスタジオルームやエージェント機能を詳しく見ますか？",
-    "deepDiveSubtitle": "7画面のインタラクティブ・スタジオアトラスを探索するか、4ルームツアーと5ステージ詳細をここで展開できます。",
-    "openAtlasCta": "スタジオ全体ガイドを見る",
-    "expandBreakdownCta": "4ルームツアーと5ステージ詳細を表示",
-    "hideBreakdownCta": "詳細を折りたたむ",
-    "pipeline5": {
-      "eyebrow": "すべてのシーン内部 · 5ステージ制作パイプライン",
-      "title": "1. 準備 → 2. 音声 → 3. 映像 → 4. レビュー → 5. 納品",
-      "subtitle": "オートパイロットが全5ステージを一貫実行 — 各ステージをクリックして操作を確認できます。",
-      "stages": {
-        "prep": {
-          "label": "準備",
-          "summary": "カメラ構図の設計とキャスト・背景参照の固定",
-          "tools": [
-            "ディレクション",
-            "一貫性ロック"
-          ]
-        },
-        "sound": {
-          "label": "音声",
-          "summary": "キャスト音声・ナレーション・専用スコア生成",
-          "tools": [
-            "セリフ＆効果音",
-            "ナレーション",
-            "音楽"
-          ]
-        },
-        "visuals": {
-          "label": "映像",
-          "summary": "4Kキーフレーム静止画・マスク修正・動画クリップ",
-          "tools": [
-            "静止画",
-            "クリップ"
-          ]
-        },
-        "review": {
-          "label": "レビュー",
-          "summary": "AI映像品質チェックとワンクリック修正",
-          "tools": [
-            "FlowDirector"
-          ]
-        },
-        "deliver": {
-          "label": "納品",
-          "summary": "マルチトラック編集と70言語以上の吹替配信",
-          "tools": [
-            "ミキサー",
-            "多言語ストリーム"
-          ]
-        }
-      }
-    }
-  },
-  "proofWalkthrough": {
-    "tracks": {
-      "overview": {
-        "shortTabLabel": "エンドツーエンドの証明",
-        "cardSubtitle": "シリーズ・コンセプト → 60秒プロモーション用マスター",
-        "badge": "ライブでのエンドツーエンド実証 · 一発撮りによる本番制作",
-        "heading": "シリーズの構想から60秒の放送用プロモーションまで――ノーカットで。",
-        "tagline": "Series Room、Blueprint Room、5段階のシーン・パイプライン（準備・音響・映像・レビュー・納品）、そしてPromo Builderを駆使して『The Meridian Protocol』がライブ制作される様子をご覧ください。最終的には、クラウドレンダリングによる60秒間の劇場用プロモーション・マスターが完成します。",
-        "personaHighlight": "ソーシャルクリエイターのスピード（自動生成されたベースライン＋4倍のエージェント）と、シネマティッククリエイターの精度（Shot Director＋Production Mixer）を両立させるスタジオ。"
-      },
-      "automation": {
-        "shortTabLabel": "自動化とエージェント",
-        "cardSubtitle": "ベースライン + 4倍のエージェント（75%高速化）",
-        "badge": "徹底解説 01 · 自動化",
-        "heading": "徹底解説：自動化と4倍の同時実行エージェント",
-        "tagline": "ゼロから始める必要はありません。ベースラインの生成から、4つのエージェントによる並列実行へとスケールアップしましょう。",
-        "personaHighlight": "ソーシャルメディアやハイペースな制作を行うクリエイター向けに設計：Canonの仕様に完全準拠しつつ、20ショットの処理時間を75%短縮します。"
-      },
-      "review": {
-        "shortTabLabel": "レビューと共同作業",
-        "cardSubtitle": "Audience Resonance · FlowDirector · 共有",
-        "badge": "徹底解説 02 · 品質とコラボレーション",
-        "heading": "詳細解説：レビュー、FlowDirector、およびコラボレーション",
-        "tagline": "ワンクリックでの修正、目視による確認、そしてステークホルダーとの円滑な共有。",
-        "personaHighlight": "テンポの緩み、カット間の不整合、リップシンクのズレなどを早期に発見し、単一のリンクでクライアントやチームからの承認を得ることができます。"
-      },
-      "director": {
-        "shortTabLabel": "ディレクター兼ミキサー",
-        "cardSubtitle": "ボイス／テキスト・ディレクター · Production Mixer",
-        "badge": "ディープ・ダイブ 03 · シネマティック・クラフト",
-        "heading": "詳細解説：Director Control および Production Mixer",
-        "tagline": "照明、アクション、感情など、すべてのシーンやショットを音声またはテキストで演出・指示し、Production Mixerでマスターを作成します。",
-        "personaHighlight": "シネマティックな映像を創り出すクリエイターのために設計。カメラワーク、演技、サウンドデザイン、そして最終的なカットのタイミングに至るまで、完全な創造的裁量を発揮できます。"
-      }
-    },
-    "segments": {
-      "cold-open": {
-        "label": "コールド・オープン",
-        "description": "10秒間のノーカット・プロモーション・ハイライトおよびエンドツーエンドのロードマップ"
-      },
-      "series-room": {
-        "label": "Series Room",
-        "description": "コンセプトから5話構成のバイブルへ、ストーリーの一貫性とビジュアルの連続性、そしてシリーズの共鳴"
-      },
-      "blueprint-room": {
-        "label": "Blueprint Room",
-        "description": "5タブ構成の映像トリートメント、アートスタイルの確定、Audience Resonance (80+)、および Blueprint ディレクター"
-      },
-      "scene-pipeline": {
-        "label": "シーンパイプライン（5段階）",
-        "description": "26シーンの脚本に加え、準備・音声・映像・確認・納品、Scene Agent、および制作エージェント"
-      },
-      "promo-master": {
-        "label": "プロモ・ビルダー＆60秒マスター",
-        "description": "放送用トレーラーのシーンを構築し、MP4をクラウドレンダリングして、60秒のノーカット・マスターを視聴する"
-      }
-    },
-    "chapters": {
-      "ch01-cold-open": {
-        "title": "オープニング＆私たちが構築しているもの",
-        "lowerThirdTitle": "SceneFlow AI Studio",
-        "lowerThirdSubtitle": "2文のシリーズ・コンセプトから放送用プロモーション・マスターまで"
-      },
-      "ch02-series-concept": {
-        "title": "Series Room：コンセプトから5話構成のバイブルまで",
-        "lowerThirdTitle": "Series Room",
-        "lowerThirdSubtitle": "あらすじ、シーズン・アーク、シリーズ・バイブルを明確にする"
-      },
-      "ch03-story-vs-visual-continuity": {
-        "title": "物語の整合性対視覚的な連続性",
-        "lowerThirdTitle": "ストーリーの一貫性とビジュアルの連続性",
-        "lowerThirdSubtitle": "2つの独立した柱：プロット上の正史（カノン）と確定済みのビジュアル・リファレンス"
-      },
-      "ch04-series-resonance-handoff": {
-        "title": "シリーズ「Audience Resonance」および第1回エピソードの公開",
-        "lowerThirdTitle": "シリーズ Audience Resonance",
-        "lowerThirdSubtitle": "シーズン全体の構成を検証し、公開準備状況を確認して、エピソード1を公開する"
-      },
-      "ch05-blueprint-treatment": {
-        "title": "Blueprint Room: トリートメント、アートスタイル、オーディオ",
-        "lowerThirdTitle": "Blueprint Room",
-        "lowerThirdSubtitle": "5タブ構成の映像企画案、アートスタイルの確定、およびナレーション・プレビュー"
-      },
-      "ch06-blueprint-ar-director": {
-        "title": "Blueprint Audience ResonanceおよびBlueprint担当ディレクター",
-        "lowerThirdTitle": "Audience Resonance (80以上の承認)",
-        "lowerThirdSubtitle": "本番稼働前に、Blueprint担当ディレクターと反復的な調整を行う"
-      },
-      "ch07-production-script-continuity": {
-        "title": "Production Stage: スクリプト、監査、およびビジュアル・コンティニュイティ",
-        "lowerThirdTitle": "Production Stage",
-        "lowerThirdSubtitle": "完全版マルチシーン・スクリプト、ブラッシュアップ・監査 ＆ Continuity Library"
-      },
-      "ch08-scene-shots-audio-multilang": {
-        "title": "5段階のシーン制作パイプライン：準備、サウンド、ビジュアル、レビュー、納品",
-        "lowerThirdTitle": "5段階のシーン制作パイプライン（全26シーン＋プロモーション映像）",
-        "lowerThirdSubtitle": "準備 · 音声 · 映像 · 確認 · 納品 — ディレクター、Scene Agent、または制作エージェント"
-      },
-      "ch09-promo-builder": {
-        "title": "Promo Builder：20シーンをレンダリングすることなく、放送用トレーラーを編集",
-        "lowerThirdTitle": "プロモビルダーおよびPromo Agent",
-        "lowerThirdSubtitle": "インパクトのある映像を厳選し、トレーラーのナレーションと音楽を自動で構成"
-      },
-      "ch10-screening-mixer-render": {
-        "title": "Screening Room、Production Mixer、およびクラウドMP4レンダリング",
-        "lowerThirdTitle": "Screening Room & クラウドレンダリング",
-        "lowerThirdSubtitle": "放送用プロモーションMP4のレンダリング、ストリームの検証、および多言語配信"
-      },
-      "ch11-promo-finale-outro": {
-        "title": "完全ノーカット・プロモ・マスター — The Meridian Protocol + アウトロ",
-        "lowerThirdTitle": "『ザ・メリディアン・プロトコル』 — 公式プロモーション映像（ファーストテイク版）",
-        "lowerThirdSubtitle": "SceneFlow AIでエンドツーエンド構築 · sceneflowai.studio"
-      },
-      "auto-ch01-baseline-cascade": {
-        "title": "ベースライン・オートメーション：コンセプト → シリーズ → Blueprint → 詳細スクリプト",
-        "lowerThirdTitle": "ベースライン・オートメーション — 空白ページ・ゼロ",
-        "lowerThirdSubtitle": "コンセプト → シリーズ・バイブル → トリートメント → 26シーン構成の演出用脚本"
-      },
-      "auto-ch02-production-agent": {
-        "title": "プロダクションエージェント：ドラフト対ファイナル ＆ 4並列実行",
-        "lowerThirdTitle": "プロダクション・エージェント — エピソード全体の自動化",
-        "lowerThirdSubtitle": "ドラフト品質 vs. 最終品質 · 4並列処理（所要時間を75%短縮）"
-      },
-      "auto-ch03-scene-and-stage-agents": {
-        "title": "Scene Agent、Audio Agent、Stills Agent、および Clips Agent",
-        "lowerThirdTitle": "ステージごとの粒度の細かいバッチエージェント",
-        "lowerThirdSubtitle": "Scene Agent · Audio Agent · Stills Agent · Clips Agent (スタンダード vs. クリエイティブ)"
-      },
-      "auto-ch04-velocity-summary": {
-        "title": "自動化されたベースラインから、選択的なクリエイティブ・コントロールへ",
-        "lowerThirdTitle": "ロックインなしで生産性を4倍に",
-        "lowerThirdSubtitle": "90%の定型業務を自動化し、10%の「ヒーロー・モーメント」を指揮する"
-      },
-      "rev-ch01-ar-series-blueprint": {
-        "title": "Audience Resonance: シリーズおよび Blueprint のワンクリック修正",
-        "lowerThirdTitle": "Audience Resonance (シリーズおよびBlueprint)",
-        "lowerThirdSubtitle": "詳細なスコア内訳 · スコア80点以上（合格ライン）へのワンクリック修正"
-      },
-      "rev-ch02-ar-production-writers-room": {
-        "title": "Production Stage ライターズ・ルーム：シーンごとの修正",
-        "lowerThirdTitle": "Production Stage — シーン別レビュー",
-        "lowerThirdSubtitle": "ライターズルーム・インパクトカード · ブラッシュアップ・コンティニュイティ・監査 · Scene Director エージェント"
-      },
-      "rev-ch03-flowdirector-visual-review": {
-        "title": "FlowDirector: 静止画、クリップ、およびレンダリング済みシーンのビジュアルレビュー",
-        "lowerThirdTitle": "FlowDirector — インテリジェント・ビジュアル・レビュー",
-        "lowerThirdSubtitle": "静止画、クリップ、シーンMP4の確認 · ワンクリックでのピックアップ"
-      },
-      "rev-ch04-collaboration-sharing": {
-        "title": "コラボレーション：シリーズ、Blueprint、およびScreening Roomのリンクを共有",
-        "lowerThirdTitle": "チームとクライアントの連携",
-        "lowerThirdSubtitle": "シリーズ、Blueprint、およびScreening Room間でのパスワード不要の共有リンク"
-      },
-      "dir-ch01-macro-directors": {
-        "title": "シリーズディレクター、ブループリント・ディレクター ＆ シーン・ディレクター",
-        "lowerThirdTitle": "インタラクティブ・シアン・ディレクター（マクロからシーンへ）",
-        "lowerThirdSubtitle": "シリーズディレクター · ディレクター · シーンディレクター — 音声またはテキストによるメモ"
-      },
-      "dir-ch02-shot-director-craft": {
-        "title": "Shot Director：照明、カメラ、演技、そしてキャラクターの感情の演出",
-        "lowerThirdTitle": "Shot Director — 刻一刻の精密さ",
-        "lowerThirdSubtitle": "ライティングによる造形、カメラワーク、ブロッキング、アクション、そしてキャラクターの感情"
-      },
-      "dir-ch03-production-mixer": {
-        "title": "シーン Production Mixer：マルチトラックオーディオ、ペース配分、およびマスター出力",
-        "lowerThirdTitle": "シーン Production Mixer (5. 納品)",
-        "lowerThirdSubtitle": "セリフ・ナレーション・SFX・音楽のバランス調整 · クリップの伸縮によるペース調整 · 多言語レンダリング"
-      },
-      "dir-ch04-balance-automation-and-control": {
-        "title": "そのバランス：ソーシャルクリエイターのスピード感と、映画監督のクラフトマンシップの融合",
-        "lowerThirdTitle": "自動化 ＋ ディレクターによる制御",
-        "lowerThirdSubtitle": "4倍のエージェントでスケールアップ · 音声やテキストで完璧なヒーローショットを生成 · sceneflowai.studio"
-      }
-    },
-    "ui": {
-      "switchAudioHint": "7言語の音声トラックをライブで切り替えられます。",
-      "exampleSeriesLabel": "シリーズ例：{title}",
-      "watchPromoMasterCta": "60秒プロモーション用マスター（ノーカット版）を視聴 ({timestamp})",
-      "allChaptersTab": "全章 ({count})",
-      "chaptersUnit": "{count} ch",
-      "playTrackCta": "{track} · {duration} · 7言語でプレイ",
-      "chapterOf": "{total}の章{current}",
-      "prev": "前へ",
-      "next": "次へ",
-      "allWalkthroughChapters": "全攻略チャプター",
-      "trackChaptersHeading": "{track}の章",
-      "showAll": "すべて表示 ({count})",
-      "play": "再生",
-      "pause": "一時停止",
-      "previousChapter": "前の章",
-      "nextChapter": "次の章",
-      "mute": "ミュート",
-      "unmute": "ミュートを解除",
-      "toggleCaptions": "字幕の切り替え（7言語）",
-      "ccLabel": "CC",
-      "enterFullscreen": "全画面表示にする",
-      "exitFullscreen": "全画面表示を終了",
-      "tracksAriaLabel": "ライブスタジオ・プルーフ・ウォークスルー・トラック",
-      "segmentsAriaLabel": "ワークフローの各セグメントを順を追って確認する",
-      "scrubberAriaLabel": "チャプタータイムライン・スクラバー"
-    }
-  },
-  "perspectiveAnchor": {
-    "ariaLabel": "1つのAI制作プラットフォーム、2つの視点",
-    "badge": "1つのプラットフォーム · 2つの視点",
-    "headlineLead": "選ばれる対象：",
-    "headlineAccent": "クリエイター＆ホワイトラベル映像制作事業者。",
-    "definition": "SceneFlowは長編映像の一貫性に特化したクラウドAI制作スタジオです。クリエイターが自身の映画やシリーズを制作・公開することも、映像制作事業者が黒子エンジンとしてホワイトラベル納品することもできます。",
-    "creator": {
-      "eyebrow": "視点 1 · 直接スタジオ利用",
-      "title": "独立クリエイター・映像作家",
-      "badge": "IP権利 100%保持",
-      "summary": "あなたが監督であり配信者。断片的なツールを行き来せず、アイデアや脚本から一貫性のあるシリーズ、ドキュメンタリー、映画、動画ポッドキャストを制作できます。",
-      "bullets": [
-        "1時間以上の長編映画、連続シリーズ、ドキュメンタリー、自動動画ポッドキャストを制作",
-        "シリーズバイブルとコンティニュイティ保管庫で人物・声・セットを一度で固定",
-        "YouTubeスマートTV広告、スポンサー、メンバーシップ、FAST配信で収益化（IP100%）"
-      ],
-      "ctaPrimary": "クリエイター向けを見る",
-      "ctaSecondary": "6ジャンルの実例を見る"
-    },
-    "provider": {
-      "eyebrow": "視点 2 · B2B制作バックエンド",
-      "title": "ホワイトラベル映像制作事業者",
-      "badge": "レベニューシェア 0%",
-      "summary": "顧客に見せるのはあなたのブランド・ドメイン・価格のみ。ヒアリングから絵コンテ承認までを自動化し、見積承認後に予算上限付きで本制作を実行できます。",
-      "bullets": [
-        "自社ブランド受付、ナレーション付き絵コンテ、実写真反映、1080p MP4納品を自動化",
-        "見積承認ゲートと厳格なクレジット上限で価格と利益率を完全にコントロール",
-        "自分史・ブランド映像・研修・専門分野をレベニューシェア0%で納品"
-      ],
-      "ctaPrimary": "ホワイトラベル向けを見る",
-      "ctaSecondary": "プラットフォーム料金を比較"
-    },
-    "pillars": [
-      {
-        "label": "キャスト・年齢を固定",
-        "detail": "シーン1から100まで顔立ちと衣装を維持"
-      },
-      {
-        "label": "セット・小道具の一貫性",
-        "detail": "空間や世界観・アイテムを複数話で再利用"
-      },
-      {
-        "label": "70言語以上の吹替",
-        "detail": "1本のマスターから多言語音声・リップシンクを生成"
-      },
-      {
-        "label": "自動制作＋カット単位制御",
-        "detail": "エージェントが自動制作、必要な画だけ即修正"
-      }
-    ]
-  },
-  "audienceSolutions": {
-    "ariaLabel": "SceneFlowソリューションを選ぶ",
-    "eyebrow": "インテリジェントな自動動画制作プラットフォーム — 企画から公開まで",
-    "headlineLead": "動力を生み出すための設計",
-    "headlineAccent": "動画制作エージェンシー、ソーシャルクリエイター、インディペンデント・フィルムメーカー",
-    "subtitle": "スクリプトの自動生成・最適化、迅速なエンドツーエンドの制作、ビジュアルの自動レビュー・編集、そして自動公開機能を活用し、スタジオ品質の動画を大規模に配信しましょう。以下から重点を置く領域を選択し、ワークフローの詳細をご確認ください。",
-    "cards": {
-      "vsp": {
-        "badge": "ホワイトラベル・クライアントスタジオ · レベニューシェア0%",
-        "title": "動画サービス事業者（VSP）",
-        "subtitle": "単発プロジェクト（回顧録、研修、ブランドCM、不動産など）のクライアントを、SceneFlowへのレベニューシェアが0%の、高利益率かつ継続的なホワイトラベル・スタジオ事業へと転換させましょう。",
-        "proofMetric": "80%～94%",
-        "proofLabel": "149ドル～1,499ドルの顧客案件における、人件費控除前の利益率",
-        "bullets": [
-          "149ドルの「Express 4K Tributes」（計算コスト約17ドル）および699ドルの「Full-Motion Signature films」（計算コスト43～128ドル）を販売する",
-          "完全ホワイトラベル対応のクライアント受付、見積もりゲート、クレジット上限設定、およびログイン不要のスクリーニングルーム",
-          "Concurrent Production AgentとFlow Director QAの活用により、PM（プロジェクト管理）の工数を1案件あたり1.5～2時間未満に抑えられます。"
-        ],
-        "ctaLabel": "VSPソリューションを探索する",
-        "recommendedPlans": "Operator Pro（月額149ドル） · Agency Scale（月額499ドル）"
-      },
-      "creators": {
-        "badge": "YouTube、ポッドキャスト、ドキュメンタリー、ショート動画",
-        "title": "ソーシャルメディアクリエイター",
-        "subtitle": "キャストを固定し、70以上の言語に対応しつつ、40時間のエピソードを2〜4時間に凝縮。持続可能かつ高い視聴維持率を実現する、マルチプラットフォームでの配信サイクルを自動化します。",
-        "proofMetric": "21ドル / 66ドル",
-        "proofLabel": "All-in Smart 4K（15分番組／50分ドキュメンタリー）",
-        "bullets": [
-          "継続的なエピソード、ポッドキャスト、ドキュメンタリーシリーズ全体で、単一の「シリーズバイブル」と「コンティニュイティ・ボルト（整合性管理用リポジトリ）」を確立・固定します。",
-          "YouTubeパートナープログラムとスマートTVのRPMを保護するために構築された、Audience Resonance™ストーリーQA",
-          "1つのマスター動画から、ワンクリックで70言語以上の吹き替えと、Shorts/Reels用ハイライト動画を自動生成"
-        ],
-        "ctaLabel": "ソーシャルクリエイターソリューションをチェックする",
-        "recommendedPlans": "Creator Express（月額29ドル） · Creator Studio（月額49ドル）"
-      },
-      "filmmakers": {
-        "badge": "ハリウッドのハイブリッド型実写＋AI",
-        "title": "インディペンデント映画作家",
-        "subtitle": "ハリウッド流のAIと実写を融合させた制作手法をインディペンデント映画に導入し、ロケ、アクション撮影、時代劇セット、VFX、再撮影にかかるコストを最大75%削減します。",
-        "proofMetric": "最大75%",
-        "proofLabel": "ロケ、アクション、VFX、再撮影にかかる費用の削減",
-        "bullets": [
-          "実在する俳優の顔写真や撮影現場の映像素材をアップロードし、整合性が保たれたAIシーンや追加ショットを生成します。",
-          "360pで高速ドラフト生成（$0.0232/秒） → Flow Director QAで検証 → 採用されたものを1080p/4Kにアップスケール",
-          "DaVinci ResolveやPremiere Pro用のクリーンプレートを書き出したり、ピッチ用シズル動画や映画祭用上映素材を編集・構成したりします。"
-        ],
-        "ctaLabel": "映像制作者向けソリューションを見る",
-        "recommendedPlans": "Creator Studio（月額49ドル） · Agency Scale（月額499ドル）"
-      }
-    }
-  },
-  "solutionPages": {
-    "vsp": {
-      "eyebrow": "ホワイトラベル動画サービスプロバイダー (VSP) · レベニューシェア 0%",
-      "headlineLead": "単発のプロジェクトで終わるクライアントを……に変える",
-      "headlineAccent": "高利益率の動画制作事業",
-      "subtitle": "記念のメモリアル動画を依頼するご家族、研修用コンテンツを求める企業、5分間のCMを展開するブランド、そして不動産仲介業者など、多くのクライアントが、撮影クルーに3,500ドル〜25,000ドルを支払う代わりに、149ドル〜1,499ドル以上という価格で喜んでサービスを利用しています。SceneFlowは、依頼の受付から、構成の一貫性維持、動画の同時生成、そして「Flow Director」による品質管理（QA）までを、貴社のブランド名義で自動化します。そのため、短時間での納品が可能となり、クライアントからの収益を100%確保できます。",
-      "ctaPrelaunch": "Operator Proへのアクセスをリクエスト（月額149ドル）",
-      "ctaLive": "Launch Operator Pro（月額149ドル）",
-      "ctaStorefront": "ホワイトラベル・クライアント向けストアフロントのプレビュー",
-      "stats": [
-        {
-          "val": "0%",
-          "label": "SceneFlow レベニューシェア",
-          "sub": "クライアントに直接請求する"
-        },
-        {
-          "val": "+501ドル～603ドル",
-          "label": "純利益 / 699ドルの案件",
-          "sub": "PM後の5～15mフルモーション"
-        },
-        {
-          "val": "10〜29分",
-          "label": "同時エージェント速度",
-          "sub": "並列ウェーブ ＋ ビジュアルQA"
-        },
-        {
-          "val": "1.30倍～1.35倍",
-          "label": "ホールセール・コンピュート",
-          "sub": "ProおよびAgency Scaleプラン限定"
-        }
-      ],
-      "rateEyebrow": "Express 4K + フルモーション・ドラフト＆アップスケール · Operator Pro（卸売価格 1.35倍）",
-      "rateTitle": "クライアント向け料金表の例（$149 → $1,499）およびプロジェクトごとの純現金利益",
-      "charterLink": "創業メンバー向け90日間チャーター（299ドル） →",
-      "signatureBadge": "署名",
-      "colPackage": "クライアントパッケージ",
-      "colPipeline": "パイプライン",
-      "colClientFee": "クライアント手数料",
-      "colCompute": "SceneFlow Compute",
-      "colPmLabor": "予防保全作業費（時給35ドル）",
-      "colNetProfit": "VSP純利益",
-      "mobileClientFee": "クライアント手数料",
-      "mobileCompute": "計算する",
-      "mobilePmLabor": "午後勤務の労働力",
-      "packages": [
-        {
-          "name": "10～15分・即日仕上げ・4Kトリビュート動画",
-          "mode": "Smart 4K Express",
-          "clientFee": "149ドル",
-          "compute": "約17ドル",
-          "pmTime": "1時間（35ドル）",
-          "netProfit": "+$97",
-          "margin": "分娩前 89%"
-        },
-        {
-          "name": "30～60分 4K・短納期記念ムービー",
-          "mode": "Smart 4K Express",
-          "clientFee": "349ドル",
-          "compute": "32ドル～51ドル",
-          "pmTime": "2時間（70ドル）",
-          "netProfit": "+238ドル",
-          "margin": "88%が陣痛開始前"
-        },
-        {
-          "name": "5～15分のフルモーション・コマーシャル／モジュール／トリビュート",
-          "mode": "360pドラフト → 1080pアップスケール",
-          "clientFee": "699ドル",
-          "compute": "43ドル～128ドル",
-          "pmTime": "1.5～2時間（53～70ドル）",
-          "netProfit": "+501ドル～+603ドル",
-          "margin": "分娩前 82%～94%"
-        },
-        {
-          "name": "50分間のシネマティック・ムービー／家宝",
-          "mode": "360pドラフト → 1080pアップスケール",
-          "clientFee": "999ドル～1,499ドル",
-          "compute": "311ドル～425ドル",
-          "pmTime": "3～4時間（105～140ドル）",
-          "netProfit": "+$434～+$950以上",
-          "margin": "分娩前 58%～79%"
-        }
-      ],
-      "pillars": [
-        {
-          "title": "360pで素早くドラフト作成 → 採用案のみアップスケール",
-          "body": "1秒あたり0.0232ドル（1080p比で78%安）でショットの試行錯誤を行い、クライアントの承認を得たテイクに対してのみ、1.30〜1.35倍へのアップスケールを卸売価格で適用できます。これにより、プロンプト入力に頼るDIYツールと比較して、フルモーション生成にかかる計算コストを最大55%削減可能です。"
-        },
-        {
-          "title": "Flow Director ビジュアルQA + クレジット上限",
-          "body": "アップスケール前に、マルチモーダルなビジュアルレビューによって11種類の不備（アイデンティティの不整合、衣装、180度ルールの逸脱、音声の同期ズレなど）が検証される一方、プロジェクトごとの厳格なクレジット上限設定により、すべてのクライアント案件で確実に利益が確保されます。"
-        },
-        {
-          "title": "並行生産エージェント・ウェーブ",
-          "body": "独立した「ビートクリップ」を並列処理で同時に実行し、5分のCMなら約10分、15分のトレーニング・回想録なら約29分、50分の長編作品なら約98分で、人の手を介さずに処理を完了させます。"
-        }
-      ],
-      "crossLinkPrompt": "ダイレクト・クリエイションやハイブリッド・シネマといった手法も探求していますか？",
-      "crossLinkCreators": "ソーシャルクリエイター・ソリューション",
-      "crossLinkFilmmakers": "インディペンデント映画制作者向けソリューション"
-    },
-    "creators": {
-      "eyebrow": "ソーシャルメディア・YouTubeクリエイター · 持続可能な自動配信",
-      "headlineLead": "～を自動化する",
-      "headlineAccent": "持続可能なソーシャルコンテンツ・エンジン",
-      "headlineEnd": "— 燃え尽きることなく。",
-      "subtitle": "YouTubeドキュメンタリー、ミステリー・ストーリーテリング、ビデオポッドキャスト、あるいはプラットフォームを横断したShortsやReelsなど、どのようなコンテンツを制作する場合でも、SceneFlowなら通常40時間かかる制作工程を2〜4時間に短縮可能です。ホストの容姿や作品独自の世界観を全エピソードで一貫して維持しつつ、15分エピソードあたり約21ドル（50分の「スマート4K」ドキュメンタリーなら約66ドル）というコストで制作を実現します。",
-      "ctaPrelaunch": "Creator Expressへのアクセスをリクエスト（月額29ドル）",
-      "ctaLive": "Creator Expressを開始（月額29ドル）",
-      "ctaCompare": "比較：$29 PAYG · $29 Express · $49 Studio",
-      "stats": [
-        {
-          "val": "20.86ドル",
-          "label": "15分 スマート4Kエピソード",
-          "sub": "中央値RPMで約1万再生が損益分岐点"
-        },
-        {
-          "val": "66.46ドル",
-          "label": "50分 スマート4Kドキュメンタリー",
-          "sub": "2～4時間の同期 · 500ドルのFM比 -87%"
-        },
-        {
-          "val": "40時間 → 4時間",
-          "label": "配送スピードが90%向上",
-          "sub": "月間エピソード処理能力 10倍"
-        },
-        {
-          "val": "70以上の言語",
-          "label": "グローバル・オーディオ・ダブズ",
-          "sub": "ワンクリックで多言語展開"
-        }
-      ],
-      "pillars": [
-        {
-          "title": "週単位のサイクルで、月額約102ドル（諸費用込み）",
-          "body": "「Creator Express」（月額29ドル、1,000クレジット込み＋卸売価格の1.40倍）を利用すれば、週1回配信のチャンネルでも、15分の「Smart 4K」動画を月4本、総額約102ドル（1本あたり25.61ドル）で制作・公開できます。これは、編集者やナレーターを雇用する場合と比べて90%も低いコストです。"
-        },
-        {
-          "title": "Audience Resonance™ YPP保護",
-          "body": "YouTubeパートナープログラムの独自性基準をクリアし、AVD（平均視聴時間）を最大化するために特化して設計されています。映像を書き出す（レンダリングする）前に、視聴者を引きつける「フック」の強さ、テンポ、ストーリーの独自性、そして事実関係の整合性を最適化します。"
-        },
-        {
-          "title": "1回の生産でオムニチャネル展開を実現",
-          "body": "16:9のスマートTV向けエピソードを公開し、縦型動画（Shorts/Reels/TikTok）を切り出し、70以上の吹き替え音声を追加することで、再編集の手間なく、世界中の高RPM（再生単価）なTier-1市場の視聴者にリーチできます。"
-        }
-      ],
-      "crossLinkPrompt": "クライアント向けの制作物を収益化したり、AIと実写映像を融合させたりする準備はできていますか？",
-      "crossLinkVsp": "ホワイトラベルVSPソリューション",
-      "crossLinkFilmmakers": "インディペンデント映画制作者向けソリューション"
-    },
-    "filmmakers": {
-      "eyebrow": "インディペンデント・フィルムメーカー · 実写×AIハイブリッド・スタジオ",
-      "headlineLead": "ハリウッドのAIと実写を融合させた制作パイプライン —",
-      "headlineAccent": "生産コストを最大75%削減します。",
-      "subtitle": "大手スタジオではすでに、本編撮影と、AI生成のロケーション、セカンドユニットによるアクション撮影、VFX用プレート、そして迅速なプリビジュアライゼーションを組み合わせた制作手法が取り入れられています。SceneFlowは、まさにそのハイブリッドなワークフローをインディペンデント系の監督たちにもたらします。実写の俳優、衣装、セットの情報を「Continuity Vault（コンティニュイティ・ヴォルト）」に統合・固定することで、撮影されたシーンとAI生成のショットをシームレスにつなぎ合わせることが可能になります。",
-      "ctaPrelaunch": "Creator Studioへのアクセスをリクエストする（月額49ドル）",
-      "ctaLive": "Creator Studioを開始（月額49ドル）",
-      "ctaSeed": "Originals Seed Programに申し込む",
-      "stats": [
-        {
-          "val": "最大75%",
-          "label": "撮影にかかる総費用の削減",
-          "sub": "ロケーション、アクション、再撮影の変更"
-        },
-        {
-          "val": "43ドル / 5m",
-          "label": "AIアクション／VFXユニット",
-          "sub": "360pドラフト → 1080pアップスケール"
-        },
-        {
-          "val": "11項目のチェック",
-          "label": "Flow Director ビジュアルQA",
-          "sub": "顔、衣装、180度軸、そして照明"
-        },
-        {
-          "val": "100% IP",
-          "label": "すべてのフレームを、あなたが所有する。",
-          "sub": "クリーンな1080p/4K映像をNLEに書き出す"
-        }
-      ],
-      "workflowEyebrow": "インディーズ映画監督はいかにして実写撮影とSceneFlow AIを融合させているのか",
-      "workflowTitle": "主役となるパフォーマンスをカメラに収め、その周囲を取り巻くコストのかかる環境を自動化しましょう。",
-      "stepPrefix": "ステップ",
-      "steps": [
-        {
-          "title": "ロック・リアル・キャスト＆セット・プレート",
-          "body": "俳優の顔写真、衣装写真、そして実際の撮影で撮られたスチール画像をSceneFlowの「Continuity Vault」にアップロードしてください。そうすることで、すべてのAI生成ショットが実際の撮影機材の仕様と整合するようになります。"
-        },
-        {
-          "title": "コストのかかるシーンを素早くラフ作成する (360p)",
-          "body": "Audience Resonance™による脚本最適化を実施した後、空撮、SFや時代劇の世界観、群衆シーン、スタント、追加インサート映像のドラフトを、ネイティブ1080pより78%安価な0.0232ドル/秒で並行制作します。"
-        },
-        {
-          "title": "フローディレクター継続性監査",
-          "body": "マルチモーダルなビジュアルレビューにより、アップスケール用クレジットを消費する前の360pドラフト段階で、人物の同一性の不整合、衣装の不一致、照明の急激な変化、180度ルールの違反といった問題が検出されます。"
-        },
-        {
-          "title": "アップスケールしてNLEで編集",
-          "body": "編集が確定したテイクを1080pや4Kにアップスケールし、クリーンなクリップをDaVinci Resolve、Premiere Pro、またはAvidへ直接取り込めるほか、単一のタイムラインから70以上の言語による国際映画祭向けの吹き替え版を書き出すことも可能です。"
-        }
-      ],
-      "tableTitle": "マイクロバジェット長編映画の比較例：従来のクルー体制 vs. SceneFlowハイブリッド方式",
-      "tableSubtitle": "主要キャストのセリフは実写のまま維持しつつ、ロケーション撮影、セカンドユニットのアクション、VFX、追加撮影、プリビジュアライゼーションといった作業はSceneFlow AIに任せます。",
-      "tableTotalBadge": "総予算：14万～31万ドル → 3.6万～6.1万ドル（約75%削減）",
-      "colLineItem": "生産ライン項目",
-      "colTraditional": "伝統的なインディー・シューター",
-      "colHybrid": "SceneFlow ハイブリッド・パイプライン",
-      "colImpact": "インパクト",
-      "mobileTraditional": "トラディショナル・シュート",
-      "mobileHybrid": "SceneFlow Hybrid",
-      "costRows": [
-        {
-          "lineItem": "エキゾチック／時代劇風ロケーション、撮影許可、移動撮影チーム",
-          "traditional": "35,000ドル～80,000ドル",
-          "sceneflow": "45ドル～180ドル（AIロケーションプレート＆シーン）",
-          "savings": "最大95%"
-        },
-        {
-          "lineItem": "セカンドユニットによるアクション、スタント、空撮、VFXシークエンス（5～10分）",
-          "traditional": "40,000ドル～100,000ドル",
-          "sceneflow": "43ドル～86ドル（360pドラフト → 1080p/4Kアップスケール）",
-          "savings": "最大95%"
-        },
-        {
-          "lineItem": "追加撮影、再撮影、およびコンティニュイティ修正用インサート",
-          "traditional": "15,000ドル～35,000ドル",
-          "sceneflow": "15ドル～40ドル（鋳込み固定式AIインサート）",
-          "savings": "最大95%"
-        },
-        {
-          "lineItem": "プリビズ・アニマティク、資金調達用ピッチ・シズル、映画祭向け吹き替え（70言語以上）",
-          "traditional": "15,000ドル～35,000ドル",
-          "sceneflow": "26ドル～95ドル（即日ピッチ＆ダビング）",
-          "savings": "最大95%"
-        },
-        {
-          "lineItem": "主要キャストの実写撮影（カメラに収められた映像）",
-          "traditional": "35,000ドル～60,000ドル",
-          "sceneflow": "35,000ドル～60,000ドル（ヒーロー・ダイアログ・デイ：集中セッション）",
-          "savings": "凝縮された品質"
-        }
-      ],
-      "crossLinkPrompt": "クライアント向けのホワイトラベル動画サービスや、継続的なソーシャルメディア向け動画シリーズなども提供していますか？",
-      "crossLinkVsp": "ホワイトラベルVSPソリューション",
-      "crossLinkCreators": "ソーシャルクリエイター・ソリューション"
-    }
   }
 }

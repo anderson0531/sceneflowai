@@ -2643,13 +2643,19 @@
       "creators": {
         "badge": "YouTube, Podcasts, Docs & Short-Form",
         "title": "Social Media Creators",
-        "subtitle": "Automate a sustainable, high-retention multi-platform publishing cadence—compressing 40-hour episodes down to 2–4 hours with locked cast & 70+ language reach.",
-        "proofMetric": "$21 / $66",
-        "proofLabel": "All-in Smart 4K (15-min ep / 50-min doc)",
+        "subtitle": "Balance cost and audience resonance on one timeline—dialing from Express 4K stills to Live Studio + 4K Hybrids (like our Video Podcast) to 100% Full Motion.",
+        "proofMetric": "$61–$102/hr",
+        "proofLabel": "1-hr Hybrid Episode (50% Live A-Roll + 4K Art + Motion)",
+        "spectrumBar": {
+          "label": "Example 60-Min Showrunner Cut",
+          "live": "50% Live ($0)",
+          "express": "35% 4K Art",
+          "motion": "15% Motion"
+        },
         "bullets": [
-          "Lock one Series Bible & Continuity Vault across recurring episodes, podcasts & docuseries",
-          "Audience Resonance™ story QA built to protect YouTube Partner Program & Smart TV RPM",
-          "1-click 70+ language dubbing + automated Shorts/Reels highlight packs from 1 master"
+          "You bring the script & studio A-roll; automate 30–60 min of 4K visual storytelling in 2–6 hours",
+          "Blend real host footage ($0 compute), stylized Express 4K editorial art, and selective Full-Motion hooks",
+          "Audience Resonance™ QA protects YPP & Smart TV RPM + 1-click 70+ language dubs & Shorts"
         ],
         "ctaLabel": "Explore Social Creator Solution",
         "recommendedPlans": "Creator Express ($29/mo) · Creator Studio ($49/mo)"
@@ -2771,50 +2777,234 @@
       "crossLinkFilmmakers": "Independent Filmmakers Solution"
     },
     "creators": {
-      "eyebrow": "Social Media & YouTube Creators · Sustainable Automated Delivery",
-      "headlineLead": "Automate a",
-      "headlineAccent": "Sustainable Social Content Engine",
-      "headlineEnd": "— Without Burnout.",
-      "subtitle": "Whether you publish YouTube documentaries, mystery storytelling, video podcasts, or cross-platform Shorts & Reels, SceneFlow compresses 40-hour manual episodes down to 2–4 hours—locking your host likeness and visual universe across every episode at ~$21 per 15-min episode (~$66 per 50-min Smart 4K doc).",
+      "eyebrow": "Social Media & YouTube Creators · Long-Form Turnaround Engine",
+      "headlineLead": "Balance Cost & Audience Resonance —",
+      "headlineAccent": "From Express 4K to 60-Min Hybrid & Full Motion.",
+      "headlineEnd": "",
+      "subtitle": "You bring the script and studio A-roll; SceneFlow builds the visual storytelling layer in 2–6 hours. Dial real host footage ($0 compute), stylized Express 4K editorial art, and selective Full-Motion hooks on one timeline—or automate 100% Full-Motion series—with Audience Resonance™ QA and 70+ language dubs.",
       "ctaPrelaunch": "Request Creator Express Access ($29/mo)",
       "ctaLive": "Start Creator Express ($29/mo)",
       "ctaCompare": "Compare $29 PAYG · $29 Express · $49 Studio",
       "stats": [
         {
-          "val": "$20.86",
-          "label": "15-Min Smart 4K Ep",
-          "sub": "~10K views break-even @ median RPM"
+          "val": "~$61 / hr",
+          "label": "50/45/5 Growing Hybrid",
+          "sub": "~12K views break-even @ $5 RPM"
         },
         {
-          "val": "$66.46",
-          "label": "50-Min Smart 4K Doc",
-          "sub": "2–4 hr sync · -87% vs. $500 FM"
+          "val": "~$102 / hr",
+          "label": "50/35/15 Showrunner Cut",
+          "sub": "3%–8% of ad rev @ 300K views"
         },
         {
-          "val": "40h → 4h",
-          "label": "90% Faster Delivery",
-          "sub": "10× episode throughput/month"
+          "val": "2–6 hrs",
+          "label": "Visual Post-Production",
+          "sub": "Replaces 5–10 days of editing"
         },
         {
           "val": "70+ Langs",
-          "label": "Global Audio Dubs",
+          "label": "Global Dubs & Shorts",
           "sub": "1-click multi-language reach"
         }
       ],
       "pillars": [
         {
-          "title": "Weekly Cadence for ~$102/mo All-In",
-          "body": "Creator Express ($29/mo, 1,000 cr included + 1.40× wholesale) lets a weekly channel ship four 15-minute Smart 4K episodes per month for ~$102 all-in ($25.61/ep)—90% below hiring editors and voice talent."
+          "title": "You Film & Script. SceneFlow Builds the Visuals.",
+          "body": "Keep your real host, journalism, and voice on camera at $0 compute while SceneFlow automates 30 minutes of continuity-locked 4K editorial art, motion hooks, Flow Director QA, and mastering in one afternoon."
         },
         {
-          "title": "Audience Resonance™ YPP Protection",
-          "body": "Optimize hook strength, pacing, narrative originality, and factual coherence before rendering a single frame—built specifically to pass YouTube Partner Program originality standards and maximize AVD."
+          "title": "Dial Cost vs. Retention as Your Channel Scales",
+          "body": "Start at 50% Live / 45% Express 4K / 5% Motion (~$61/hr) to stay profitable at 10K–50K views, then dial up to 50/35/15 Showrunner Cut (~$102/hr) or 100% Full Motion as sponsors and Smart TV RPM grow."
         },
         {
-          "title": "Omnichannel Reach From 1 Production Run",
-          "body": "Publish 16:9 living-room Smart TV episodes, extract vertical Shorts/Reels/TikTok clips, and attach 70+ dubbed audio tracks to unlock high-RPM Tier-1 audiences globally without re-editing."
+          "title": "Editorial Illustration Built for YPP & Smart TV",
+          "body": "Combine human on-camera authority with stylized 4K maps, timelines, and visual metaphors—pre-audited by Audience Resonance™ to protect YouTube Partner Program originality and maximize mid-roll watch sessions."
         }
       ],
+      "productionStudio": {
+        "eyebrow": "Interactive Production Spectrum · Cost Per Finished Hour",
+        "titleLead": "The 60-Minute Showrunner Cut &",
+        "titleAccent": "View-Tier Mix Dial.",
+        "subtitle": "Stop budgeting in confusing per-second AI credits. Select your channel view tier—or drag the mix sliders—to balance Live Studio A-roll ($0), Express 4K editorial illustrations (~$1/min), and Selective Full-Motion clips (~$7.88/min via 360p Draft → 1080p Upscale).",
+        "presetLabel": "1. Choose a Channel View-Tier Preset (or customize below):",
+        "runtimeLabel": "Episode Runtime:",
+        "presets": {
+          "growing_hybrid": {
+            "title": "Growing Channel",
+            "split": "50 / 45 / 5",
+            "views": "10K–50K views/ep",
+            "summary": "Half live studio host, 45% Express 4K art, 5% Full-Motion cold open — maximizes margin while building weekly cadence."
+          },
+          "showrunner_cut": {
+            "title": "Showrunner Cut",
+            "split": "50 / 35 / 15",
+            "views": "100K–300K+ views/ep",
+            "summary": "Flagship Asian Boss / commentary ratio: 30m real host + 21m Express 4K illustrations + 9m Full Motion cold open & chapter turns."
+          },
+          "all_digital_4k": {
+            "title": "All-Digital 4K Doc",
+            "split": "0 / 100 / 0",
+            "views": "Faceless Docs & Essays",
+            "summary": "100% Smart 4K Express with studio narration and locked visual universe — ultra-low break-even for deep-dive storytelling."
+          },
+          "flagship_hybrid": {
+            "title": "Flagship Special",
+            "split": "50 / 25 / 25",
+            "views": "Sponsor-Backed + Dubs",
+            "summary": "Expanded 25% Full-Motion sequences paired with 70+ language dubs to multiply ROI across global Smart TV audiences."
+          },
+          "full_motion": {
+            "title": "100% Full Motion",
+            "split": "0 / 0 / 100",
+            "views": "Prestige Series / TV",
+            "summary": "Every beat drafted fast at 360p, verified with Flow Director QA, and upscaled to 1080p/4K for scripted series & animated shows."
+          }
+        },
+        "sliders": {
+          "liveLabel": "Live Studio / Host A-Roll",
+          "liveRate": "$0 / min compute",
+          "expressLabel": "Express 4K Editorial Art",
+          "expressRate": "~$1.00 / min (Smart 4K)",
+          "motionLabel": "Selective Full-Motion Clips",
+          "motionRate": "~$7.88 / min (360p → 1080p)"
+        },
+        "kpis": {
+          "episodeCostLabel": "Est. SceneFlow Visual Cost",
+          "costPerMinSuffix": "/ finished min",
+          "turnaroundLabel": "Visual Post-Production Time",
+          "turnaroundSub": "After your script & studio A-roll",
+          "breakEvenLabel": "AdSense Break-Even Views",
+          "breakEvenSub": "At $5 Smart TV long-form RPM (before sponsors)",
+          "traditionalLabel": "vs. Freelance Visual Team",
+          "traditionalSub": "Editor + stock licensing + motion graphics"
+        },
+        "ctaPrefix": "Start with",
+        "ctaExpressName": "Creator Express ($29/mo)",
+        "ctaStudioName": "Creator Studio ($49/mo)",
+        "podcastProofLink": "Watch the Video Podcast Hybrid Example →",
+        "timeline": {
+          "eyebrow": "Visual Blueprint · How a 60-Minute Showrunner Episode Cuts Together",
+          "title": "Anatomy of the “50 / 35 / 15” One-Hour Timeline",
+          "subtitle": "Alternate real studio credibility, structured Express 4K illustrations, and kinetic motion hooks right before YouTube mid-roll breaks to eliminate talking-head fatigue across 60 minutes.",
+          "blocks": [
+            {
+              "time": "0:00–1:30",
+              "type": "motion",
+              "label": "Full-Motion Cold Open",
+              "role": "Cinema hook & visual stakes to spike first-90s AVD"
+            },
+            {
+              "time": "1:30–14:00",
+              "type": "live",
+              "label": "Live Host & Interviews",
+              "role": "Human authority & parasocial trust ($0 compute)"
+            },
+            {
+              "time": "14:00–24:00",
+              "type": "express",
+              "label": "Express 4K Context",
+              "role": "Maps, timelines, stats & visual metaphors ($1/min)"
+            },
+            {
+              "time": "24:00–27:30",
+              "type": "motion",
+              "label": "Chapter Turn Motion",
+              "role": "Dramatized transition anchoring Mid-Roll Ad #2"
+            },
+            {
+              "time": "27:30–45:00",
+              "type": "live",
+              "label": "Deep-Dive Studio A-Roll",
+              "role": "Real reporting, debate & commentary ($0 compute)"
+            },
+            {
+              "time": "45:00–56:00",
+              "type": "express",
+              "label": "Express 4K Breakdown",
+              "role": "Historical context & stylized case-study art"
+            },
+            {
+              "time": "56:00–60:00",
+              "type": "motion",
+              "label": "Motion Climax & Dubs",
+              "role": "High-impact closer + 70+ language export & Shorts"
+            }
+          ],
+          "roles": [
+            {
+              "share": "50% (~30 min)",
+              "title": "Live Host / Studio / Interviews",
+              "source": "Creator’s real camera footage (A-roll)",
+              "body": "Anchors human credibility, emotional connection, and journalistic authority at zero generation cost."
+            },
+            {
+              "share": "35% (~21 min)",
+              "title": "Express 4K Editorial Art",
+              "source": "SceneFlow Smart 4K Ken Burns plates",
+              "body": "Breaks talking-head fatigue during exposition, statistics, maps, timelines, and historical backstory at minimal credit burn."
+            },
+            {
+              "share": "15% (~9 min)",
+              "title": "Selective Full Motion 4K/1080p",
+              "source": "SceneFlow Draft-Fast → Upscale clips",
+              "body": "Concentrated on the cold open, chapter turns, and dramatic story beats right before mid-roll breaks to spike retention."
+            }
+          ]
+        },
+        "trust": {
+          "eyebrow": "Built for Serious Creators · Zero “AI Slop” Shortcuts",
+          "title": "Editorial Illustration — Not Fake Footage.",
+          "cards": [
+            {
+              "badge": "Audience Credibility",
+              "title": "Stylized 4K Editorial Art Where Real Cameras Can’t Shoot",
+              "body": "Channels like Asian Boss win on authentic real-world voices. Use SceneFlow’s 50% visual layer for historical context, cultural explainers, economic metaphors, and anonymized stories—matching your studio tone cleanly without deceptive photorealistic “fake street footage.”"
+            },
+            {
+              "badge": "YouTube Monetization & QA",
+              "title": "50% Real Host + Audience Resonance™ Protects YPP",
+              "body": "YouTube’s inauthentic content policy targets low-effort automated slideshows. Keeping a real human host on camera for half the runtime—backed by Audience Resonance™ script QA and Flow Director visual review—reinforces original editorial value and unlocks high-RPM Smart TV watch sessions."
+            }
+          ]
+        },
+        "comparison": {
+          "eyebrow": "Cost Per Hour of Watchable Video",
+          "title": "Building the 30-Minute Visual Layer for One 60-Minute Hybrid Episode",
+          "subtitle": "You bring the research, script, and 30 minutes of real studio A-roll. Compare assembling the other 30 minutes of visual storytelling traditionally vs. inside SceneFlow in one afternoon.",
+          "colStage": "Post-Production Component",
+          "colTraditional": "Traditional Freelance Pipeline",
+          "colSceneflow": "SceneFlow Automated Pipeline",
+          "colAdvantage": "Result",
+          "rows": [
+            {
+              "stage": "21 Min Editorial Illustrations, Maps & Contextual B-Roll",
+              "traditional": "$800–$1,800 (stock licenses + graphic designer · 3–5 days)",
+              "sceneflow": "~$21 (Smart 4K Express plates locked to your art style)",
+              "advantage": "97% cheaper · Same afternoon"
+            },
+            {
+              "stage": "9 Min Cold Open, Chapter Turns & Motion Dramatizations",
+              "traditional": "$700–$1,800 (motion graphics editor · 2–4 days)",
+              "sceneflow": "~$71 (360p Draft → Flow Director QA → 1080p Upscale)",
+              "advantage": "90%+ cheaper · Concurrent waves"
+            },
+            {
+              "stage": "Pacing Review, Music Mix & 4K Master Assembly",
+              "traditional": "$300–$600 (revision rounds · 1–2 days)",
+              "sceneflow": "~$10 (Audience Resonance™ + auto-ducked 4K Cloud Run render)",
+              "advantage": "Zero revision bottlenecks"
+            },
+            {
+              "stage": "International Audio Dubs (70+ Langs) & Vertical Shorts Cuts",
+              "traditional": "$1,500–$4,000+ (voice translators + separate editor)",
+              "sceneflow": "Low-compute 1-click dubbing + automated Shorts extraction",
+              "advantage": "2×–4× global Smart TV reach"
+            }
+          ],
+          "totalTraditional": "$1,800–$4,200+ · 5–10 Days",
+          "totalSceneflow": "~$102 (Showrunner Cut) · 2–6 Hours"
+        }
+      },
       "crossLinkPrompt": "Ready to monetize client productions or blend AI with live-action film?",
       "crossLinkVsp": "White-Label VSP Solution",
       "crossLinkFilmmakers": "Independent Filmmakers Solution"
@@ -3257,6 +3447,14 @@
       "training": "Training Series",
       "podcast": "Video Podcast",
       "memoir": "Life Memoir"
+    },
+    "recipePills": {
+      "drama": "100% Full-Motion Cinema · 360p Draft → 1080p/4K",
+      "animation": "100% Full-Motion Series · Locked Cast & Style",
+      "documentary": "Express 4K + Selective Motion · ~$1.27–$1.70/min",
+      "training": "Express 4K + Motion Explainers · 70+ Languages",
+      "podcast": "Hybrid Showrunner Mix · Studio Host + 4K Art + Motion",
+      "memoir": "Smart 4K Express Cinema · ~$17–$51 / film"
     },
     "liveBadge": "Live",
     "liveBannerLead": "15-Chapter Blueprint Storyboard Player & Screening Room Live Today",
@@ -4019,7 +4217,7 @@
         "price": "$29/mo ($290/yr)",
         "credits": "1,000 cr/mo · 1.40× wholesale",
         "vault": "50 GB · 2 voice clones",
-        "bestFor": "Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)"
+        "bestFor": "Weekly YouTube storytellers & hybrids (~$61/hr 50/45/5 Growing Hybrid · ~$76/hr All-Digital 4K Doc · ~$21 / 15-min ep)"
       },
       {
         "tier": "$49/mo Creator Studio",
@@ -4027,7 +4225,7 @@
         "price": "$49/mo ($490/yr)",
         "credits": "1,500 cr/mo · 1.35× wholesale",
         "vault": "100 GB · 5 clones · 2 seats",
-        "bestFor": "All 4K Express & Full-Motion models, Priority Queue (~$20.70 / 15-min · ~$65 / 50-min Smart 4K)"
+        "bestFor": "All 4K Express, Hybrid & Full-Motion models, Priority Queue (~$102/hr 50/35/15 Showrunner Cut · ~$122 / 15-min Full Motion)"
       },
       {
         "tier": "$149/mo Operator Pro",
@@ -4055,14 +4253,14 @@
         "note": "Iterate scripts, Audience Resonance scores & beats before rendering frames."
       },
       {
-        "label": "Nano Banana 3 Stills & Staging",
-        "cost": "~5–23 cr / frame",
-        "note": "Smart 4K Express (1K drafts + 2K/4K upscales) at subscriber wholesale compute (1.30×–1.40×)."
+        "label": "Express 4K Editorial Art",
+        "cost": "~$1.00 / min (~5–23 cr/frame)",
+        "note": "Smart 4K Express stills (~$61/hr in 50/45/5 Hybrid · ~$76/hr all-digital doc) at 1.30×–1.40× wholesale."
       },
       {
-        "label": "4K / 1080p Cinema Clips",
-        "cost": "~120–220 cr / 8s",
-        "note": "Veo 3.1 motion & native lip-sync shots with pre-render cost preview."
+        "label": "Selective & Full-Motion Clips",
+        "cost": "~$7.88 / min (360p → 1080p)",
+        "note": "Draft fast at 360p & upscale winners only (~$102/hr 50/35/15 Showrunner Cut · ~$122 / 15-min Full Motion)."
       },
       {
         "label": "Global Audio & Tour Playback",

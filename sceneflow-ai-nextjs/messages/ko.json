@@ -1533,33 +1533,13 @@
     "description": "SceneFlow는 장편 연속성에 특화된 클라우드 AI 영화·영상 제작 스튜디오입니다. 크리에이터의 영화·시리즈·팟캐스트 제작과 화이트라벨 영상 서비스 업체의 70+개 언어 클라이언트 납품을 지원합니다."
   },
   "nav": {
-    "overview": "개요",
-    "videoServices": "비디오 비즈니스",
-    "mobileApp": "모바일 앱",
-    "studioTour": "스튜디오 투어",
-    "plansPricing": "요금제 및 가격",
-    "productionExamples": "제작 사례",
-    "keyFeatures": "기능",
-    "trustSafety": "신뢰와 안전",
-    "signIn": "로그인",
-    "startProject": "새 프로젝트 시작",
-    "dashboard": "대시보드",
-    "adminPanel": "관리자 패널",
-    "signOut": "로그아웃",
-    "goToDashboard": "대시보드로 이동",
-    "userFallback": "사용자",
-    "searchLanguages": "언어 검색...",
-    "noLanguagesFound": "언어를 찾을 수 없습니다",
-    "primaryNavigation": "주요 탐색",
-    "openMenu": "메뉴 열기",
-    "closeMenu": "메뉴 닫기",
-    "whiteLabelStudios": "화이트라벨 스튜디오",
-    "creditPricing": "크레딧 요금",
     "whatItIs": "그것은 무엇인가",
     "howItWorks": "작동 원리",
     "howToMonetize": "수익화 방법",
     "longformBlueprint": "Blueprint 상세 설명",
+    "twoPerspectives": "크리에이터 & 화이트라벨 스튜디오",
     "overviewWhatItIs": "개요 · SceneFlow이란 무엇인가",
+    "threeStepWorkflow": "3단계 워크플로 (자동화 + 디렉터 제어)",
     "blueprint30Min": "30분 분량 Blueprint 스토리보드",
     "productionLine10": "5단계 씬 프로덕션 파이프라인",
     "studioAtlasAndFeatures": "인터랙티브 스튜디오 아틀라스 및 기능",
@@ -1578,16 +1558,36 @@
     "footerStudioAtlas": "인터랙티브 스튜디오 아틀라스",
     "footerSocialSmartTv": "크리에이터 · 영화, 시리즈, 팟캐스트",
     "footerAboutLeadership": "소개 및 경영진",
-    "requestAccess": "액세스 요청",
-    "threeStepWorkflow": "3단계 워크플로 (자동화 + 디렉터 제어)",
-    "twoPerspectives": "크리에이터 & 화이트라벨 스튜디오",
     "vspSolutionNav": "비디오 에이전시 (VSP)",
     "creatorsSolutionNav": "소셜 크리에이터",
     "filmmakersSolutionNav": "영화 제작자들",
     "solutionsByUseCase": "사용 사례별 솔루션",
     "platformAndPricing": "플랫폼 및 요금",
     "realEstate360Sub": "부동산 360° & 리빙 투어",
-    "footerLiveCondoTour": "실시간 360° 부동산 투어 데모"
+    "footerLiveCondoTour": "실시간 360° 부동산 투어 데모",
+    "overview": "개요",
+    "videoServices": "비디오 비즈니스",
+    "whiteLabelStudios": "화이트라벨 스튜디오",
+    "mobileApp": "모바일 앱",
+    "studioTour": "스튜디오 투어",
+    "plansPricing": "요금제 및 가격",
+    "creditPricing": "크레딧 요금",
+    "productionExamples": "제작 사례",
+    "keyFeatures": "기능",
+    "trustSafety": "신뢰와 안전",
+    "signIn": "로그인",
+    "startProject": "새 프로젝트 시작",
+    "dashboard": "대시보드",
+    "adminPanel": "관리자 패널",
+    "signOut": "로그아웃",
+    "goToDashboard": "대시보드로 이동",
+    "userFallback": "사용자",
+    "searchLanguages": "언어 검색...",
+    "noLanguagesFound": "언어를 찾을 수 없습니다",
+    "primaryNavigation": "주요 탐색",
+    "openMenu": "메뉴 열기",
+    "closeMenu": "메뉴 닫기",
+    "requestAccess": "액세스 요청"
   },
   "floatingNav": {
     "whoItsFor": "경로",
@@ -2080,7 +2080,7 @@
           ],
           "retailRangeLabel": "$199–$1,200",
           "estComputeUsd": 28,
-          "estOperatorUsd": 70,
+          "estOperatorUsd": 88,
           "activeMinutesLabel": "약 1.75시간",
           "keyAdvantage": "지역 웹·광고 대행사를 위한 화이트라벨 제작 납품: $199 당일 Express 4K 브랜드 필름(원가 약 $22, 약 89% 마진) 또는 9:16 컷다운 포함 $650 풀모션 팩."
         }
@@ -2589,6 +2589,1720 @@
     "pricingShort": "가격",
     "renderedViaCredits": "SceneFlow 크레딧으로 렌더링됨",
     "scrollToSolutions": "SceneFlow가 누구를 위해 만들어졌는지 확인해 보세요."
+  },
+  "landingActs": {
+    "whatIs": {
+      "actNumber": "제1막",
+      "eyebrow": "SceneFlow이란 무엇인가",
+      "headline": "장편 연속성을 위해 설계된 올인원 AI 영화·영상 제작 스튜디오.",
+      "summary": "10초 프롬프트 클립 앱이 아닙니다. 전체 영화와 시리즈에서 캐릭터, 배경, 소품, 70+개 언어 음성을 고정하며 크리에이터와 화이트라벨 영상 사업자 모두를 위해 작동합니다.",
+      "quickLinks": {
+        "perspectives": "2가지 관점",
+        "formats": "플레이 가능한 6가지 형식",
+        "continuity": "장편 연속성 구축 기술",
+        "howItWorks": "작동 방식 알아보기로 이동",
+        "monetize": "수익화 방법으로 바로가기"
+      }
+    },
+    "howItWorks": {
+      "actNumber": "제2막",
+      "eyebrow": "SceneFlow의 작동 방식",
+      "headline": "스크립트부터 4K 마스터까지 자동화 — 샷 단위의 정교한 연출 제어와 함께.",
+      "summary": "30분 이내에 아이디어 단계에서 공유 가능한 16:9 스토리보드까지 완성하고, 장면 생성을 자동화하며, 정교함이 필요한 순간에는 언제든 특정 샷을 세밀하게 다듬을 수 있습니다.",
+      "quickLinks": {
+        "fullWalkthrough": "라이브 컨셉 → 프로모션 시안",
+        "threeSteps": "3단계 워크플로",
+        "storyboard": "30분 스토리보드",
+        "studioTour": "4개 공간 스튜디오 투어",
+        "productionLine": "5단계 파이프라인",
+        "studioAtlas": "인터랙티브 스튜디오 아틀라스"
+      }
+    }
+  },
+  "audienceSolutions": {
+    "ariaLabel": "SceneFlow 솔루션 선택하기",
+    "eyebrow": "지능형 자동 영상 제작 플랫폼 · 기획부터 발행까지",
+    "headlineLead": "강력한 동력을 위한 설계",
+    "headlineAccent": "영상 제작사, 소셜 크리에이터 및 독립 영화 제작자.",
+    "subtitle": "자동화된 스크립트 생성 및 최적화, 신속한 엔드투엔드 제작, 자동화된 비주얼 검토 및 편집, 그리고 자동화된 게시 기능을 통해 스튜디오급 영상을 대규모로 제작 및 배포하세요. 아래에서 관심 분야를 선택하여 워크플로를 확인해 보실 수 있습니다.",
+    "cards": {
+      "vsp": {
+        "badge": "화이트 라벨 클라이언트 스튜디오 · 수익 배분 0%",
+        "title": "비디오 서비스 제공업체(VSP)",
+        "subtitle": "회고록, 교육 영상, 브랜드 광고, 부동산 등 단발성 프로젝트 고객을 고수익 화이트 라벨 스튜디오 모델로 전환하여, SceneFlow 수익 공유 부담 없이 지속적인 비즈니스를 창출하세요.",
+        "proofMetric": "80%~94%",
+        "proofLabel": "149~1,499달러 규모 고객 작업의 인건비 제외 마진",
+        "bullets": [
+          "149달러짜리 Express 4K Tributes(컴퓨팅 비용 약 17달러) 및 699달러짜리 Full-Motion Signature films(컴퓨팅 비용 43~128달러) 판매",
+          "100% 화이트라벨 고객 접수, 견적 확인 절차, 크레딧 한도 설정 및 로그인 불필요 스크리닝 룸",
+          "Concurrent Production Agent와 Flow Director QA를 통해 작업당 PM 소요 시간을 1.5~2시간 미만으로 유지합니다."
+        ],
+        "ctaLabel": "VSP 솔루션 살펴보기",
+        "recommendedPlans": "Operator Pro (월 $149) · Agency Scale (월 $499)"
+      },
+      "creators": {
+        "badge": "유튜브, 팟캐스트, 다큐멘터리 및 숏폼",
+        "title": "소셜 미디어 크리에이터",
+        "subtitle": "'익스프레스 4K 스틸'부터 '라이브 스튜디오와 4K를 결합한 하이브리드(당사의 비디오 팟캐스트 등)', 그리고 '100% 풀 모션'에 이르기까지, 하나의 타임라인 위에서 비용과 시청자의 공감대를 최적으로 조율해 보세요.",
+        "proofMetric": "시간당 $61–$102",
+        "proofLabel": "1시간 분량의 하이브리드 에피소드 (라이브 A-롤 50% + 4K 아트 + 모션)",
+        "spectrumBar": {
+          "label": "60분 분량 쇼러너 컷 예시",
+          "live": "50% 라이브 ($0)",
+          "express": "35% 4K 아트",
+          "motion": "15% 움직임"
+        },
+        "bullets": [
+          "대본과 스튜디오 A-롤(메인 촬영 영상)만 준비하세요. 2~6시간 만에 30~60분 분량의 4K 비주얼 스토리텔링 영상을 자동으로 제작해 드립니다.",
+          "실제 호스트 영상(컴퓨팅 $0), 스타일화된 Express 4K 편집 아트 및 선택적 풀모션 후크를 혼합합니다.",
+          "Audience Resonance™ QA로 YPP 및 스마트 TV RPM 보호 + 원클릭 70개 이상의 언어 더빙 및 Shorts"
+        ],
+        "ctaLabel": "소셜 크리에이터 솔루션 살펴보기",
+        "recommendedPlans": "Creator Express (월 $29) · Creator Studio (월 $49)"
+      },
+      "filmmakers": {
+        "badge": "할리우드 하이브리드 실사 + AI",
+        "title": "독립 영화 제작자",
+        "subtitle": "할리우드의 AI와 실사 촬영을 결합한 제작 파이프라인을 독립 영화에 도입하여 로케이션, 액션 촬영, 시대극 세트, VFX 및 재촬영 비용을 최대 75%까지 절감합니다.",
+        "proofMetric": "최대 75%",
+        "proofLabel": "로케이션, 액션, VFX 및 재촬영 비용 절감",
+        "bullets": [
+          "실제 배우의 헤드샷과 촬영 현장 소스를 업로드하여, 연속성이 유지되는 AI 장면 및 추가 촬영분(픽업)을 생성하세요.",
+          "360p로 빠르게 초안 생성($0.0232/초) → Flow Director QA로 검증 → 선정된 결과물을 1080p/4K로 업스케일링",
+          "DaVinci Resolve 및 Premiere Pro용 클린 플레이트(clean plates)를 내보내거나, 피치용 시즐 릴(pitch sizzles) 및 영화제 출품용 버전(festival dubs)을 제작하세요."
+        ],
+        "ctaLabel": "필름메이커 솔루션 살펴보기",
+        "recommendedPlans": "크리에이터 스튜디오(월 $49) · 에이전시 스케일(월 $499)"
+      }
+    }
+  },
+  "solutionPages": {
+    "vsp": {
+      "eyebrow": "화이트 라벨 비디오 서비스 제공업체(VSP) · 수익 배분 0%",
+      "headlineLead": "단발성 프로젝트 고객을 ~로 전환하세요",
+      "headlineAccent": "고수익 영상 제작 사업",
+      "subtitle": "가족의 소중한 추억을 담은 영상, 기업 교육용 콘텐츠, 5분 분량의 브랜드 광고, 부동산 홍보 영상 등을 제작하려는 고객들은 3,500~25,000달러에 달하는 전문 촬영팀 비용 대신 149~1,499달러(또는 그 이상)의 합리적인 비용을 기꺼이 지불합니다. SceneFlow는 귀사의 브랜드로 의뢰 접수, 영상 연속성 유지, 동시 생성, 그리고 'Flow Director'를 통한 품질 검수(QA) 과정을 자동화해 줍니다. 덕분에 귀사는 단 몇 시간 만에 결과물을 납품하고 고객으로부터 발생한 수익 전액을 온전히 가져갈 수 있습니다.",
+      "ctaPrelaunch": "Operator Pro 이용 권한 요청 (월 $149)",
+      "ctaLive": "Launch Operator Pro (월 $149)",
+      "ctaStorefront": "화이트 라벨 고객 스토어프론트 미리보기",
+      "stats": [
+        {
+          "val": "0%",
+          "label": "SceneFlow 수익 공유",
+          "sub": "고객에게 직접 청구서를 발행하세요."
+        },
+        {
+          "val": "+$501~$603",
+          "label": "순이익 / $699 작업",
+          "sub": "PM(예방 정비) 후 5~15m 풀 모션(Full-Motion)"
+        },
+        {
+          "val": "10~29분",
+          "label": "동시 에이전트 속도",
+          "sub": "병렬 웨이브 + 시각적 QA"
+        },
+        {
+          "val": "1.30배–1.35배",
+          "label": "대규모 컴퓨팅",
+          "sub": "Pro 및 Agency Scale에 고정됨"
+        }
+      ],
+      "rateEyebrow": "Express 4K + 풀모션 초안 및 업스케일 · Operator Pro (도매가 1.35배)",
+      "rateTitle": "고객용 요금표 예시($149 → $1,499) 및 프로젝트당 순현금 수익",
+      "charterLink": "창립 운영자 90일 차터 ($299) →",
+      "signatureBadge": "서명",
+      "colPackage": "고객용 패키지",
+      "colPipeline": "파이프라인",
+      "colClientFee": "고객 수수료",
+      "colCompute": "SceneFlow Compute",
+      "colPmLabor": "예방 정비 인건비 (시간당 $35)",
+      "colNetProfit": "VSP 순이익",
+      "mobileClientFee": "고객 수수료",
+      "mobileCompute": "계산하다",
+      "mobilePmLabor": "PM 인력",
+      "packages": [
+        {
+          "name": "10~15분 분량 4K 추모 영상 당일 초고속 제작",
+          "mode": "스마트 4K 익스프레스",
+          "clientFee": "$149",
+          "compute": "약 17달러",
+          "pmTime": "1시간 ($35)",
+          "netProfit": "+$97",
+          "margin": "분만 전 89%"
+        },
+        {
+          "name": "30~60분 4K 속성 회고 영상",
+          "mode": "스마트 4K 익스프레스",
+          "clientFee": "349달러",
+          "compute": "$32~$51",
+          "pmTime": "2시간 ($70)",
+          "netProfit": "+$238",
+          "margin": "분만 전 88%"
+        },
+        {
+          "name": "5~15분 분량의 풀 모션 광고 / 모듈 / 헌정 영상",
+          "mode": "360p 초안 → 1080p 업스케일",
+          "clientFee": "$699",
+          "compute": "$43~$128",
+          "pmTime": "1.5~2시간 ($53~$70)",
+          "netProfit": "+$501 ~ +$603",
+          "margin": "분만 전 82%–94%"
+        },
+        {
+          "name": "50분 분량의 시네마틱 영상 / 가보(Heirloom)",
+          "mode": "360p 초안 → 1080p 업스케일",
+          "clientFee": "$999~$1,499",
+          "compute": "$311~$425",
+          "pmTime": "3~4시간 ($105~$140)",
+          "netProfit": "+$434 ~ +$950 이상",
+          "margin": "분만 전 58%~79%"
+        }
+      ],
+      "pillars": [
+        {
+          "title": "360p로 빠르게 초안 작업 → 선정된 결과물만 업스케일링",
+          "body": "초당 $0.0232(1080p 대비 78% 저렴)의 비용으로 샷을 반복 수정하고, 고객이 승인한 결과물에 대해서만 1.30~1.35배 업스케일링 비용(도매가)을 지불하세요. 이를 통해 프롬프트 입력 후 결과를 기다려야 하는 기존 DIY 도구 대비 전체 영상 생성 연산 비용을 최대 55%까지 절감할 수 있습니다."
+        },
+        {
+          "title": "Flow Director 비주얼 QA + 크레딧 한도",
+          "body": "업스케일링 전 다중 모드 시각 검토를 통해 11가지 결함 유형(인물 일관성 저하, 의상, 180도 축 법칙 위반, 오디오 싱크 등)을 점검하는 한편, 프로젝트별 엄격한 크레딧 사용 한도를 설정하여 모든 고객 주문의 수익성을 보장합니다."
+        },
+        {
+          "title": "동시 생산 에이전트 웨이브",
+          "body": "독립적인 비트 클립(beat clips)을 병렬로 동시 실행하여, 5분짜리 광고는 약 10분, 15분짜리 교육/회고록 영상은 약 29분, 50분짜리 장편 영상은 약 98분 만에 무인(unattended)으로 처리합니다."
+        }
+      ],
+      "crossLinkPrompt": "직접 제작이나 하이브리드 시네마도 탐구하고 계신가요?",
+      "crossLinkCreators": "소셜 크리에이터 솔루션",
+      "crossLinkFilmmakers": "독립 영화 제작자 솔루션"
+    },
+    "creators": {
+      "eyebrow": "소셜 미디어 및 YouTube 제작자 · 긴 형식의 처리 엔진",
+      "headlineLead": "잔액 비용 및 Audience Resonance —",
+      "headlineAccent": "Express 4K부터 60분 하이브리드 및 풀모션까지.",
+      "headlineEnd": "",
+      "subtitle": "당신은 대본과 스튜디오 A-roll을 가져옵니다. SceneFlow은 2~6시간 안에 시각적 스토리텔링 레이어를 구축합니다. Audience Resonance™ QA 및 70개 이상의 언어 더빙을 통해 실제 호스트 영상(컴퓨팅 비용 없음), 양식화된 Express 4K 편집 아트 및 선택적 풀모션 후크를 하나의 타임라인에서 다이얼링하거나 100% 풀모션 시리즈를 자동화할 수 있습니다.",
+      "ctaPrelaunch": "Creator Express 이용 신청 (월 $29)",
+      "ctaLive": "Creator Express 시작하기 (월 $29)",
+      "ctaCompare": "비교하기: $29 PAYG · $29 Express · $49 Studio",
+      "stats": [
+        {
+          "val": "~$61/시간",
+          "label": "50/45/5 성장형 하이브리드",
+          "sub": "RPM $5 기준 약 12,000회 조회수로 손익분기점 달성"
+        },
+        {
+          "val": "시간당 약 102달러",
+          "label": "50/35/15 쇼러너 컷",
+          "sub": "조회수 30만 회 기준 광고 수익의 3~8%"
+        },
+        {
+          "val": "2~6시간",
+          "label": "비주얼 포스트 프로덕션",
+          "sub": "5~10일간의 편집 작업을 대체합니다."
+        },
+        {
+          "val": "70개 이상의 언어",
+          "label": "글로벌 더빙 및 숏폼",
+          "sub": "클릭 한 번으로 다국어 도달"
+        }
+      ],
+      "pillars": [
+        {
+          "title": "촬영과 대본은 당신이, 비주얼 구현은 SceneFlow이 맡습니다.",
+          "body": "실제 진행자와 저널리즘, 그리고 목소리는 그대로 유지하면서 컴퓨팅 비용 0달러로, SceneFlow을 통해 30분 분량의 4K 편집 영상(연속성 확보), 모션 훅, Flow Director QA 및 마스터링 작업을 단 하루 만에 자동화하세요."
+        },
+        {
+          "title": "채널 확장 시 비용과 리텐션 간의 균형 조절",
+          "body": "조회수 1만~5만 회 구간에서 수익성을 유지하려면 '라이브 50% / Express 4K 45% / 모션 5%'(시간당 약 61달러)로 시작한 뒤, 스폰서와 스마트 TV RPM이 증가함에 따라 'Showrunner Cut(50/35/15, 시간당 약 102달러)' 또는 'Full Motion 100%' 방식으로 비중을 조정하십시오."
+        },
+        {
+          "title": "YPP 및 스마트 TV용 에디토리얼 일러스트레이션",
+          "body": "유튜브 파트너 프로그램의 독창성을 보호하고 미드롤(mid-roll) 시청 시간을 극대화하기 위해, Audience Resonance™의 사전 검증을 거친 스타일리시한 4K 지도, 타임라인, 시각적 은유를 출연자의 전문적인 진행과 결합하십시오."
+        }
+      ],
+      "productionStudio": {
+        "eyebrow": "인터랙티브 제작 스펙트럼 · 완성 시간당 비용",
+        "titleLead": "60분 분량의 쇼러너 컷 &",
+        "titleAccent": "뷰-티어 혼합 다이얼",
+        "subtitle": "복잡한 초 단위 AI 크레딧으로 예산을 산정하는 방식은 이제 그만두세요. 채널 뷰 티어를 선택하거나 믹스 슬라이더를 조절하여 Live Studio A-roll($0), Express 4K 에디토리얼 일러스트레이션(분당 약 $1), 그리고 Selective Full-Motion 클립(360p 초안 → 1080p 업스케일 방식, 분당 약 $7.88) 간의 균형을 맞춰보세요.",
+        "presetLabel": "1. 채널 뷰 티어(View-Tier) 프리셋을 선택하세요(또는 아래에서 사용자 지정):",
+        "runtimeLabel": "에피소드 러닝타임:",
+        "presets": {
+          "growing_hybrid": {
+            "title": "성장하는 채널",
+            "split": "50 / 45 / 5",
+            "views": "회당 조회수 1만~5만 회",
+            "summary": "스튜디오 진행자(50%), Express 4K 그래픽(45%), 풀 모션 콜드 오프닝(5%)으로 구성하여, 주간 제작 리듬을 확립하는 동시에 수익성을 극대화합니다."
+          },
+          "showrunner_cut": {
+            "title": "쇼러너 컷",
+            "split": "50 / 35 / 15",
+            "views": "회당 조회수 10만~30만 회 이상",
+            "summary": "Asian Boss 대표 콘텐츠 구성 비율: 실제 진행자 출연 30분 + Express 4K 일러스트 21분 + 풀 모션 콜드 오프닝 및 챕터 전환 9분."
+          },
+          "all_digital_4k": {
+            "title": "완전 디지털 4K 다큐멘터리",
+            "split": "0 / 100 / 0",
+            "views": "얼굴 없는 다큐멘터리 및 에세이",
+            "summary": "스튜디오 내레이션과 확립된 비주얼 세계관을 갖춘 100% 스마트 4K 익스프레스 — 심층 스토리텔링을 위한 초저비용 손익분기점 달성."
+          },
+          "flagship_hybrid": {
+            "title": "플래그십 스페셜",
+            "split": "50 / 25 / 25",
+            "views": "스폰서 후원 + 더빙",
+            "summary": "풀 모션(Full-Motion) 시퀀스를 25% 확장하고 70개 이상의 언어로 더빙을 적용하여, 전 세계 스마트 TV 시청자를 대상으로 ROI를 극대화했습니다."
+          },
+          "full_motion": {
+            "title": "100% 풀 모션",
+            "split": "0 / 0 / 100",
+            "views": "프레스티지 시리즈 / TV",
+            "summary": "모든 비트(beat)는 360p로 신속하게 초안이 작성되고 Flow Director QA를 거쳐 검증된 후, 스크립트 기반 시리즈 및 애니메이션을 위해 1080p/4K로 업스케일링됩니다."
+          }
+        },
+        "sliders": {
+          "liveLabel": "라이브 스튜디오 / 진행자 메인 영상",
+          "liveRate": "컴퓨팅 비용 $0/분",
+          "expressLabel": "익스프레스 4K 에디토리얼 아트",
+          "expressRate": "약 $1.00 / 분 (Smart 4K)",
+          "motionLabel": "선별된 풀 모션 클립",
+          "motionRate": "분당 약 $7.88 (360p → 1080p)"
+        },
+        "kpis": {
+          "episodeCostLabel": "추정 SceneFlow 시각적 비용",
+          "costPerMinSuffix": "/ 완료 (분)",
+          "turnaroundLabel": "비주얼 후반 작업 시간",
+          "turnaroundSub": "스크립트 및 스튜디오 A-롤 촬영 후",
+          "breakEvenLabel": "애드센스 손익분기점 조회수",
+          "breakEvenSub": "스마트 TV 장편 콘텐츠 RPM 5달러 기준 (스폰서 제외)",
+          "traditionalLabel": "vs. 프리랜서 비주얼 팀",
+          "traditionalSub": "편집자 + 스톡 라이선싱 + 모션 그래픽"
+        },
+        "ctaPrefix": "~로 시작하다",
+        "ctaExpressName": "크리에이터 익스프레스 (월 $29)",
+        "ctaStudioName": "크리에이터 스튜디오 (월 $49)",
+        "podcastProofLink": "비디오 팟캐스트 하이브리드 예시 보기 →",
+        "timeline": {
+          "eyebrow": "60분 분량의 드라마 에피소드가 편집되는 과정",
+          "title": "‘50 / 35 / 15’ 1시간 타임라인의 구조",
+          "subtitle": "60분 내내 진행자가 화면에 계속 등장하는 방식에서 오는 피로감을 해소하기 위해, 실제 스튜디오의 신뢰감 있는 영상, 체계적인 Express 4K 일러스트, 그리고 유튜브 중간 광고 직전의 역동적인 모션 훅(motion hook)을 교차로 배치하십시오.",
+          "blocks": [
+            {
+              "time": "0:00–1:30",
+              "type": "움직임",
+              "label": "풀 모션 콜드 오프닝",
+              "role": "초반 90초 AVD를 급증시킬 영화적 후크와 시각적 긴장감"
+            },
+            {
+              "time": "13:30–14:00",
+              "type": "살다",
+              "label": "라이브 진행 및 인터뷰",
+              "role": "인간적 권위와 의사사회적 신뢰 (컴퓨팅 비용 0달러)"
+            },
+            {
+              "time": "14:00~24:00",
+              "type": "표현하다",
+              "label": "Express 4K 컨텍스트",
+              "role": "지도, 타임라인, 통계 및 시각적 은유 (분당 $1)"
+            },
+            {
+              "time": "24:00–27:30",
+              "type": "움직임",
+              "label": "챕터 전환 동작",
+              "role": "두 번째 중간 광고(Mid-Roll Ad #2)를 연결하는 극적 연출의 전환"
+            },
+            {
+              "time": "27:30–45:00",
+              "type": "살다",
+              "label": "심층 분석 스튜디오 A-롤",
+              "role": "진정한 보도, 토론 및 논평 (컴퓨팅 비용 $0)"
+            },
+            {
+              "time": "45:00–56:00",
+              "type": "표현하다",
+              "label": "Express 4K 상세 분석",
+              "role": "역사적 배경 및 스타일화된 사례 연구 아트"
+            },
+            {
+              "time": "56:00–60:00",
+              "type": "움직임",
+              "label": "모션 클라이맥스 & 덥스",
+              "role": "강렬한 클로저 + 70개 이상 언어 내보내기 및 쇼츠(Shorts)"
+            }
+          ],
+          "roles": [
+            {
+              "share": "50% (약 30분)",
+              "title": "라이브 진행자 / 스튜디오 / 인터뷰",
+              "source": "크리에이터의 실제 카메라 촬영 영상(A-롤)",
+              "body": "생성 비용 없이 인간적 신뢰성, 정서적 유대감, 그리고 저널리즘적 권위를 확립합니다."
+            },
+            {
+              "share": "35% (약 21분)",
+              "title": "익스프레스 4K 에디토리얼 아트",
+              "source": "SceneFlow 스마트 4K 켄 번스(Ken Burns) 플레이트",
+              "body": "설명, 통계, 지도, 연표, 역사적 배경 등을 다룰 때 발생하는 '말하는 사람만 나오는 화면(talking-head)'의 지루함을 최소한의 크레딧 소모로 해소해 줍니다."
+            },
+            {
+              "share": "15% (약 9분)",
+              "title": "선택적 풀 모션 4K/1080p",
+              "source": "SceneFlow Draft-Fast → 클립 업스케일",
+              "body": "시청 유지율을 극대화하기 위해 콜드 오프닝, 챕터 전환, 그리고 중간 광고 직전의 극적인 스토리 전개에 집중했습니다."
+            }
+          ]
+        },
+        "trust": {
+          "eyebrow": "진지한 크리에이터를 위한 도구 · 저급한 AI 결과물로 때우는 편법은 배제",
+          "title": "에디토리얼 일러스트 — 가짜 영상 아님.",
+          "cards": [
+            {
+              "badge": "청중의 신뢰도",
+              "title": "실제 카메라로는 촬영할 수 없는 곳을 담은 스타일리시한 4K 에디토리얼 아트",
+              "body": "Asian Boss와 같은 채널은 실제 사람들의 진솔한 목소리를 통해 성공을 거두고 있습니다. 역사적 배경, 문화적 해설, 경제적 은유, 그리고 익명성이 보장된 이야기를 다룰 때는 SceneFlow의 50% 시각적 레이어를 활용해 보세요. 이를 통해 사실처럼 꾸민 ‘가짜 거리 영상’ 없이도 스튜디오의 톤앤매너를 깔끔하게 유지할 수 있습니다."
+            },
+            {
+              "badge": "유튜브 수익화 및 QA",
+              "title": "50% 실제 호스트 + Audience Resonance™이 YPP를 보호합니다.",
+              "body": "YouTube의 비진정성 콘텐츠 정책은 노력이 거의 들어가지 않은 자동화된 슬라이드쇼를 제재 대상으로 삼습니다. Audience Resonance™ 기반의 스크립트 QA와 Flow Director의 시주얼 검수를 거쳐 실제 진행자가 전체 재생 시간의 절반 동안 화면에 등장하도록 하면, 독창적인 편집 가치가 강화될 뿐만 아니라 높은 RPM을 창출하는 스마트 TV 시청 세션을 확보할 수 있습니다."
+            }
+          ]
+        },
+        "comparison": {
+          "eyebrow": "시청 가능한 영상 시간당 비용",
+          "title": "60분 분량 하이브리드 에피소드 1편을 위한 30분 분량의 비주얼 레이어 구축",
+          "subtitle": "조사 자료, 대본, 그리고 30분 분량의 실제 스튜디오 A-롤(A-roll) 영상을 준비해 오십시오. 나머지 30분 분량의 시각적 스토리텔링을 구성하는 작업을 전통적인 방식과 SceneFlow을 활용한 방식 사이에서 비교해 볼 수 있습니다.",
+          "colStage": "후반 작업 요소",
+          "colTraditional": "전통적인 프리랜서 업무 파이프라인",
+          "colSceneflow": "SceneFlow 자동화 파이프라인",
+          "colAdvantage": "결과",
+          "rows": [
+            {
+              "stage": "21분 분량의 에디토리얼 일러스트, 지도 및 맥락 설명용 B-롤",
+              "traditional": "$800–$1,800 (스톡 이미지 라이선스 + 그래픽 디자이너 · 3–5일)",
+              "sceneflow": "약 $21 (사용자의 아트 스타일에 맞춰진 Smart 4K Express 플레이트)",
+              "advantage": "97% 저렴 · 당일 오후"
+            },
+            {
+              "stage": "9분 분량의 콜드 오프닝, 챕터 전환 및 모션 드라마타이제이션",
+              "traditional": "$700–$1,800 (모션 그래픽 편집자 · 2–4일)",
+              "sceneflow": "약 $71 (360p 초안 → Flow Director QA → 1080p 업스케일)",
+              "advantage": "90% 이상 저렴 · 동시 웨이브"
+            },
+            {
+              "stage": "템포 검토, 음악 믹싱 및 4K 마스터 조립",
+              "traditional": "$300–$600 (수정 횟수 · 1–2일)",
+              "sceneflow": "약 10달러 (Audience Resonance™ + 자동 더킹(auto-ducked) 처리된 4K Cloud Run 렌더링)",
+              "advantage": "수정 병목 현상 제로"
+            },
+            {
+              "stage": "글로벌 오디오 더빙(70개 이상 언어) 및 세로형 숏폼 편집",
+              "traditional": "$1,500~$4,000 이상 (음성 번역가 + 별도 편집자)",
+              "sceneflow": "저사양 기반 원클릭 더빙 및 자동 Shorts 추출",
+              "advantage": "전 세계 스마트 TV 도달 범위 2~4배 확대"
+            }
+          ],
+          "totalTraditional": "$1,800–$4,200 이상 · 5–10일",
+          "totalSceneflow": "약 $102 (쇼러너 컷) · 2~6시간"
+        }
+      },
+      "crossLinkPrompt": "고객을 위한 제작물을 수익화하거나, AI와 실사 영상을 결합할 준비가 되셨나요?",
+      "crossLinkVsp": "화이트 라벨 VSP 솔루션",
+      "crossLinkFilmmakers": "독립 영화 제작자 솔루션"
+    },
+    "filmmakers": {
+      "eyebrow": "독립 영화 제작자 · 실사 및 AI 하이브리드 스튜디오",
+      "headlineLead": "할리우드의 AI와 실사 결합형 파이프라인 —",
+      "headlineAccent": "생산 비용을 최대 75% 절감하세요.",
+      "subtitle": "대형 스튜디오들은 이미 본 촬영에 AI로 생성한 로케이션, 세컨드 유닛 액션, VFX 플레이트, 그리고 신속한 프리비즈(pre-vis)를 결합하여 작업하고 있습니다. SceneFlow는 이러한 하이브리드 워크플로를 독립 영화 감독들도 활용할 수 있게 해줍니다. 실제 배우, 의상, 세트 정보를 '컨티뉴이티 볼트(Continuity Vault)'에 고정함으로써, 실제 촬영 장면과 AI 생성 샷이 매끄럽게 연결되도록 지원합니다.",
+      "ctaPrelaunch": "크리에이터 스튜디오 액세스 요청 (월 $49)",
+      "ctaLive": "Creator Studio 시작하기 (월 $49)",
+      "ctaSeed": "오리지널스 시드 프로그램에 지원하세요",
+      "stats": [
+        {
+          "val": "최대 75%",
+          "label": "총 촬영 비용 절감",
+          "sub": "촬영 장소 및 액션 변경, 재촬영"
+        },
+        {
+          "val": "$43 / 5m",
+          "label": "AI 액션 / VFX 유닛",
+          "sub": "360p 초안 → 1080p 업스케일"
+        },
+        {
+          "val": "11가지 점검 사항",
+          "label": "Flow Director 시각적 QA",
+          "sub": "얼굴, 의상, 180도 축 및 조명"
+        },
+        {
+          "val": "100% IP",
+          "label": "모든 프레임이 당신의 것입니다.",
+          "sub": "NLE로 깔끔한 1080p/4K 영상을 내보내세요."
+        }
+      ],
+      "workflowEyebrow": "인디 영화 감독들이 본 촬영과 SceneFlow AI를 결합하는 방법",
+      "workflowTitle": "핵심 퍼포먼스는 카메라로 촬영하고, 그 주변의 비용이 많이 드는 환경은 자동화하세요.",
+      "stepPrefix": "단계",
+      "steps": [
+        {
+          "title": "Lock Real 캐스트 & 세트 플레이트",
+          "body": "배우의 헤드샷, 의상 사진, 그리고 실제 촬영본의 스틸 이미지를 SceneFlow의 Continuity Vault에 업로드하여, 모든 AI 생성 샷이 실제 카메라 패키지와 일치하도록 하세요."
+        },
+        {
+          "title": "비용이 많이 드는 장면을 빠르게 초안으로 제작하기 (360p)",
+          "body": "Audience Resonance™로 스크립트를 최적화한 다음, 항공 촬영, SF/시대극 배경, 군중 장면, 스턴트, 픽업 샷(추가 촬영분)을 초당 $0.0232의 비용으로 동시에 제작하십시오. 이는 네이티브 1080p 대비 78% 저렴한 가격입니다."
+        },
+        {
+          "title": "유동 방향 제어 장치 연속성 감사",
+          "body": "멀티모달 시각적 검토 기능은 업스케일 크레딧을 소모하기 전인 360p 초안 단계에서 인물 일관성 저하, 의상 불일치, 조명 급변, 180도 법칙 위반 등의 문제를 감지하여 알려줍니다."
+        },
+        {
+          "title": "업스케일 후 NLE로 가져오기",
+          "body": "편집이 확정된 테이크를 1080p 또는 4K로 업스케일링하여 DaVinci Resolve, Premiere Pro, Avid로 바로 가져올 수 있으며, 단일 타임라인에서 70개 이상의 언어로 된 해외 영화제용 더빙 버전까지 제작할 수 있습니다."
+        }
+      ],
+      "tableTitle": "초저예산 장편 영화 비교 예시: 전통적 제작진 구성 vs. SceneFlow 하이브리드 방식",
+      "tableSubtitle": "주연 배우의 대사는 실사로 유지하되, 로케이션, 세컨드 유닛 액션, VFX, 재촬영 및 프리비즈 작업은 SceneFlow AI에 맡기십시오.",
+      "tableTotalBadge": "총 예산: $140,000–$310,000 → $36,000–$61,000 (약 75% 절감)",
+      "colLineItem": "생산 라인 품목",
+      "colTraditional": "전통적인 인디 촬영",
+      "colHybrid": "SceneFlow 하이브리드 파이프라인",
+      "colImpact": "영향",
+      "mobileTraditional": "전통 방식 촬영",
+      "mobileHybrid": "SceneFlow Hybrid",
+      "costRows": [
+        {
+          "lineItem": "이색적/시대극 촬영지, 촬영 허가 및 출장 촬영팀",
+          "traditional": "35,000달러~80,000달러",
+          "sceneflow": "$45–$180 (AI 로케이션 플레이트 및 장면)",
+          "savings": "최대 95%"
+        },
+        {
+          "lineItem": "제2유닛 액션, 스턴트, 항공 촬영 및 VFX 시퀀스 (5~10분)",
+          "traditional": "40,000달러~100,000달러",
+          "sceneflow": "$43–$86 (360p 초안 → 1080p/4K 업스케일)",
+          "savings": "최대 95%"
+        },
+        {
+          "lineItem": "추가 촬영, 재촬영 및 연속성 보완용 삽입 촬영",
+          "traditional": "15,000달러~35,000달러",
+          "sceneflow": "$15–$40 (주조 고정형 AI 인서트)",
+          "savings": "최대 95%"
+        },
+        {
+          "lineItem": "프리비즈 애니매틱, 투자 유치용 피치 영상 및 영화제 출품용 더빙(70개 이상 언어)",
+          "traditional": "15,000달러~35,000달러",
+          "sceneflow": "$26~$95 (당일 피치 및 더빙)",
+          "savings": "최대 95%"
+        },
+        {
+          "lineItem": "주요 출연진 실사 촬영 (카메라에 담긴 모습 유지)",
+          "traditional": "35,000달러~60,000달러",
+          "sceneflow": "$35,000–$60,000 (집중 히어로 대화의 날)",
+          "savings": "응축된 품질"
+        }
+      ],
+      "crossLinkPrompt": "화이트 라벨 방식의 고객용 영상 서비스나 정기적인 소셜 미디어 영상 시리즈도 제공하고 계신가요?",
+      "crossLinkVsp": "화이트 라벨 VSP 솔루션",
+      "crossLinkCreators": "소셜 크리에이터 솔루션"
+    }
+  },
+  "perspectiveAnchor": {
+    "ariaLabel": "하나의 AI 제작 플랫폼, 두 가지 관점",
+    "badge": "하나의 플랫폼 · 두 가지 관점",
+    "headlineLead": "두 유형을 위해 설계:",
+    "headlineAccent": "크리에이터와 화이트라벨 영상 서비스 제공자.",
+    "definition": "SceneFlow는 장편 연속성에 최적화된 클라우드 AI 영화·영상 제작 스튜디오입니다. 크리에이터는 직접 오리지널 영화와 시리즈를 발행하고, 영상 서비스 제공자는 자체 브랜드 백엔드로 클라이언트 영상을 납품합니다.",
+    "creator": {
+      "eyebrow": "관점 1 · 직접 스튜디오 제작",
+      "title": "독립 크리에이터 & 영상 제작자",
+      "badge": "IP 100% 소유",
+      "summary": "당신이 감독이자 퍼블리셔입니다. 여러 프롬프트 도구를 오갈 필요 없이 아이디어나 대본을 연속성 고정 시리즈, 다큐멘터리, 영화, 비디오 팟캐스트로 완성하세요.",
+      "bullets": [
+        "1시간 이상 장편 영화, 에피소드 시리즈, 다큐멘터리 및 자동화 비디오 팟캐스트 제작",
+        "시리즈 바이블과 연속성 보관함에서 캐릭터, 목소리, 세트를 한 번에 고정",
+        "YouTube 스마트 TV, 스폰서십, 멤버십 및 FAST 라이선스 수익화 (100% IP)"
+      ],
+      "ctaPrimary": "크리에이터 경로 살펴보기",
+      "ctaSecondary": "6가지 장르 예시 보기"
+    },
+    "provider": {
+      "eyebrow": "관점 2 · B2B 화이트라벨 엔진",
+      "title": "화이트라벨 영상 서비스 제공자",
+      "badge": "수수료 0%",
+      "summary": "고객에게는 당신의 브랜드, 도메인, 가격만 보입니다. 자동화된 고객 접수와 스토리보드 승인 후 직접 견적을 책정하고 예산 한도 내에서 안전하게 본 제작을 확장하세요.",
+      "bullets": [
+        "자체 브랜드 자동 접수, 내레이션 스토리보드, 실사 사진 반영 및 선택형 1080p MP4 납품",
+        "견적 승인 게이트와 엄격한 크레딧 상한선으로 가격과 수익률 완벽 통제",
+        "인생 회고록, 브랜드 필름, 교육 및 특화 버티컬을 SceneFlow 수수료 0%로 납품"
+      ],
+      "ctaPrimary": "화이트라벨 경로 살펴보기",
+      "ctaSecondary": "플랫폼 요금제 비교"
+    },
+    "pillars": [
+      {
+        "label": "캐스트·연령대 고정",
+        "detail": "장면 1부터 100까지 동일한 얼굴과 의상 유지"
+      },
+      {
+        "label": "일관된 공간과 소품",
+        "detail": "에피소드 전반에 걸쳐 세트와 핵심 소품 재사용"
+      },
+      {
+        "label": "70+개 언어 더빙",
+        "detail": "하나의 마스터에서 현지 음성·립싱크·음악 생성"
+      },
+      {
+        "label": "자동화 + 컷 단위 제어",
+        "detail": "에이전트가 자동 제작하며 원하는 샷만 즉시 수정"
+      }
+    ]
+  },
+  "proofWalkthrough": {
+    "tracks": {
+      "overview": {
+        "shortTabLabel": "종단간 증명",
+        "cardSubtitle": "시리즈 콘셉트 → 60초 프로모션 마스터",
+        "badge": "실시간 엔드투엔드 검증 · 실제 원테이크 제작",
+        "heading": "시리즈 기획부터 60초 방송용 프로모션까지 — 무삭제 버전.",
+        "tagline": "Series Room, Blueprint Room, 5단계 씬 파이프라인(준비 · 사운드 · 비주얼 · 검토 · 납품) 및 프로모 빌더를 활용해 'The Meridian Protocol'이 실시간으로 제작되는 과정을 지켜보세요. 최종 결과물은 클라우드에서 렌더링된 60초 분량의 극장용 프로모션 마스터입니다.",
+        "personaHighlight": "소셜 크리에이터의 속도(자동화된 베이스라인 + 4배의 에이전트)와 시네마틱 크리에이터의 정밀함(Shot Director + Production Mixer) 사이의 균형을 맞추는 스튜디오."
+      },
+      "automation": {
+        "shortTabLabel": "자동화 및 에이전트",
+        "cardSubtitle": "기준 모델 + 4배 에이전트 (75% 더 빠름)",
+        "badge": "심층 분석 01 · 자동화",
+        "heading": "심층 분석: 자동화 및 4배 동시 에이전트",
+        "tagline": "처음부터 백지 상태로 시작하지 마세요. 베이스라인 생성에서 시작하여 4배 병렬 에이전트 실행으로 확장해 나가세요.",
+        "personaHighlight": "소셜 및 속도 중시형 크리에이터를 위해 설계되었습니다. Canon 카메라와의 연동을 유지하면서 20장 촬영분의 처리 시간을 75% 단축하세요."
+      },
+      "review": {
+        "shortTabLabel": "검토 및 협업",
+        "cardSubtitle": "Audience Resonance · FlowDirector · 공유",
+        "badge": "심층 분석 02 · 품질과 협업",
+        "heading": "심층 분석: 검토, FlowDirector 및 협업",
+        "tagline": "원클릭 수정, 시각적 검사, 그리고 이해관계자 간의 원활한 공유.",
+        "personaHighlight": "임팩트가 부족한 구간, 연속성 오류, 립싱크 불일치 등을 조기에 포착하고, 링크 하나로 클라이언트나 팀의 승인을 받으세요."
+      },
+      "director": {
+        "shortTabLabel": "디렉터 겸 믹서",
+        "cardSubtitle": "보이스/텍스트 디렉터 · Production Mixer",
+        "badge": "심층 분석 03 · 시네마틱 크래프트",
+        "heading": "심층 분석: 디렉터 제어 및 Production Mixer",
+        "tagline": "조명, 연기, 감정 등 모든 장면과 샷을 음성이나 텍스트로 연출한 다음, Production Mixer에서 마스터링하세요.",
+        "personaHighlight": "시네마틱 크리에이터를 위해 설계되었습니다. 카메라 연출, 연기, 사운드 디자인, 그리고 최종 편집 타이밍에 이르기까지 창작에 대한 완전한 권한을 보장합니다."
+      }
+    },
+    "segments": {
+      "cold-open": {
+        "label": "콜드 오프닝",
+        "description": "10초 분량의 무편집 프로모션 하이라이트 및 전체 로드맵"
+      },
+      "series-room": {
+        "label": "Series Room",
+        "description": "컨셉에서 5부작 바이블까지, 스토리 일관성 대 시각적 연속성, 그리고 시리즈의 공명"
+      },
+      "blueprint-room": {
+        "label": "Blueprint Room",
+        "description": "5개 탭 구성의 영화 트리트먼트, 아트 스타일 확정, Audience Resonance (80+), 및 Blueprint 감독"
+      },
+      "scene-pipeline": {
+        "label": "씬 파이프라인 (5단계)",
+        "description": "26개 장면의 대본 및 준비·사운드·비주얼·검토·납품 단계, Scene Agent, 그리고 제작 에이전트"
+      },
+      "promo-master": {
+        "label": "프로모 빌더 & 60초 마스터",
+        "description": "방송용 예고편 장면을 제작하고 MP4로 클라우드 렌더링한 뒤, 편집되지 않은 60초 분량의 마스터 영상을 확인해 보세요."
+      }
+    },
+    "chapters": {
+      "ch01-cold-open": {
+        "title": "오프닝 & 우리가 만들고 있는 것",
+        "lowerThirdTitle": "SceneFlow AI 스튜디오",
+        "lowerThirdSubtitle": "두 문장의 시리즈 콘셉트에서 방송용 프로모션 마스터 영상까지"
+      },
+      "ch02-series-concept": {
+        "title": "Series Room: 콘셉트에서 5부작 바이블까지",
+        "lowerThirdTitle": "Series Room",
+        "lowerThirdSubtitle": "시놉시스, 시즌 아크, 시리즈 바이블 명확화"
+      },
+      "ch03-story-vs-visual-continuity": {
+        "title": "이야기의 일관성 대 시각적 연속성",
+        "lowerThirdTitle": "스토리 일관성 및 시각적 연속성",
+        "lowerThirdSubtitle": "두 가지 별도의 축: 스토리의 정사(Canon)와 확정된 시각적 참조 자료"
+      },
+      "ch04-series-resonance-handoff": {
+        "title": "Audience Resonance 시리즈 및 런칭 에피소드 1",
+        "lowerThirdTitle": "시리즈 Audience Resonance",
+        "lowerThirdSubtitle": "시즌 스토리 아크 검증, 발행 준비 상태 점검 및 에피소드 1 공개"
+      },
+      "ch05-blueprint-treatment": {
+        "title": "Blueprint Room: 연출, 아트 스타일 및 오디오",
+        "lowerThirdTitle": "Blueprint Room",
+        "lowerThirdSubtitle": "5개 탭 구성의 필름 트리트먼트, 아트 스타일 확정 및 내레이션 미리보기"
+      },
+      "ch06-blueprint-ar-director": {
+        "title": "Blueprint Audience Resonance 및 Blueprint 디렉터",
+        "lowerThirdTitle": "Audience Resonance (80점 이상 승인)",
+        "lowerThirdSubtitle": "생산 전 Blueprint 디렉터와 협의하여 반복 수정 진행"
+      },
+      "ch07-production-script-continuity": {
+        "title": "Production Stage: 대본, 검토 및 시각적 연속성",
+        "lowerThirdTitle": "Production Stage",
+        "lowerThirdSubtitle": "전체 멀티 신(multi-scene) 대본, 다듬기 및 검토(Audit) & Continuity Library"
+      },
+      "ch08-scene-shots-audio-multilang": {
+        "title": "5단계 장면 제작 파이프라인: 준비, 사운드, 비주얼, 검토 및 납품",
+        "lowerThirdTitle": "5단계 씬 파이프라인 (26개 씬 + 프로모션 영상)",
+        "lowerThirdSubtitle": "준비 · 사운드 · 비주얼 · 검토 · 납품 — 직접 진행, Scene Agent 또는 프로덕션 에이전트"
+      },
+      "ch09-promo-builder": {
+        "title": "Promo Builder: 20개 장면을 렌더링할 필요 없이 방송용 예고편 제작하기",
+        "lowerThirdTitle": "프로모션 빌더 및 Promo Agent",
+        "lowerThirdSubtitle": "강렬한 인상을 주는 장면을 엄선하고, 예고편 내레이션과 배경 음악을 자동으로 기획하세요."
+      },
+      "ch10-screening-mixer-render": {
+        "title": "Screening Room, Production Mixer 및 클라우드 MP4 렌더링",
+        "lowerThirdTitle": "Screening Room 및 클라우드 렌더링",
+        "lowerThirdSubtitle": "방송 프로모션 MP4 렌더링, 스트림 검사 및 다국어 배포"
+      },
+      "ch11-promo-finale-outro": {
+        "title": "전체 무삭제 프로모션 마스터 — 메리디안 프로토콜 + 아웃트로",
+        "lowerThirdTitle": "메리디안 프로토콜 — 공식 첫 번째 프로모션 영상",
+        "lowerThirdSubtitle": "SceneFlow AI에서 엔드투엔드로 구축 · sceneflowai.studio"
+      },
+      "auto-ch01-baseline-cascade": {
+        "title": "기준 자동화: 개념 → 시리즈 → Blueprint → 상세 스크립트",
+        "lowerThirdTitle": "Baseline Automation — 빈 페이지 제로",
+        "lowerThirdSubtitle": "컨셉 → 시리즈 바이블 → 트리트먼트 → 26개 씬 연출용 대본"
+      },
+      "auto-ch02-production-agent": {
+        "title": "프로덕션 에이전트: 초안 대 최종본 및 4회 동시 실행",
+        "lowerThirdTitle": "프로덕션 에이전트 — 전체 에피소드 자동화",
+        "lowerThirdSubtitle": "초안 대 최종 품질 · 4배 병렬 처리 (소요 시간 75% 단축)"
+      },
+      "auto-ch03-scene-and-stage-agents": {
+        "title": "Scene Agent, Audio Agent, Stills Agent 및 Clips Agent",
+        "lowerThirdTitle": "단계별 세분화된 배치 에이전트",
+        "lowerThirdSubtitle": "Scene Agent · Audio Agent · Stills Agent · Clips Agent (표준 vs. 크리에이티브)"
+      },
+      "auto-ch04-velocity-summary": {
+        "title": "자동화된 기준 설정에서 선택적 크리에이티브 제어로",
+        "lowerThirdTitle": "종속성 없이 4배 향상된 생산성",
+        "lowerThirdSubtitle": "90%의 기본 업무는 자동화하고, 10%의 결정적 순간은 주도하라."
+      },
+      "rev-ch01-ar-series-blueprint": {
+        "title": "Audience Resonance: 시리즈 및 Blueprint 원클릭 수정",
+        "lowerThirdTitle": "Audience Resonance (시리즈 및 Blueprint)",
+        "lowerThirdSubtitle": "상세 점수 분석 · 80점 이상 달성을 위한 원클릭 수정"
+      },
+      "rev-ch02-ar-production-writers-room": {
+        "title": "Production Stage 작가실: 장면별 수정 작업",
+        "lowerThirdTitle": "Production Stage — 장면별 검토",
+        "lowerThirdSubtitle": "작가실 임팩트 카드 · 폴리시 연속성 검토 · Scene Director 에이전트"
+      },
+      "rev-ch03-flowdirector-visual-review": {
+        "title": "FlowDirector: 스틸, 클립 및 렌더링된 장면의 시각적 검토",
+        "lowerThirdTitle": "FlowDirector — 지능형 시각적 검토",
+        "lowerThirdSubtitle": "스틸, 클립 및 장면 MP4 확인 · 원클릭 샷(Shot) 선택"
+      },
+      "rev-ch04-collaboration-sharing": {
+        "title": "협업: 시리즈, Blueprint 및 Screening Room 링크 공유",
+        "lowerThirdTitle": "팀 및 고객 협업",
+        "lowerThirdSubtitle": "시리즈, Blueprint 및 Screening Room 간 비밀번호 없이 공유 가능한 링크"
+      },
+      "dir-ch01-macro-directors": {
+        "title": "시리즈 디렉터, 블루프린트 디렉터 및 씬 디렉터",
+        "lowerThirdTitle": "대화형 Cyan 디렉터 (매크로에서 장면까지)",
+        "lowerThirdSubtitle": "시리즈 디렉터 · 블루프린트 디렉터 · 장면 디렉터 — 음성 또는 텍스트 메모"
+      },
+      "dir-ch02-shot-director-craft": {
+        "title": "Shot Director: 조명, 카메라, 연기 및 캐릭터 감정 연출",
+        "lowerThirdTitle": "Shot Director — 매 순간의 정교함",
+        "lowerThirdSubtitle": "조명 형태, 카메라 움직임, 블로킹, 액션 및 캐릭터의 감정"
+      },
+      "dir-ch03-production-mixer": {
+        "title": "장 Production Mixer: 멀티트랙 오디오, 페이싱 및 마스터 출력",
+        "lowerThirdTitle": "장면 Production Mixer (5. 전달)",
+        "lowerThirdSubtitle": "대사, 내레이션, 효과음 및 배경음악의 균형 조절 · 유연한 클립 페이싱 · 다국어 렌더링"
+      },
+      "dir-ch04-balance-automation-and-control": {
+        "title": "균형: 소셜 크리에이터의 속도감과 영화 감독의 연출력이 만나다",
+        "lowerThirdTitle": "자동화 + 디렉터 제어",
+        "lowerThirdSubtitle": "4배 더 많은 에이전트로 확장 · 음성 또는 텍스트로 완벽한 히어로 샷 생성 · sceneflowai.studio"
+      }
+    },
+    "ui": {
+      "switchAudioHint": "7개 언어의 오디오 트랙을 실시간으로 전환하세요.",
+      "exampleSeriesLabel": "예시 시리즈: {title}",
+      "watchPromoMasterCta": "무삭제 60초 프로모션 마스터 영상 시청 ({timestamp})",
+      "allChaptersTab": "모든 챕터 ({count})",
+      "chaptersUnit": "{count} ch",
+      "playTrackCta": "{track} · {duration} · 7개 언어 지원",
+      "chapterOf": "{total}의 {current} 장",
+      "prev": "이전",
+      "next": "다음",
+      "allWalkthroughChapters": "모든 공략 챕터",
+      "trackChaptersHeading": "{track} 챕터",
+      "showAll": "모두 표시 ({count})",
+      "play": "재생",
+      "pause": "일시 정지",
+      "previousChapter": "이전 장",
+      "nextChapter": "다음 장",
+      "mute": "음소거",
+      "unmute": "음소거 해제",
+      "toggleCaptions": "자막 전환 (7개 언어)",
+      "ccLabel": "CC",
+      "enterFullscreen": "전체 화면으로 전환",
+      "exitFullscreen": "전체 화면 종료",
+      "tracksAriaLabel": "라이브 스튜디오 프루프 검토 트랙",
+      "segmentsAriaLabel": "워크플로 단계별 안내",
+      "scrubberAriaLabel": "챕터 타임라인 스크러버"
+    }
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "자동 제작",
+    "controlLabel": "디렉터 정밀 제어",
+    "step1": {
+      "stepLabel": "단계 01",
+      "title": "블루프린트 및 연속성 고정",
+      "timing": "약 30분",
+      "summary": "아이디어나 대본을 내레이션 16:9 스토리보드로 변환하고 렌더링 크레딧을 쓰기 전에 인물, 의상, 장소, 소품을 한 번에 고정합니다.",
+      "autopilot": "트리트먼트, 대본, 비주얼 레퍼런스 볼트, 공유형 스토리보드 플레이어를 자동 생성합니다.",
+      "control": "원하는 장면을 수정하고 샷별 의상·장소 상태를 지정하며 스토리 완성도를 먼저 검증합니다."
+    },
+    "step2": {
+      "stepLabel": "단계 02",
+      "title": "자동화 장면 프로덕션",
+      "timing": "자동 + 세부 제어",
+      "summary": "대사, 내레이션, 음악, 효과음, 시작/종료 스틸, 비디오 클립을 프롬프트 뽑기 없이 모든 장면에서 자동으로 제작합니다.",
+      "autopilot": "프로덕션 에이전트가 연속성 순서대로 오디오, 키프레임, 클립을 일괄 생성합니다.",
+      "control": "어느 샷에서나 Shot Director를 열어 구도 조정, 부분 픽셀 보정, 모션 연출을 제어합니다."
+    },
+    "step3": {
+      "stepLabel": "단계 03",
+      "title": "리뷰, 다국어 더빙 및 4K 마스터 납품",
+      "timing": "70+ 언어",
+      "summary": "대상 시청자 기준에 맞춘 FlowDirector 영상 검수, 오디오 믹싱, 70+ 언어 더빙, 자체 브랜드 납품까지 한 번에 완료합니다.",
+      "autopilot": "원클릭 FlowDirector 품질 검수(소셜/크리에이터/시네마), 네이티브 더빙 및 4K 내보내기.",
+      "control": "샷별 정밀 픽업 적용, 믹서 트랙 미세 조정, 화이트라벨 클라이언트 포털 공유."
+    },
+    "pipeline5": {
+      "eyebrow": "모든 씬 내부 · 5단계 프로덕션 파이프라인",
+      "title": "1. 준비 → 2. 사운드 → 3. 비주얼 → 4. 리뷰 → 5. 납품",
+      "subtitle": "오토파일럿이 5단계를 끝까지 실행합니다 — 원하는 단계를 클릭해 라이브 컨트롤을 확인하세요.",
+      "stages": {
+        "prep": {
+          "label": "준비",
+          "summary": "샷 구도 설계 및 캐스트·세트 레퍼런스 고정",
+          "tools": [
+            "디렉션",
+            "연속성"
+          ]
+        },
+        "sound": {
+          "label": "사운드",
+          "summary": "캐스트 대사, 내레이션 및 오리지널 음악 스코어",
+          "tools": [
+            "대사 및 SFX",
+            "내레이션",
+            "음악"
+          ]
+        },
+        "visuals": {
+          "label": "비주얼",
+          "summary": "4K 키프레임 스틸, 마스크 보정 및 풀모션 클립",
+          "tools": [
+            "스틸",
+            "클립"
+          ]
+        },
+        "review": {
+          "label": "리뷰",
+          "summary": "AI 비주얼 품질 검수 및 원클릭 샷 픽업",
+          "tools": [
+            "FlowDirector"
+          ]
+        },
+        "deliver": {
+          "label": "납품",
+          "summary": "멀티트랙 믹싱 및 70개 이상 언어 더빙 스트림",
+          "tools": [
+            "믹서",
+            "스트림"
+          ]
+        }
+      }
+    },
+    "deepDiveTitle": "스튜디오의 모든 룸, 에이전트, 제어 기능을 자세히 살펴볼까요?",
+    "deepDiveSubtitle": "7개 화면의 인터랙티브 스튜디오 아틀라스를 탐색하거나 이곳에서 4룸 투어와 5단계 파이프라인을 펼쳐 보세요.",
+    "openAtlasCta": "전체 스튜디오 둘러보기",
+    "expandBreakdownCta": "4룸 투어 및 5단계 파이프라인 보기",
+    "hideBreakdownCta": "상세 접기"
+  },
+  "productionExamplesExtras": {
+    "genreTabs": {
+      "drama": "시네마틱 드라마",
+      "animation": "애니메이션 시리즈",
+      "documentary": "다큐멘터리",
+      "training": "교육 시리즈",
+      "podcast": "비디오 팟캐스트",
+      "memoir": "인생 회고록"
+    },
+    "recipePills": {
+      "drama": "100% 풀 모션 시네마 · 360p 초안 → 1080p/4K",
+      "animation": "100% 풀 모션 시리즈 · 확정된 출연진 및 스타일",
+      "documentary": "Express 4K + Selective Motion · 분당 약 $1.27–$1.70",
+      "training": "초고속 4K 모션 설명 영상 · 70개 이상의 언어",
+      "podcast": "하이브리드 쇼러너 믹스 · 스튜디오 호스트 + 4K 아트 + 모션",
+      "memoir": "스마트 4K 익스프레스 시네마 · 영화당 약 $17~$51"
+    },
+    "liveBadge": "라이브",
+    "liveBannerLead": "'15-Chapter Blueprint' 스토리보드 플레이어 및 상영관, 오늘 공개",
+    "liveBannerTail": "지금 라이브 Shared Blueprint 플레이어를 실행하세요. 승인 시 풀모션 4K 마스터가 스케일링됩니다."
+  },
+  "blueprintSpotlight": {
+    "badge": "공유 블루프린트 및 15개 챕터 스토리보드 플레이어",
+    "titleLead": "에서 당신의 비전을 실현하세요",
+    "titleAccent": "30분 미만",
+    "titleTail": "— 그렇다면 공유하세요.",
+    "subtitleLead": "이제 모든 Blueprint에는 대화형 기능이 포함되어 제공됩니다.",
+    "subtitleHighlight": "16:9 내레이션 포함 스토리보드 플레이어",
+    "subtitleMid": "최대 15개의 일러스트 챕터, 영화 같은 내레이션, 장르에 최적화된 배경 음악, 그리고 크리에이터가 직접 제공하는 다국어 오디오까지 모두 갖추고 있습니다. 링크 하나만 공유하면 즉시 내용을 조율하거나 클라이언트의 최종 승인을 받을 수 있습니다.",
+    "subtitleBefore": "전에",
+    "subtitleTail": "완전한 4K 영상 제작에 주력하다.",
+    "stage1": {
+      "pill": "1단계 · 30분 미만",
+      "subPill": "자동화된 셀프 서비스",
+      "title": "공유 블루프린트 및 15개 챕터 스토리보드 플레이어",
+      "desc": "즉시 생성하고 공유할 수 있는 완성된 형태의 재생 가능한 비주얼 피치입니다. 스토리의 주요 흐름을 검증하거나, 가족의 추억을 모으거나, 혹은 본격적인 제작 비용을 투입하기 전 고객의 승인을 얻는 데 최적입니다.",
+      "bullets": [
+        {
+          "lead": "16:9 시네마 스토리보드 플레이어:",
+          "body": "Blueprint 상단에서 바로 재생/일시정지, 챕터 필름스트립 탐색, 스크러버, 자막 및 전체 화면 기능을 이용할 수 있습니다."
+        },
+        {
+          "lead": "영화적 내레이션 + 배경 음악:",
+          "body": "품격 있는 스토리텔러의 기본 음성에, 각 챕터마다 자연스럽게 볼륨이 낮아지며 조화를 이루는 장르 맞춤형 배경 음악이 어우러집니다."
+        },
+        {
+          "lead": "크리에이터가 제어하는 다국어 오디오:",
+          "body": "Studio에서 의도한 오디오 언어를 게시하세요. 시청자는 승인되지 않은 추가 생성이나 크레딧 소모 없이 매끄럽게 언어를 전환할 수 있습니다."
+        },
+        {
+          "lead": "즉시 공유 링크 및 승인:",
+          "body": "가족, 투자자 또는 고객에게 링크 하나만 보내면 감상, 청취, 댓글 작성 및 승인이 가능합니다."
+        }
+      ],
+      "tags": [
+        "최대 15개의 내레이션 포함 챕터",
+        "장르 일치 점수",
+        "보호된 읽기 전용 링크"
+      ]
+    },
+    "stage2": {
+      "pill": "2단계 · Blueprint 승인 시",
+      "subPill": "완전한 시네마 업그레이드",
+      "title": "풀 4K 영상 제작 및 시사회실",
+      "desc": "15개 챕터로 구성된 Blueprint이 확정 및 승인되면, 캐릭터, 의상, 스토리의 핵심 요소를 모두 그대로 유지한 채 추가 수정 작업 없이 장면별 4K 제작 단계로 원활하게 전환할 수 있습니다.",
+      "bullets": [
+        {
+          "lead": "전체 제작 대본 및 연속성 기록 보관소:",
+          "body": "승인된 챕터를 캐릭터의 외모, 의상, 로케이션, 소품이 확정된 샷 단위의 대본으로 확장하십시오."
+        },
+        {
+          "lead": "다중 음성 대사, 효과음 및 스코어 믹싱:",
+          "body": "각 캐릭터의 목소리를 캐스팅하고, 맞춤형 음향 효과와 전용 음악을 레이어링한 뒤 Screening Room에서 미리 확인해 보세요."
+        },
+        {
+          "lead": "4K 스틸 이미지, 풀 모션 Veo/Omni 클립 및 70개 이상 언어의 더빙:",
+          "body": "모두가 스토리에 합의한 후에야 비로소 당일 4K 시네마 컷을 출시하거나 풀 모션 에피소드 마스터를 렌더링하십시오."
+        }
+      ],
+      "tags": [
+        "렌더링 비용 낭비 제로",
+        "4K 시네마 및 풀 모션 지원"
+      ]
+    },
+    "scenarios": [
+      {
+        "title": "크리에이터 & 영화 제작자",
+        "body": "30분 안에 아이디어를 15챕터 내레이션 스토리보드로 구현해 4K 렌더링 전 스토리 몰입도를 검증하세요."
+      },
+      {
+        "title": "가족 & 회고록 프로젝트",
+        "body": "자동 생성된 블루프린트 링크를 가족과 즉시 공유해 최종 제작 전 추억과 피드백을 모을 수 있습니다."
+      },
+      {
+        "title": "화이트라벨 영상 서비스 제공자",
+        "body": "실사 사진 반영과 1080p 스토리보드 MP4 다운로드를 포함한 브랜드 스토리보드를 자동 제공하고, 본 제작비 지출 전 견적 요청 단계에서 멈춥니다."
+      }
+    ],
+    "ctaPrimary": "실시간 공유 Blueprint 플레이어를 경험해 보세요.",
+    "ctaSecondary": "라이브 프로덕션 사례 살펴보기"
+  },
+  "sceneProductionLine": {
+    "badge": "프로덕션 스테이지 내부 · 5단계 씬 프로덕션 파이프라인",
+    "titleLead": "전문가 수준의 기준선으로 시작하십시오.",
+    "titleAccent": "모든 세부 사항을 알기 쉬운 언어로 지시하십시오.",
+    "subtitle": "빈 프롬프트 창과 씨름하지 마세요. SceneFlow는 5개 제작 단계(준비, 사운드, 비주얼, 리뷰, 납품) 전반에 시네마급 기준선을 자동 생성하고 음성이나 텍스트로 모든 샷을 직접 연출할 수 있게 합니다.",
+    "modeBaseline": "1. 전문가 기준선",
+    "modeDirected": "2. 말하거나 입력하여 지시하기",
+    "stagePrefix": "단계",
+    "stageToolsLabel": "도구",
+    "stationPrefix": "단계",
+    "overrideActive": "이사 재량권(Director Override) 활성화 · 기준선 보기",
+    "viewingBaseline": "기준선 보기 · 지시된 미리보기",
+    "stationOutput": "단계 결과물:",
+    "nextPrefix": "다음:",
+    "step1Label": "1단계 · 전문가 기준선",
+    "autoBuilt": "자동 빌드",
+    "step2Label": "2단계 · 방향 말하기 또는 입력하기",
+    "appliedLabel": "지원 완료 ✓",
+    "clickToPreview": "클릭하여 미리보기",
+    "resultLabel": "결과:",
+    "bottomNote": "음성이나 텍스트로 단일 샷을 세밀하게 연출하거나 프로덕션 에이전트가 5단계를 자동 실행하도록 맡기세요.",
+    "ctaExamples": "실행 가능한 예제 보기",
+    "ctaStartDirecting": "스튜디오에서 연출을 시작하세요",
+    "phases": {
+      "prep": "준비",
+      "sound": "사운드",
+      "visuals": "비주얼",
+      "review": "리뷰",
+      "deliver": "납품"
+    },
+    "stageSummaries": {
+      "prep": "샷 구도 설계 및 캐스트·세트 레퍼런스 고정",
+      "sound": "캐스트 대사, 내레이션 및 오리지널 음악 스코어",
+      "visuals": "4K 키프레임 스틸, 마스크 보정 및 풀모션 클립",
+      "review": "AI 비주얼 품질 검수 및 원클릭 샷 픽업",
+      "deliver": "멀티트랙 믹싱 및 70개 이상 언어 더빙 스트림"
+    },
+    "stations": {
+      "direction": {
+        "label": "방향",
+        "phaseLabel": "1. 준비",
+        "tagline": "단 한 프레임도 렌더링하기 전에 모든 샷을 계획합니다.",
+        "headline": "탄탄한 영화적 기본기에서 시작해, 모든 샷을 연출하십시오.",
+        "baselineTitle": "전체 샷별 기준선",
+        "baselineSummary": "SceneFlow은 모든 샷에 대해 카메라 프레이밍, 렌즈, 블로킹, 페이싱, 오디오 큐, 음악 비트, 스틸 이미지, 그리고 움직임 의도를 자동으로 초안으로 작성합니다.",
+        "directorCommand": "3번 샷은 어깨 너머로 타이트하게 잡는 핸드헬드 촬영으로 하고, 컷하기 전 떨리는 손을 2초간 유지하며, 조명은 차가운 느낌의 나트륨등 색감으로 바꾸세요.",
+        "directedOutcome": "샷 3은 오디오, 스틸, 클립 프롬프트 전반에 걸쳐 프레이밍, 렌즈(35mm → 85mm), 유지 시간, 조명 분위기를 업데이트하며, 샷 1, 2, 4는 변경하지 않습니다.",
+        "deliverable": "체계적인 샷 연출 패키지 (카메라 · 오디오 · 음악 · 스틸 · 클립)",
+        "nextStationLabel": "1. 준비 · 연속성",
+        "badges": [
+          "모든 샷을 아우르는 커버리지",
+          "음성 또는 텍스트",
+          "제로 프롬프트 구문"
+        ]
+      },
+      "continuity": {
+        "label": "연속성",
+        "phaseLabel": "1. 준비",
+        "tagline": "8K 마스터-참조(Master-to-Ref) 추출, RGBA 컷아웃 및 JIT 잠금.",
+        "headline": "변하지 않는 요소를 고정하세요. 8K 마스터를 확대하여 위치 변화(drift)가 없는 기준점을 확보하세요.",
+        "baselineTitle": "씬 범위 참조 행렬 (Nano Banana 3)",
+        "baselineSummary": "사전 렌더링된 출연진, 의상, 로케이션 및 소품 고정(lock) 요소를 Nano Banana 3 8K 마스터의 '참조 기준 줌(zoom-to-reference)' 크롭 및 투명 RGBA 컷아웃과 결합하십시오. 이를 통해 서로 다른 생성 단계에서 발생할 수 있는 오차(drift) 없이, 단일 마스터에서 픽셀 단위로 정확한 디테일 플레이트를 추출할 수 있습니다.",
+        "directorCommand": "승인된 금고 설정 샷(establishing shot)을 8K로 업스케일하고, 그을린 제어 패널을 고정된 프롭 플레이트(prop plate)로 크롭한 뒤, 눈에 젖은 마커스의 주황색 작업복을 RGBA 컷아웃으로 분리하십시오.",
+        "directedOutcome": "핵심 정체성은 그대로 유지되는 한편, 8K 마스터를 통해 픽셀 단위까지 정확한 소품 및 의상 참조 이미지를 추가 비용 없이 생성할 수 있으며, 기존 장면을 덮어쓸 필요도 없습니다.",
+        "deliverable": "검증된 출연진, 8K 크롭 소품/세트 플레이트 및 RGBA 컷아웃",
+        "nextStationLabel": "2. 사운드 · 대사 및 SFX",
+        "badges": [
+          "8K Zoom-to-Ref",
+          "RGBA 컷아웃 (NB3)",
+          "1:1 ID 잠금"
+        ]
+      },
+      "audio": {
+        "label": "대사 및 SFX",
+        "phaseLabel": "2. 사운드",
+        "tagline": "70개 이상의 언어로 제공되는 샷별 대사 및 효과음.",
+        "headline": "모든 샷에 캐릭터의 직접적인 대사와 상황에 부합하는 효과음(SFX)을 배치합니다.",
+        "baselineTitle": "배역 맞춤형 음성 및 타이밍에 맞춘 효과음",
+        "baselineSummary": "모든 대사는 확정된 성우의 보이스 프로필로 녹음되며, 비트에 맞춰 타이밍이 조절된 환경 효과음(SFX)과 결합되어 70개 이상의 언어로 현지화할 준비가 되어 있습니다.",
+        "directorCommand": "마커스의 대사는 더 낮게, 거의 혼잣말하듯 읊조리듯 처리하고, 그 대사 사이의 멈춤 구간에는 묵직하고 금속적인 변압기 웅웅거리는 소리와 멀리서 들려오는 눈보라 소리를 겹쳐 넣으세요.",
+        "directedOutcome": "보컬은 숨죽인 듯한 긴장감이 감도는 톤으로 바뀌고, 두 개의 개별 SFX 스템은 모든 타겟 언어 트랙에 맞춰 비트 마커에 정확히 정렬됩니다.",
+        "deliverable": "샷별 대사 및 효과음(SFX) 스템 (70개 이상 언어 지원)",
+        "nextStationLabel": "2. 사운드 · 내레이션",
+        "badges": [
+          "70개 이상의 언어",
+          "캐스트 보이스 락",
+          "샷별 효과음"
+        ]
+      },
+      "narration": {
+        "label": "내레이션",
+        "phaseLabel": "2. 사운드",
+        "tagline": "이야기를 전개해 나가는 다중 샷 보이스오버.",
+        "headline": "여러 샷에 걸쳐 맞춤형 내레이션 오버레이를 자연스럽게 구성해 보세요.",
+        "baselineTitle": "스토리텔러 오버레이 트랙",
+        "baselineSummary": "교육용 모듈, 회고록, 다큐멘터리, 부동산 투어 등 다양한 용도에 맞춰, 여러 샷에 걸쳐 매끄럽게 이어지는 맞춤형 내레이션 트랙을 추가해 보세요.",
+        "directorCommand": "샷 2에서 4에 걸쳐, 이 변전소가 도시에 왜 중요했는지 설명하는 따뜻하고 회상적인 내레이션을 삽입하되, 아크 플래시(arc flash)가 발생하기 직전에 마무리되도록 하세요.",
+        "directedOutcome": "자연스러운 호흡 멈춤과 자동 음악 볼륨 감소(ducking)가 적용된 연속적인 다중 샷 내레이션이 2~4번 컷에 걸쳐 이어집니다.",
+        "deliverable": "연속 다중 샷 내레이션 오버레이",
+        "nextStationLabel": "2. 사운드 · 음악",
+        "badges": [
+          "여러 샷에 걸쳐 있음",
+          "훈련 및 회고록",
+          "자동 더킹 처리됨"
+        ]
+      },
+      "music": {
+        "label": "음악",
+        "phaseLabel": "2. 사운드",
+        "tagline": "감정의 흐름에 맞춰 특별히 제작된 영화적 음악",
+        "headline": "장면을 전개시키는 오리지널 스코어를 작곡하고 연출하십시오.",
+        "baselineTitle": "장르에 부합하는 배경 음악 큐",
+        "baselineSummary": "SceneFlow은 대사와 내레이션이 돋보일 수 있도록 충분한 공간을 확보하면서도, 영화 수준의 악기 구성을 통해 해당 장면의 감정적 흐름을 음악으로 표현합니다.",
+        "directorCommand": "계단으로 내려가는 동안에는 현악기 소리를 절제하여 유지하다가, 구리 버스바가 점화되는 순간 저음역 금관악기와 박동감 넘치는 타악기 소리를 고조시키십시오.",
+        "directedOutcome": "역동적인 긴장감의 흐름이 '절제된 현악기 → 고조되는 금관악기 → 타악기 중심의 절정'으로 변화하며, 영상의 정확한 발화(ignition) 시점에 맞춰 타격감을 선사합니다.",
+        "deliverable": "연출된 오리지널 스코어 스템",
+        "nextStationLabel": "3. 비주얼 · 스틸컷",
+        "badges": [
+          "맞춤형 스코어 큐",
+          "텐션 커브 동기화",
+          "대사 헤드룸"
+        ]
+      },
+      "stills": {
+        "label": "스틸컷",
+        "phaseLabel": "3. 비주얼",
+        "tagline": "Nano Banana 3 키프레임, 하드 마스크 수정 및 8K 업스케일.",
+        "headline": "4K/8K 액션 키프레임을 설정하고, 픽셀 고정 마스크로 세부 사항을 정교하게 보정하세요.",
+        "baselineTitle": "연속성 고정 키프레임 및 하드 마스크 스튜디오",
+        "baselineSummary": "4K 시네마 컷이나 정밀한 모션 프리비즈(pre-vis)에 바로 사용할 수 있는 선명한 액션 스틸 이미지를 생성한 다음, Nano Banana 3 하드 마스크를 칠해 소품, 표지판 또는 손 하나를 수정하십시오. 이때 마스킹되지 않은 모든 픽셀은 변경되지 않도록 고정됩니다.",
+        "directorCommand": "머리 위 텔레메트리 디스플레이만 선명한 녹색 형광 텍스트로 마스킹하고 젖은 바닥 위로 코로나 반사광이 퍼지게 하되, 세 명의 배우와 카메라 프레이밍은 픽셀 단위로 고정된 상태를 유지하십시오.",
+        "directedOutcome": "Nano Banana 3는 출연진의 얼굴, 의상, 배경 건축물을 100% 온전히 유지한 채 마스킹된 디스플레이 영역만 재생성하여 4K/8K 마스터링에 대비할 수 있게 합니다.",
+        "deliverable": "승인된 4K/8K 액션 스틸 (마스크 보정 및 마스터 작업 완료)",
+        "nextStationLabel": "3. 비주얼 · 클립",
+        "badges": [
+          "픽셀 고정 마스크",
+          "4K 및 8K 업스케일",
+          "정밀 모션 프리비즈"
+        ]
+      },
+      "clips": {
+        "label": "클립",
+        "phaseLabel": "3. 비주얼",
+        "tagline": "마스터 영상에 삽입할 수 있도록 제작된 풀 모션 샷.",
+        "headline": "장면, 챕터 및 마스터로 편집 가능한 풀 모션 클립을 연출하십시오.",
+        "baselineTitle": "움직임 기반 장면 클립",
+        "baselineSummary": "승인된 4K 키프레임은 연속성이 확보된 풀 모션(full-motion) 클립으로 애니메이션화되며, 이 클립들은 완벽한 장면, 챕터, 마스터 영상으로 깔끔하게 편집될 수 있도록 설계되었습니다.",
+        "directorCommand": "4번 샷은 머리 위 아크 조명이 깜빡이는 가운데 천천히 앞으로 다가가는 돌리(dolly) 무브먼트로 촬영하되, 카메라를 급격하게 휘두르는 동작 없이 마테오의 풋워크가 안정적이고 자연스럽게 유지되도록 하십시오.",
+        "directedOutcome": "풀 모션 클립은 제어된 돌리(dolly) 물리 효과, 사실적인 아크 플리커(arc flicker), 그리고 깔끔한 컷인/컷아웃 처리와 함께 승인된 시작 프레임에 정확히 고정됩니다.",
+        "deliverable": "풀 모션 클립 → 장면, 챕터 및 마스터 영상",
+        "nextStationLabel": "4. 리뷰 · FlowDirector",
+        "badges": [
+          "풀 모션 영상",
+          "장면 → 챕터 → 마스터",
+          "키프레임 잠금"
+        ]
+      },
+      "flowdirector": {
+        "label": "FlowDirector",
+        "phaseLabel": "4. 리뷰",
+        "tagline": "모든 작업 단계에서 함께하는 AI 감독관",
+        "headline": "스틸 이미지, 클립, 전체 장면에 대한 전문가급 AI 분석 및 실행 가능한 개선 방안 제공.",
+        "baselineTitle": "자동화된 촬영 및 연속성 검사",
+        "baselineSummary": "FlowDirector은 모든 스틸 이미지, 모션 클립, 그리고 편집된 장면을 검토하여 연속성 오류, 시선 불일치, 페이싱 저하 등의 문제를 포착하고 구체적인 수정 방안을 제시합니다.",
+        "directorCommand": "샷 1부터 6까지 연속성이나 시선(eye-line) 불일치 여부를 점검하고, 샷 4에는 권장된 대로 프레이밍을 타이트하게 조정하십시오.",
+        "directedOutcome": "FlowDirector은 샷 4에서 미세한 시선 불일치를 포착하여 클릭 한 번으로 정밀하게 수정하고, 장면 완성도를 86%에서 98%로 높입니다.",
+        "deliverable": "QC 검수 완료 스틸, 클립 및 장면 컷",
+        "nextStationLabel": "5. 납품 · 믹서",
+        "badges": [
+          "스틸 · 클립 · 장면",
+          "실행 가능한 피드백",
+          "원클릭 지원"
+        ]
+      },
+      "mixer": {
+        "label": "믹서",
+        "phaseLabel": "5. 납품",
+        "tagline": "풀 모션 장면에 대한 완전한 편집 권한.",
+        "headline": "단일 방송 타임라인에서 모든 컷, 스템, 페이드를 정밀하게 조정하세요.",
+        "baselineTitle": "사전 동기화된 멀티트랙 장면 구성",
+        "baselineSummary": "완벽한 편집 정밀도를 위해 풀 모션 클립, 대사, 내레이션, 효과음(SFX), 오리지널 스코어가 멀티트랙 타임라인에 미리 배치된 상태로 제공됩니다.",
+        "directorCommand": "샷 2의 시작 부분에서 0.5초를 잘라내고, 변압기 험(hum) 소리보다 내레이션 볼륨을 2dB 높인 뒤, 음악의 끝부분을 블랙 화면 구간까지 연장하세요.",
+        "directedOutcome": "샷 2는 깔끔하게 타이트해지고, 내레이션 오토메이션 커브는 험(hum) 구간에서 +2dB 상승하며, 스코어의 꼬리 부분은 페이드아웃으로 매끄럽게 마무리됩니다.",
+        "deliverable": "방송용으로 믹싱된 풀 모션 장면 마스터",
+        "nextStationLabel": "5. 납품 · 스트림",
+        "badges": [
+          "멀티트랙 NLE",
+          "전체 편집 제어",
+          "방송 레벨"
+        ]
+      },
+      "streams": {
+        "label": "스트림",
+        "phaseLabel": "5. 납품",
+        "tagline": "하나의 연출된 장면. 전 세계 언어별 스트리밍.",
+        "headline": "단일 컷에서 동기화된 다국어 스트림을 관리하고 송출하세요.",
+        "baselineTitle": "마스터 컷 + 현지화 스트림 허브",
+        "baselineSummary": "영상 편집, 효과음(SFX), 배경 음악을 한 번 확정하면, 재편집이나 싱크 어긋남 없이 동기화된 다국어 오디오 스트림을 관리할 수 있습니다.",
+        "directorCommand": "원본 SFX 및 스코어 믹스를 그대로 유지한 채, 이 확정된 편집본(locked cut)을 기반으로 스페인어, 일본어, 포르투갈어 스트림을 발행하십시오.",
+        "directedOutcome": "세 가지 현지화된 보컬 스트림이 마스터 영상, 효과음(SFX), 배경 음악과 프레임 단위의 정밀도로 완벽하게 동기화되어, 전 세계 상영 및 수출을 위한 준비를 마쳤습니다.",
+        "deliverable": "다국어 글로벌 마스터 스트림",
+        "nextStationLabel": "1. 준비 · 방향",
+        "badges": [
+          "다국어 스트림",
+          "확정된 효과음 및 음악",
+          "글로벌 배송"
+        ]
+      }
+    }
+  },
+  "keyFeaturesExtras": {
+    "subtitleUnified": "Interactive Studio Atlas의 모든 화면과 컨트롤을 살펴보고, 편집되지 않은 라이브 캡처를 확인하거나 사용 사례별로 둘러보세요.",
+    "tabStudioAtlas": "스튜디오 아틀라스",
+    "tabStudioAtlasTitle": "7개의 스튜디오 화면, 40개의 작업 공간, 그리고 7개 언어로 제공되는 가이드 내레이션을 모두 확인해 보세요.",
+    "tabLiveWalkthroughs": "실시간 시연",
+    "tabLiveWalkthroughsTitle": "SceneFlow Studio의 실제 무편집 인앱 동영상 가이드를 시청해 보세요.",
+    "atlasStatsSuffix": "핵심 화면 · 작업 공간 · 컨트롤 · 7개 언어 스튜디오 음성",
+    "atlasHeadline": "여기에서 모든 화면, 탭, 컨트롤을 살펴보세요.",
+    "atlasDescription": "아래에서 원하는 작업 공간을 선택하면 새 창을 열 필요 없이 Spotlight X-Ray 핀, 즉각적인 제어 기능 검색, 7개 언어의 가이드 내레이션이 포함된 Interactive Studio Atlas가 해당 위치에서 바로 확장됩니다.",
+    "showAtlasCta": "인터랙티브 스튜디오 아틀라스 표시",
+    "tourBadge30s": "30대 투어",
+    "atlasScreens": {
+      "dashboard": {
+        "title": "대시보드",
+        "badge": "지휘 센터"
+      },
+      "projects": {
+        "title": "프로젝트",
+        "badge": "칸반 및 카탈로그"
+      },
+      "series-room": {
+        "title": "시리즈 룸",
+        "badge": "공유 성경 및 정경"
+      },
+      "producer-team": {
+        "title": "프로듀서 및 팀",
+        "badge": "에이전시 및 화이트 라벨"
+      },
+      "blueprint-room": {
+        "title": "Blueprint Room",
+        "badge": "스크립트 및 공감대 QA"
+      },
+      "production-stage": {
+        "title": "Production Stage",
+        "badge": "5단계 씬 프로덕션 파이프라인"
+      },
+      "screening-room": {
+        "title": "상영실",
+        "badge": "검토 및 글로벌 수출"
+      }
+    }
+  },
+  "monetizeHub": {
+    "eyebrow": "Act 03 · SceneFlow 수익화 방법 · 단일 크레딧 엔진 · 두 가지 구축 방식",
+    "titleLead": "하나의 양산형 엔진을 ~로 전환하다",
+    "titleAccent": "두 가지 자동화된 수익 모델.",
+    "subtitle": "독립 크리에이터로서 시네마틱·다큐·팟캐스트 시리즈를 자동 제작하거나, 수수료 0%의 100% 화이트라벨 스튜디오로 고객 영상·회고록·교육·브랜드 필름을 납품하세요.",
+    "mobileTabSocial": "크리에이터",
+    "mobileTabWhiteLabel": "화이트 라벨 스튜디오",
+    "social": {
+      "eyebrow": "경로 1 · 크리에이터 · 소셜 & 스마트 TV 수익화",
+      "title": "영화, 다큐멘터리, 팟캐스트 시리즈",
+      "badge": "자동화로",
+      "formats": [
+        "시네마틱 시리즈 및 영화",
+        "다큐멘터리 시리즈",
+        "자동 팟캐스트 시리즈",
+        "70개 이상의 언어 MLA"
+      ],
+      "description": "Continuity Vault에 하나의 우주를 고정하고 시네마틱 시리즈, 다큐멘터리, 비디오 팟캐스트 전반에 걸쳐 반복되는 에피소드를 자동화하세요. YouTube 스마트 TV 미드롤 애드센스(RPM $4~$10 이상), 자동화된 Shorts/Reels 클립 팩, 70개 이상의 언어 MLA 도달범위, 브랜드 후원, Patreon 및 Tubi/FAST 라이선스를 제공합니다.",
+      "bullets": [
+        {
+          "lead": "30분 미만:",
+          "body": "전체 4K 제작 전에 그림이 포함된 15장으로 구성된 Narrated Storyboard Player를 점수와 함께 공유하세요."
+        },
+        {
+          "lead": "자동화된 시리즈 파이프라인:",
+          "body": "일괄 에피소드 방향, 70개 이상의 언어 MLA 오디오 트랙 및 1시간 YouTube Hype 출시 알림"
+        },
+        {
+          "lead": "",
+          "body": "YPP 수익 창출 및 광고 RPM을 보호하기 위해 구축된 Audience Resonance™ 스토리 QA"
+        }
+      ],
+      "ctaPrimary": "크리에이터 경로 살펴보기",
+      "ctaSecondary": "신용 가격 보기"
+    },
+    "whitelabel": {
+      "eyebrow": "경로 2 · 화이트라벨 영상 서비스 제공자",
+      "title": "자체 브랜드 클라이언트 제작 스튜디오",
+      "badge": "0% 수익 공유",
+      "formats": [
+        "비디오 회고록",
+        "브랜드 & 홍보 필름",
+        "교육 & SOP",
+        "공간 & 이벤트 영상"
+      ],
+      "description": "대량 크레딧 요금, 80%–88% 순마진, 100% 자체 브랜드 클라이언트 포털로 SceneFlow를 보이지 않는 제작 엔진으로 활용하세요.",
+      "bullets": [
+        {
+          "lead": "자동 클라이언트 블루프린트 & 실사 반영:",
+          "body": "고객이 15챕터 내레이션 스토리보드를 생성하고 실사 사진 업로드 또는 1080p MP4 구매 후 견적 요청 단계에서 대기"
+        },
+        {
+          "lead": "견적 게이트 & 예산 상한 제작:",
+          "body": "범위를 검토하고 고객 가격과 크레딧 상한을 설정한 뒤 병렬 에이전트로 회고록·브랜드·교육·선택형 8K 360° 프로젝트 납품"
+        },
+        {
+          "lead": "",
+          "body": "100% 화이트라벨 접수, 커스텀 도메인, 멀티 PM 권한 관리 및 엔터프라이즈 BYOK"
+        }
+      ],
+      "ctaPrimary": "화이트 라벨 스튜디오 살펴보기",
+      "ctaSecondary": "화이트라벨 스토어프론트 미리보기"
+    },
+    "filterLabel": "아래에 표시:",
+    "filterAll": "두 가지 길",
+    "filterSocial": "경로 1: 크리에이터",
+    "filterWhiteLabel": "경로 2: 화이트라벨 스튜디오"
+  },
+  "indieMonetization": {
+    "eyebrow": "경로 1 · 소셜 미디어 및 스마트 TV 수익화 · 자동화 활용",
+    "titleLead": "시네마틱, 다큐멘터리 및 팟캐스트 시리즈 제작을 자동화하세요.",
+    "titleAccent": "스마트 TV 및 소셜 도달 범위를 확보하세요.",
+    "subtitle": "시청자들은 기존 스트리밍 앱보다 거실의 스마트 TV를 통해 유튜브 다큐멘터리, 인디 영화, 비디오 팟캐스트 시리즈를 시청하는 비중을 점차 늘리고 있습니다. 단 하나의 '시리즈 바이블(기획안)'을 확립하고, 에피소드 제작 및 70개 이상 언어의 MLA(다국어 오디오) 더빙 과정을 자동화하여, 소셜 및 스트리밍을 아우르는 5가지 복합 수익원을 구축하십시오.",
+    "smartTvCaption": "30~60분 분량의 거실용 스마트 TV 포맷",
+    "smartTvBadge": "100배 높은 Shorts RPM",
+    "mobileTabs": {
+      "scifi": "영화 같은",
+      "docs": "다큐멘터리",
+      "podcast": "팟캐스트"
+    },
+    "lanes": {
+      "scifi": {
+        "badge": "레인 1 · 시네마틱 시리즈",
+        "metric": "7일간의 하이프 IP",
+        "title": "공유 세계관 SF/드라마 시리즈 및 장편 영화",
+        "body": "Series Room에서 출연진, 로케이션, 톤을 확정하고 에피소드 제작을 자동화한 뒤, TV 무비 나이트용으로 45~60분 분량의 '풀 무비(Full Movie)' 버전을 구성하십시오. 대사 연속성은 Veo 3.1으로, 역동적인 액션은 Kling으로 연결한 다음, 유튜브 'Hype' 알림을 1시간 전에 발송하십시오."
+      },
+      "docs": {
+        "badge": "레인 2 · 다큐멘터리 시리즈",
+        "metric": "Tier-1 RPM $4~$10 이상",
+        "title": "다큐멘터리, 심층 과학 프로그램 및 역사 다큐드라마",
+        "body": "거실의 시청자들은 우주, 물리학, 고대 문명, 경이로운 공학 기술, 비즈니스 역사를 다루는 30~60분 분량의 심층 콘텐츠를 적극적으로 몰아보고 있습니다. 'Express 4K Cinema'와 자동화된 역사 재현 영상을 결합하여, 초저비용의 컴퓨팅 환경을 구축하는 동시에 높은 시청 유지율과 광고주 친화적인 RPM(천 회 노출당 수익)을 확보하십시오."
+      },
+      "podcast": {
+        "badge": "레인 3 · 팟캐스트 시리즈",
+        "metric": "자동화된 케이던스",
+        "title": "자동화된 비디오 팟캐스트 및 비주얼 에세이 시리즈",
+        "body": "일관된 스튜디오 세트와 복제 또는 라이선스 음성을 활용하여 주간 다중 진행자 쇼, 심층 해설 콘텐츠, 또는 해설 네트워크를 운영해 보세요. 옴니채널 스폰서십 수익 창출을 위해 16:9 비율의 YouTube 및 Spotify 전체 영상 에피소드, 70개 이상 언어의 MLA(다국어 오디오) 더빙, 그리고 세로형 Shorts/Reels 하이라이트 클립을 자동으로 생성할 수 있습니다."
+      }
+    },
+    "stackTitle": "인디 AI 스튜디오의 5단계 수익 구조",
+    "stackSubtitle": "AdSense (RPM $1.50~$10+) · MLA 70개 이상 · CPM $15~$35 스폰서 · Patreon · Tubi/FAST (IP 100% 소유)",
+    "stackNote": "지속성이 확보된 단일 IP 포트폴리오 · 복합적으로 증대되는 5가지 수익원",
+    "layers": [
+      {
+        "tag": "$1.50–$10+ RPM",
+        "title": "스마트 TV 미드롤 애드센스",
+        "detail": "30~60분 분량의 편안하게 감상할 수 있는 다큐멘터리, 심층 과학 콘텐츠, 독립 영화는 4~6개 이상의 중간 광고(mid-roll) 슬롯과 프리미엄 거실 TV CPM을 확보할 수 있게 해주며, 이는 0.03달러 수준인 쇼츠(Shorts) RPM보다 100배나 높은 수익성입니다."
+      },
+      {
+        "tag": "2~4배의 글로벌 도달 범위",
+        "title": "70개 이상 언어 MLA 멀티플라이어",
+        "detail": "영상 재편집 없이 '다국어 오디오(Multi-Language Audio)' 기능을 활용하여, 스페인어, 포르투갈어, 힌디어, 아랍어, 일본어, 태국어 원어 오디오 트랙을 동일한 YouTube 영상에 추가하세요."
+      },
+      {
+        "tag": "CPM $15~$35",
+        "title": "미드롤 브랜드 스폰서십",
+        "detail": "기술, 게임, VPN, 교육 및 AI 분야의 스폰서들은 단순 구독자 수가 아닌 평균 조회 속도를 기준으로 광고를 집행하며, 이를 통해 폭발적인 반응을 얻은 콘텐츠는 5,000달러에서 15,000달러 이상의 수익을 창출하는 스폰서십 에피소드로 전환됩니다."
+      },
+      {
+        "tag": "월 $1,000~$10,000 이상",
+        "title": "패트리온, 멤버십 및 유료 하이프",
+        "detail": "출시 주간에 조기 이용 권한, 시리즈 바이블, 제작 비하인드 과정 공개, 스토리 투표, YouTube 유료 하이프(Paid Hype) 기능을 활용하여 열성 팬을 정기 멤버로 전환하세요."
+      },
+      {
+        "tag": "지식재산권 100% 보유",
+        "title": "Tubi 및 FAST 카탈로그 라이선싱",
+        "detail": "완성된 45~90분 분량의 장편 및 다수 에피소드로 구성된 시즌물을 패키지화하여, 완전한 IP 소유권을 유지한 채 Tubi, Freevee, Filmhub에서의 비독점 FAST 스트리밍 계약을 체결했습니다."
+      }
+    ],
+    "safeguardBadge": "YouTube의 비진정성 콘텐츠 정책을 준수하고 광고 RPM을 보호하도록 설계됨",
+    "safeguardBody": "YouTube는 단순 프롬프트를 남발해 만든 영상의 수익 창출을 제한하는 반면, 사람이 직접 연출한 독창적인 서사 영화는 적극적으로 우대합니다. SceneFlow은 기존의 개별적인 6가지 구독 서비스를 Audience Resonance™(스토리 품질 검수, Continuity Vault를 통한 일관성 유지, Veo/Kling 하이브리드 모션, 70개 이상 언어의 MLA 싱크, 출시 초기 화제성 알림 기능)으로 통합·대체합니다.",
+    "safeguardBullets": [
+      "실질적인 스토리라인 유지 (단순 무작위 클립이 아님)",
+      "내장형 7일간의 YouTube Hype 이메일 트리거",
+      "합성 미디어 고지 및 RPM 가드레일"
+    ],
+    "ctaPrelaunch": "사전 출시 액세스 요청",
+    "ctaLaunch": "인디 스튜디오 시작하기 ($9)",
+    "ctaCompare": "Creator 및 Studio 플랜 비교"
+  },
+  "videoServicesExtras": {
+    "realEstateHubEyebrow": "맞춤형 화이트 라벨 솔루션 · 부동산 실공간 360° 및 리빙 투어",
+    "realEstateHubTitle": "화이트 라벨 방식의 부동산 360° 및 리빙 투어 스튜디오, 회고록 서비스 또는 에이전시를 시작해 보세요.",
+    "realEstateHubDesc": "15만 달러 상당의 콘도부터 1천만 달러 규모의 대저택에 이르기까지, 별도의 준비 없이 스마트폰으로 촬영한 원본 사진을 활용해 보세요. 이를 통해 이음새 없는 'True-Space' 360° 공간, 가상 정리 및 홈 스타일링, 생동감 넘치는 라이프스타일 영상, 그리고 15분 분량의 다국어(영어/스페인어/일본어/태국어) 소셜 투어 콘텐츠를 제작할 수 있습니다.",
+    "realEstateHubCta": "부동산 360° & 리빙 투어",
+    "condoLiveCta": "18만 5천 달러 콘도 360° 뷰를 확인해 보세요.",
+    "memoirHubCta": "영상 회고록",
+    "indieStudiosHubCta": "인디 & 브랜드 스튜디오",
+    "pathBadge": "경로 2 · 화이트 라벨 클라이언트 스튜디오",
+    "mobileStrip": {
+      "blueprint": "청사진",
+      "express4k": "10–15m Express 4K",
+      "fullMotion": "하이브리드 4K 기능",
+      "netSuffix": "순(純)"
+    },
+    "ladderDisclosureTitle": "고객 제안 단계 예시($49 / $149 / $699 - 직접 설정) 및 마진 계산",
+    "ladderDisclosureSubtitle": "인건비 제외 마진 86~92% · SceneFlow 수익 배분 0% · 플랫폼 비용 월 149달러(Pro) 및 월 499달러(Scale)와 비교",
+    "ladderEyebrow": "직접 설정하는 고객 요금 예시 ($49 / $149 / $699) · SceneFlow SaaS 요금과는 별도",
+    "ladderTitle": "자동화된 설계도부터 견적 기반의 4K 생산에 이르기까지 86~92%의 인건비 제외 마진을 확보하세요.",
+    "zeroRevShare": "SceneFlow 수익 배분 0%",
+    "creditTiersLink": "SceneFlow 플랫폼 요금제 ($149 Pro · $499 Scale) →",
+    "tiers": [
+      {
+        "price": "49달러",
+        "offer": "자동 설계도 + 사진 유사성 검토",
+        "badge": "고객 비용 예시 · 자비 부담 초기 상담",
+        "compute": "약 4달러의 컴퓨팅 비용",
+        "pm": "오후 0분 ($0)",
+        "profit": "+45달러 순이익",
+        "margin": "약 92%의 마진",
+        "detail": "자동화된 고객 정보 접수, 내레이션이 포함된 15개 챕터 구성의 스토리보드, 그리고 선택 사항인 실사 이미지 기반의 디테일 수정 및 AR 확인 기능을 제공합니다. 렌더링 예산을 확정하기 전, '견적 요청' 단계에서 깔끔하게 절차가 마무리됩니다."
+      },
+      {
+        "price": "$149",
+        "offer": "4K 달성 기념 헌정 영상 (10~15분)",
+        "badge": "고객 수수료 예시 · 당일 제공 결과물",
+        "compute": "약 17달러의 컴퓨팅 비용",
+        "pm": "오후 약 1시간 (약 $35)",
+        "profit": "+97달러 순이익",
+        "margin": "분만 전 약 89%",
+        "detail": "당일 완성되는 10~15분 분량의 4K 헌정 영상(약 110개의 연출된 장면, 음성 복제 및 배경음악 포함, 2~4시간 내 준비 완료) 또는 30~60분 분량의 본격적인 회고록 영상($299~$399 · 컴퓨팅 비용 $32~$51)을 선택하실 수 있습니다."
+      },
+      {
+        "price": "$699",
+        "offer": "하이브리드 풀모션 4K 다큐멘터리 (30~50분)",
+        "badge": "고객 수수료 예시 · 플래그십 패키지",
+        "compute": "약 98달러 규모의 컴퓨팅",
+        "pm": "오후 약 3시간 (약 $105)",
+        "profit": "+496달러 순이익",
+        "margin": "분만 전 약 86%",
+        "detail": "15% 풀 모션 옴니(Omni) 히어로 장면 + 85% 스마트 4K 익스프레스, 클라이언트 크레딧 한도 설정, FlowDirector QA, 스크리닝 룸 최종 승인 및 70개 이상 언어 더빙."
+      }
+    ],
+    "previewStorefrontDemo": "화이트 라벨 고객 스토어프론트 샘플 미리보기 →",
+    "previewStorefrontShort": "화이트 라벨 고객 스토어프론트 샘플 미리보기 →",
+    "longformCraftDisclosureTitle": "고객 제공용 결과물 시안 검토 · 68분 분량의 인생 이야기 및 부동산 리모델링 영상 제작",
+    "proMath": {
+      "title": "플랫폼 비용: 월 $149 Operator Pro · 월 3,500 크레딧",
+      "badge": "도매 컴퓨팅 비용의 1.35배 + 크레딧당 $0.01의 추가 충전",
+      "item1Lead": "10~15분 트리뷰트($149) · 30~60분 피처($299~$399):",
+      "item1Body": "149달러짜리 10~15분 분량 'Tribute' 상품의 경우 약 17달러(인건비 제외 마진 약 89%), 299~399달러짜리 30~60분 분량 'Feature' 상품의 경우 32~51달러(인건비 제외 마진 약 87~89%)의 컴퓨팅 비용이 발생합니다.",
+      "item2Lead": "하이브리드 풀 모션 4K 다큐멘터리 ($699):",
+      "item2Body": "컴퓨팅 비용 약 $98(Omni 15% + Smart 4K 85%) + PM(프로젝트 관리) 약 3시간 → 고객 청구액 예시 $699 = 순수익 +$496(인건비 제외 마진 약 86%). 첫 번째 주문만으로 Operator Pro 비용의 3배를 충당할 수 있습니다."
+    },
+    "scaleMath": {
+      "title": "플랫폼 비용: 월 $499 (에이전시 규모) · 월 12,000 크레딧",
+      "badge": "도매가 1.30배 · 오후 10시 좌석 · BYOK 15%",
+      "item1Lead": "대량 처리용 Express 4K 슬레이트:",
+      "item1Body": "월 12,000 크레딧(cr) 제공 및 최저 수준의 1.30배 도매가 컴퓨팅 비용 적용 — 크레딧 소진 시 크레딧당 $0.01에 대량 충전 가능하며, 추가 비용 없이 10~15분 분량의 'Tribute' 영상 7편 이상($149 상당) 또는 60분 분량의 'Feature' 영상 3편($349 상당)을 제작할 수 있습니다(수익 공유 0%).",
+      "item2Lead": "대행사 및 중개사 혼합 구성:",
+      "item2Body": "하이브리드 풀모션 4K 기능(소매가 $699, 연산 비용 약 $98)과 30~60분 분량의 익스프레스 기능(소매가 $349, 연산 비용 약 $42)은 월 $5,000~$10,000 이상의 총수익을 창출합니다(단, $250/25,000 크레딧(크레딧당 $0.0100) 단위의 대량 충전 비용은 제외)."
+    },
+    "modularAddons": {
+      "disclosureTitle": "모듈형 화이트라벨 부가 기능 (추가 투어, 보관함 및 좌석)",
+      "disclosureSubtitle": "월 150 크레딧 투어 슬롯 · +$15/100GB 스토리지 · 월 $19 일시 중지 · +$29/PM(프로젝트 관리자) 시트",
+      "eyebrow": "모듈형 화이트라벨 애드온 · VSP 입력 가격 책정",
+      "heading": "호스팅 포털, 컨티뉴이티 볼트 및 운영자 좌석을 필요에 따라 확장하세요.",
+      "pricingNote": "VSP는 고객용 가격과 상품 구성을 독자적으로 설정합니다.",
+      "items": [
+        {
+          "title": "진행 중인 몰입형 투어 슬롯",
+          "price": "월 150 크레딧(약 $1.50)",
+          "detail": "포함된 티어별 슬롯(Pro 15개 · Scale 60개)을 초과하여 게시되는 부동산/고객 투어 1건당 비용이 발생합니다. 재생 시 크레딧은 차감되지 않습니다(0 cr)."
+        },
+        {
+          "title": "추가 연속성 볼트 저장소",
+          "price": "100GB당 월 $15 추가",
+          "detail": "기본 제공 스토리지(Pro 150GB · Scale 750GB)를 초과하여 활성 클라이언트 에셋 및 캐스트(cast) 보관 용량을 확장하세요."
+        },
+        {
+          "title": "Vault 호스팅 일시 중지 모드",
+          "price": "월 $19",
+          "detail": "계절적 비수기에는 클라이언트용 스크리닝 룸 링크와 컨티뉴이티 볼트를 읽기 전용 상태로 유지하십시오."
+        },
+        {
+          "title": "맞춤형 도메인 및 추가 PM 좌석",
+          "price": "Scale 요금제에 포함 · 좌석당 $29 추가",
+          "detail": "Operator Pro는 3개 시트, Agency Scale은 PM 시트 10개와 함께 커스텀 도메인 및 RBAC 크레딧 가드레일 기능을 제공합니다."
+        }
+      ]
+    },
+    "trustStrip": {
+      "zeroLoginWhiteLabel": "로그인 불필요 화이트 라벨",
+      "expressMotionFirewall": "Express 4K 모션 방화벽",
+      "photosNeverTrainAi": "고객 사진은 절대 AI 학습에 사용되지 않습니다."
+    },
+    "expand": "확장",
+    "collapse": "접기"
+  },
+  "immersiveTour": {
+    "eyebrowPrimary": "부동산용 선택 추가 상품 · SceneFlow Immersive Tour™",
+    "eyebrowSecondary": "Nano Banana 3 탑재 · 8K 360° 및 3D 심도",
+    "titleLead": "~로 부동산 패키지의 가치를 높이세요",
+    "titleAccent": "SceneFlow 이머시브 투어™",
+    "subtitle": "부동산 매물 홍보 영상 및 마스터 워크스루(walkthrough) 영상 외에도, 구매자에게 독창적이고 상호작용이 가능한 360도 경험을 제공하는 고수익 옵션 상품입니다. 'SceneFlow Blueprint & Production'에서 한 번 제작하면 '스틸 이미지+오디오' 방식(저비용 및 당일 빠른 납품) 또는 '풀 모션 비디오' 방식(PM이 연출한 4K 플라이스루, 리모델링 전후 비교, 라이브 이벤트, 다국어 에이전트 싱크 등)으로 제공할 수 있으며, 100% 화이트 라벨(브랜드 맞춤형) 지원 및 모든 중개업체 웹사이트에 삽입(embed)이 가능합니다.",
+    "ctaExperienceDemo": "라이브 투어 체험하기 (/tour/demo)",
+    "ctaStudio": "화이트 라벨 투어 스튜디오",
+    "tab360": "8K 360° 실내 파노라마",
+    "tabAerial": "4K 항공 비행 영상",
+    "roomGreatRoom": "오션프론트 그레이트 룸",
+    "roomGreatRoomShort": "그레이트 룸 360°",
+    "roomKitchen": "전문가급 주방 리모델링",
+    "roomKitchenShort": "셰프의 키친 360°",
+    "aerialLocationBadge": "캘리포니아주 말리부 · 골든 아워 비행 영상",
+    "viewerHint360": "드래그하여 360° 둘러보기 · Nano Banana 3 · + / −로 확대/축소",
+    "panoCaptionEyebrow": "742 오션프론트 테라스 · 캘리포니아주 말리부 · 8K 360° 등거리 원통형(Equirectangular) 궤도 뷰",
+    "panoCaptionDesc": "Nano Banana 3를 통해 N/E/S/W 방향의 리스팅 플레이트(listing plates)를 기준으로 정렬하며, LiDAR 장비는 전혀 필요하지 않습니다.",
+    "openFullTour": "전체 투어 열기",
+    "openPlayer": "플레이어 열기",
+    "portalBadge": "라이브 포털 · 9개 스페이스 · 27개 심층 세션 · EN / ES / JA / TH",
+    "aerialHeadline": "8K 360° 뷰 및 동서남북 방향 확인, 리모델링·행사·증축 사례 비교",
+    "audioHearSample": "상담원 내레이션 샘플 들어보기:",
+    "audioPlayingPrefix": "에이전트 내레이션 재생:",
+    "miniCards": {
+      "orbiterLive": "라이브",
+      "orbiterBadge": "8K 360° 오비터",
+      "orbiterLabel": "스위치 360° 룸",
+      "remodelBadge": "재설계",
+      "remodelLabel": "리모델링 전 / 후",
+      "eventsBadge": "라이브 이벤트",
+      "eventsLabel": "선셋 칵테일 파티",
+      "additionsBadge": "추가 사항",
+      "additionsLabel": "+ 게스트용 별채(ADU)"
+    },
+    "packageDisclosureTitle": "포함 사항: 3부 구성 패키지 및 4가지 인터랙티브 모드",
+    "packageDisclosureSubtitle": "홍보용 릴 + 전체 워크스루 + 선택형 360° 투어 · 리디자인 · 이벤트 · 에이전트 연동",
+    "packageDisclosureBadge": "4가지 모드",
+    "pillars": [
+      {
+        "title": "8K 360° 실내 파노라마 및 3D 깊이 뷰 (Nano Banana 3)",
+        "desc": "4K/8K로 업스케일링된 인터랙티브 WebGL 360° 등거리 원통형(equirectangular) 공간 뷰어에 3D 시차 및 동서남북(N/E/S/W) 방향 기준점 설정을 위한 미터법 기반 깊이 맵(metric depth map)을 결합했습니다(LiDAR 장비 불필요)."
+      },
+      {
+        "title": "픽셀 고정 마스크 스테이징, 재설계 및 추가 사항",
+        "desc": "Nano Banana 3의 하드 마스크 편집 기능을 활용해 벽, 창문, 360° 이음새는 그대로 유지한 채 가구, 수납장, 마감재를 교체해 보세요. 전후 비교 및 구조적 추가 요소(+와인 바, +수영장, +ADU) 기능도 함께 제공됩니다."
+      },
+      {
+        "title": "라이브 이벤트 및 구매자 라이프스타일 매칭",
+        "desc": "구매자들은 일요일 가족 모임, 해 질 녘의 칵테일 파티, 그리고 자신의 라이프스타일에 맞춘 개인화된 추천을 그려봅니다."
+      },
+      {
+        "title": "In-Scene Agent 싱크 및 EN / ES / JA / TH 내레이션",
+        "desc": "영어, 스페인어, 일본어, 태국어 등 4개 언어로 제공되는 60분 이상의 상담원 주도형 컨설팅 세일즈 해설 및 현지화 콘텐츠."
+      }
+    ],
+    "vspCallout": {
+      "title": "비디오 서비스 제공업체(VSP)를 위해 구축됨",
+      "badge": "100% 화이트 라벨",
+      "body": "SceneFlow의 청구는 전적으로 VSP 관련 항목(월간 VSP 구독 및 화이트 라벨 호스팅 등급(활성 리스팅 슬롯)과 Vertex AI/AI Gateway 프로덕션 크레딧)을 기준으로 이루어지며, AI 재생에 따른 추가 비용(한계 비용)은 발생하지 않습니다. VSP는 자체적인 하위 중개 패키지 및 고객 대상 가격을 독자적으로 설정합니다.",
+      "chips": [
+        "8K 360° 실내 파노라마",
+        "마스터 워크스루 + 소셜 릴스",
+        "라이프스타일 매칭",
+        "애드온 시뮬레이터",
+        "EN · ES · JA · TH (태국어)"
+      ]
+    },
+    "mobileHookLead": "단지 800만 달러짜리 저택만이 아닙니다:",
+    "mobileHookTail": "침실 2개짜리 콘도(약 10~15분 소요)에서 60분가량 소요되는 대저택에 이르기까지 비례적으로 확장됩니다.",
+    "mobileHookBadge": "도심 10분 거리 콘도 → 60분 거리 대저택",
+    "sizingDisclosureTitle": "규모별 맞춤 가격: 침실 2개 콘도(10분) → 고급 저택(60분)",
+    "sizingDisclosureSubtitle": "비례적 크레딧 비용 · 프로모션·마스터링·투어 3종 통합 패키지 포함",
+    "sizingDisclosureBadge": "3단계",
+    "stackCards": [
+      {
+        "title": "홍보 영상 및 소셜 릴스",
+        "desc": "MLS, 인스타그램, 유튜브의 잠재 구매자를 사로잡기 위해 제작된 강렬한 인상의 1~3분짜리 매물 소개 영상 및 세로형 릴스."
+      },
+      {
+        "title": "부동산 상세 둘러보기 영상",
+        "desc": "부동산과 주변 지역의 이야기를 온전히 담아낸, 영상 흐름이 최적화된 마스터 영상(또는 자동 생성 4K 마스터)."
+      },
+      {
+        "title": "선택 추가 상품: SceneFlow 이머시브 투어™",
+        "desc": "픽셀 단위로 고정된 마스킹 스테이징(가상 홈 스타일링), 리모델링 전후 비교, 라이브 이벤트, 증축 정보 및 EN/ES/JA/TH 언어별 에이전트 연동 기능을 갖춘 인터랙티브 8K 360° 및 3D 뎁스(depth) 기반 구매자용 마이크로사이트."
+      }
+    ],
+    "tiersEyebrow": "모든 시설에 최적화된 규모 · 공간 및 가동 시간에 비례하는 비용",
+    "tiersIntro": "저희 데모는 845만 달러 상당의 말리부 저택을 통해 기술의 모든 역량을 보여주지만, 자동화 기술 덕분에 침실 2개짜리 콘도와 같은 일반적인 매물에도 'SceneFlow Immersive Tour™'를 합리적으로 적용할 수 있습니다(작업 시간: 약 10~15분 대 60분 → 비용도 이에 비례하여 절감).",
+    "tiers": [
+      {
+        "tier": "침실 2개 콘도/타운홈",
+        "scope": "3~4개 공간 · 약 10~15분",
+        "costHint": "비례적(전체 자산의 약 20~25%)",
+        "detail": "거실 및 주방, 메인 침실, 콘도 편의 시설(루프탑 수영장, 헬스장, 컨시어지)과 도보로 이동 가능한 주변 환경 및 대중교통을 담은 8K 360도 파노라마 영상."
+      },
+      {
+        "tier": "교외 단독 주택",
+        "scope": "5~6개 공간 · 약 25~30분",
+        "costHint": "비례적 (전체 자산의 약 50%)",
+        "detail": "매력적인 외관, 8K 360° 그레이트 룸 및 주방 리모델링 콘셉트, 안방(메인 침실), 뒷마당 파티오, 그리고 인근 학교와 공원."
+      },
+      {
+        "tier": "럭셔리 / 건축적 가치가 뛰어난 저택",
+        "scope": "8~9개 이상의 공간 · 45~60분 이상",
+        "costHint": "전체 멀티 스페이스 쇼케이스",
+        "detail": "항공 촬영, 8K 360° 실내 전체 투어, 리모델링 전후 비교, ADU(별채) 및 수영장 추가, 라이브 이벤트, 그리고 영어·스페인어·일본어·태국어 지원 에이전트 연동."
+      }
+    ],
+    "disclaimerLead": "AI 시각화 및 부동산 정보 정확도 관련 안내:",
+    "disclaimerBody": "SceneFlow Immersive Tour™의 장면은 실제 매물 사진, 구조적 치수 및 기존 건축적 특징을 기반으로 하며, 구매자가 공간을 시각화하고 라이프스타일에 대한 영감을 얻을 수 있도록 AI 기술로 보강되었습니다. 구매자는 언제든지 '원본(As-Is)' 또는 '원본 비교' 기능을 전환하여 가공되지 않은 매물 사진을 확인할 수 있습니다."
+  },
+  "pricingExtras": {
+    "prelaunchBannerLead": "사전 출시 초청 접속:",
+    "prelaunchBannerBody": "현재 셀프 서비스 결제 기능이 일시 중단되었습니다. 아래 요금제 중 하나를 선택하여 Studio 조기 이용 및 관리자 배정 크레딧을 요청해 주십시오. (오늘 결제는 이루어지지 않습니다.)",
+    "explorerRateLine": "1회성 · 소매가의 2.0배 · 90일",
+    "mobileFilterAll": "모든 플랜 (5)",
+    "mobileFilterCreators": "크리에이터 ($29–$49)",
+    "mobileFilterVsps": "VSP ($149–$499)",
+    "track1Header": "트랙 1 · 크리에이터 및 인디 영화 제작자",
+    "track1Sub": "$29 종량제 · 월 $29 Express · 월 $49 Studio",
+    "track2Header": "트랙 2 · 화이트 라벨 비디오 스튜디오(VSP)",
+    "track2Sub": "에이전시 수익 배분 0% · 월 $149–$499",
+    "track1Pill": "트랙 1 · 크리에이터",
+    "track2Pill": "트랙 2 · 화이트 라벨 VSP",
+    "oneTimePayg": "일회성 · 종량제",
+    "noMonthlyBill": "월 청구서 없음 · 12개월 크레딧 유효 기간",
+    "annualSaveSuffix": "/년 · 2개월 무료",
+    "creditsPayg": "크레딧 (종량제)",
+    "vspExampleLabel": "도매 컴퓨팅 비용 대 설정 가능한 고객 요금 예시",
+    "vspExamplePro": "컴퓨팅 비용 도매가의 1.35배 + 월 3,500 크레딧 제공 → 149달러 상당의 10~15분 분량 'Tribute' 영상(인건비 제외 비용의 약 89%)의 경우 컴퓨팅 비용 약 17달러, 299~399달러 상당의 30~60분 분량 'Feature' 영상의 경우 32~51달러 소요.",
+    "vspExampleScale": "최저가 에이전시 컴퓨팅 비용의 1.30배 + 월 12,000 크레딧 + 15% BYOK → 크레딧 추가 구매(크레딧당 $0.01) 전 기준으로 7개 이상의 Tributes($149) 또는 60분 분량의 Feature 3개($349)를 생성할 수 있습니다.",
+    "showFewer": "간략히 보기",
+    "moreIncluded": "+{count}개 추가 포함",
+    "byokDisclosureTitleSuffix": "도매용 충전 팩($25–$250) 및 BYOK",
+    "byokDisclosureSubtitle": "Continuity Vault 호스팅, 크레딧당 $0.01 충전 팩 및 15~20% BYOK 오케스트레이션",
+    "compareDisclosureTitle": "6가지 신용 등급을 모두 나란히 비교해 보세요.",
+    "compareDisclosureSubtitle": "포함된 크레딧, 도매가 컴퓨팅 승수, Vault 스토리지 및 VSP 산출 방식",
+    "compareDisclosureBadge": "표",
+    "tableEyebrow": "이원화된 개별 구성 요금제 · 크리에이터 및 화이트 라벨 비디오 스튜디오",
+    "tableTitle": "도매용 컴퓨팅 승수, Continuity Vault 스토리지 및 화이트 라벨 권한 비교",
+    "seeVspMargins": "고객 수수료 및 마진 예시 보기 →",
+    "previewStorefront": "화이트 라벨 고객 스토어프론트 샘플 미리보기 →",
+    "tableCols": {
+      "tier": "단계",
+      "track": "추적하다",
+      "price": "가격 및 결제",
+      "credits": "포함된 크레딧 및 요율",
+      "vault": "컨티뉴이티 볼트",
+      "capabilities": "역량 및 도매 컴퓨팅 대 고객 수수료 산정"
+    },
+    "tableRows": [
+      {
+        "tier": "$9 익스플로러",
+        "track": "시험 비행",
+        "price": "일회성 $9",
+        "credits": "750 cr (소매가의 2.0배 · 90일)",
+        "vault": "5GB (30일 체험판)",
+        "bestFor": "4개 룸 스튜디오 전체 체험 및 Blueprint AR & Smart 4K Express 미리보기"
+      },
+      {
+        "tier": "$29 크리에이터 스타터 PAYG",
+        "track": "트랙 1 · 크리에이터",
+        "price": "29달러 종량제",
+        "credits": "2,000크레딧 (소매가의 1.8배 · 12개월)",
+        "vault": "25GB · 음성 복제 1개",
+        "bestFor": "월별 약정 없는 Smart 4K Express (언락 제품)"
+      },
+      {
+        "tier": "월 $29 Creator Express",
+        "track": "트랙 1 · 크리에이터",
+        "price": "월 $29 (연 $290)",
+        "credits": "월 1,000 크레딧 · 도매가의 1.40배",
+        "vault": "50 GB · 음성 복제 2개",
+        "bestFor": "주간 유튜브 스토리텔러 및 하이브리드 제작 (~시간당 $61: 성장형 하이브리드 50/45/5 · ~시간당 $76: 올 디지털 4K 다큐멘터리 · ~회당 $21: 15분 분량 에피소드)"
+      },
+      {
+        "tier": "월 $49 크리에이터 스튜디오",
+        "track": "트랙 1 · 크리에이터",
+        "price": "월 $49 (연 $490)",
+        "credits": "월 1,500 크레딧 · 도매가의 1.35배",
+        "vault": "100 GB · 클론 5개 · 사용자 2명",
+        "bestFor": "모든 4K Express, Hybrid 및 Full-Motion 모델, 우선 처리 대기열 (~시간당 $102: Showrunner 배분 50/35/15 · ~15분 Full Motion당 $122)"
+      },
+      {
+        "tier": "월 $149 Operator Pro",
+        "track": "트랙 2 · 화이트 라벨 VSP",
+        "price": "월 $149 (연 $1,490)",
+        "credits": "월 3,500 크레딧 · 도매가의 1.35배",
+        "vault": "150GB · 클라이언트 포털 25개",
+        "bestFor": "화이트 라벨 포털, 모바일 PWA, 사용자 3명, BYOK(20%), 수익 배분 0% · 예시: 컴퓨팅 비용 약 $17 (10~15분 분량 Tribute, $149) · 컴퓨팅 비용 $32~$51 (30~60분 분량 Feature, $299~$399)"
+      },
+      {
+        "tier": "월 $499 에이전시 스케일",
+        "track": "트랙 2 · 화이트 라벨 VSP",
+        "price": "월 $499 (연 $4,990)",
+        "credits": "월 12,000 크레딧 · 도매가의 1.30배",
+        "vault": "750 GB · 무제한 포털",
+        "bestFor": "커스텀 도메인, 크레딧 한도가 적용된 PM/QA용 계정 10개, 4,000개 이상의 우선순위 대기열, 15% BYOK 수수료 · 최저가 에이전시 컴퓨팅 요금 + $250 대량 구매 팩(크레딧당 $0.0100)"
+      }
+    ],
+    "creditGuideEyebrow": "알기 쉬운 신용 거래 가이드 · 이용 전 정확한 비용 확인하기",
+    "creditGuideNote": "구독자 크레딧 충전: $0.0100/cr (대량 구매 시 $25 / $100 / $250) · 도매가: 매출원가(COGS)의 1.30~1.40배 · BYOK: Pro 20% / Scale 15%",
+    "creditGuideItems": [
+      {
+        "label": "청사진 및 스토리 바이블",
+        "cost": "약 25~60 크레딧",
+        "note": "프레임을 렌더링하기 전에 스크립트, 관객 공감도 점수 및 비트(beats)를 반복적으로 수정·보완하십시오."
+      },
+      {
+        "label": "익스프레스 4K 에디토리얼 아트",
+        "cost": "약 $1.00/분 (약 5~23 cr/프레임)",
+        "note": "Smart 4K Express 스틸 이미지(50/45/5 하이브리드 방식 시 시간당 약 61달러 · 완전 디지털 기록 방식 시 시간당 약 76달러)를 도매가의 1.30~1.40배로 제공."
+      },
+      {
+        "label": "선택형 및 풀 모션 클립",
+        "cost": "분당 약 $7.88 (360p → 1080p)",
+        "note": "360p로 빠르게 초안을 작업하고 선정된 결과물만 업스케일링 (시간당 약 $102 — 50/35/15 쇼러너 배분 · 15분 풀 모션 기준 약 $122)."
+      },
+      {
+        "label": "전체 오디오 및 투어 재생",
+        "cost": "저연산 · 0 크레딧 재생",
+        "note": "영상 재렌더링 없이 70개 이상의 보이스오버 트랙 교체 · 0회 시청."
+      }
+    ]
+  },
+  "trustExtras": {
+    "disclosureSubtitle": "고객의 사진, 음성, 이야기는 공유 AI 학습에 절대 사용되지 않음 · EXIF GPS 정보 제거 · 클릭 한 번으로 데이터 완전 삭제",
+    "infraLabel": "SaaS 클라우드 및 AI 인프라:",
+    "requestPreLaunchAccess": "사전 출시 액세스 요청"
+  },
+  "founderSection": {
+    "badge": "리더십",
+    "titleLead": "~가 지은",
+    "titleAccent": "엔터프라이즈 클라우드 베테랑",
+    "subtitle": "30년 넘게 기술 분야를 선도해 온 경험을 바탕으로, 이제 모든 크리에이터가 영화 및 시리즈 제작을 위한 완벽한 스튜디오를 손쉽게 활용할 수 있도록 하는 데 주력하고 있습니다.",
+    "role": "창립자 겸 CEO",
+    "bio1": "브라이언(Brian)은 IT 혁신 및 대규모 시스템 아키텍처 분야에서 30년 이상의 경력을 보유한 베테랑 기술 리더입니다. 최근에는 아마존 웹 서비스(AWS)에서 6년간 서비스 사업 개발 리더 및 프랙티스 매니저로 재직하며, 주 및 지방 정부를 대상으로 한 전국 단위의 컨설팅 사업을 주도하고 기업 고객의 클라우드 도입 및 디지털 전환 전략을 이끌었습니다.",
+    "bio2": "AWS에 합류하기 전, 브라이언은 휴스턴 시의 수석 컨설턴트로 재직하며 세계 최대 규모의 지자체 무선 광대역 네트워크를 설계하고 구축을 주도했습니다. 이 프로젝트는 '2010년 올해의 커뮤니티 광대역 무선 네트워크(2010 Community Broadband Wireless Network of the Year)'로 선정된 바 있습니다.",
+    "bio3": "그는 펜실베이니아 대학교에서 조직 역학(Organizational Dynamics) 석사 학위를, 드렉셀 대학교에서 IT 학사 학위를 취득했습니다. 브라이언은 클라우드 네이티브 아키텍처와 AI 기반 생산성 분야의 깊은 전문 지식을 바탕으로, 클라우드 규모에서 스튜디오급 영화 및 시리즈 제작을 실현하고 있습니다.",
+    "highlights": [
+      {
+        "title": "AWS에서의 6년",
+        "description": "서비스 사업 개발 리더 겸 프랙티스 매니저"
+      },
+      {
+        "title": "엔터프라이즈 규모",
+        "description": "주 및 지방 정부 대상 전국 컨설팅 사업을 주도했습니다."
+      },
+      {
+        "title": "수상 경력이 있는",
+        "description": "2010년 올해의 지역사회 광대역 무선 네트워크"
+      },
+      {
+        "title": "고등 교육",
+        "description": "조직 역학 석사 (펜실베이니아 대학교) • IT 학사 (드렉셀 대학교)"
+      }
+    ],
+    "quote": "“SceneFlow Studio은 Google의 생성형 AI 비디오 기술력을 보여주는 상업용 쇼케이스입니다. 이번 성공은 Veo 3.1, Imagen 3, Gemini 3.1 Pro가 실무 제작에 즉시 투입 가능한 창작 도구임을 확실하게 입증합니다.”",
+    "attribution": "— 브라이언 앤더슨, 설립자"
   },
   "twoModes": {
     "eyebrow": "우리가 제거하는 마찰",
@@ -4846,6 +6560,8 @@
     },
     "submit": "신청서 제출",
     "submitting": "전송 중…",
+    "applyButton": "Seed 코호트 지원하기",
+    "closeApplication": "애플리케이션 닫기",
     "successTitle": "받은 편지함을 확인하세요.",
     "successBody": "확인 링크를 보내드렸습니다. 해당 링크를 클릭하여 Seed 신청을 확정해 주세요. 다른 절차는 필요하지 않습니다.",
     "errorEmpty": "귀하의 파일럿을 검토할 수 있도록 모든 항목을 작성해 주십시오.",
@@ -4859,9 +6575,7 @@
     "confirmInvalidTitle": "해당 링크는 유효하지 않습니다.",
     "confirmInvalidBody": "영화 제작자 양식을 통해 새로운 확인을 요청하십시오.",
     "confirmHome": "SceneFlow으로 돌아가기",
-    "privacy": "먼저 확인 링크를 이메일로 보내드립니다. 에디터 전용이며, 스팸은 발송하지 않습니다.",
-    "applyButton": "Seed 코호트 지원하기",
-    "closeApplication": "애플리케이션 닫기"
+    "privacy": "먼저 확인 링크를 이메일로 보내드립니다. 에디터 전용이며, 스팸은 발송하지 않습니다."
   },
   "finalCta": {
     "title": "오래도록 간직되어야 할 이야기를 위해 만들어졌습니다.",
@@ -4910,1521 +6624,5 @@
     "mute": "음소거",
     "unmute": "음소거 해제",
     "expandVideo": "동영상 확장"
-  },
-  "landingActs": {
-    "whatIs": {
-      "actNumber": "제1막",
-      "eyebrow": "SceneFlow이란 무엇인가",
-      "headline": "장편 연속성을 위해 설계된 올인원 AI 영화·영상 제작 스튜디오.",
-      "summary": "10초 프롬프트 클립 앱이 아닙니다. 전체 영화와 시리즈에서 캐릭터, 배경, 소품, 70+개 언어 음성을 고정하며 크리에이터와 화이트라벨 영상 사업자 모두를 위해 작동합니다.",
-      "quickLinks": {
-        "formats": "플레이 가능한 6가지 형식",
-        "continuity": "장편 연속성 구축 기술",
-        "howItWorks": "작동 방식 알아보기로 이동",
-        "monetize": "수익화 방법으로 바로가기",
-        "perspectives": "2가지 관점"
-      }
-    },
-    "howItWorks": {
-      "actNumber": "제2막",
-      "eyebrow": "SceneFlow의 작동 방식",
-      "headline": "스크립트부터 4K 마스터까지 자동화 — 샷 단위의 정교한 연출 제어와 함께.",
-      "summary": "30분 이내에 아이디어 단계에서 공유 가능한 16:9 스토리보드까지 완성하고, 장면 생성을 자동화하며, 정교함이 필요한 순간에는 언제든 특정 샷을 세밀하게 다듬을 수 있습니다.",
-      "quickLinks": {
-        "storyboard": "30분 스토리보드",
-        "studioTour": "4개 공간 스튜디오 투어",
-        "productionLine": "5단계 파이프라인",
-        "studioAtlas": "인터랙티브 스튜디오 아틀라스",
-        "threeSteps": "3단계 워크플로",
-        "fullWalkthrough": "라이브 컨셉 → 프로모션 시안"
-      }
-    }
-  },
-  "productionExamplesExtras": {
-    "genreTabs": {
-      "drama": "시네마틱 드라마",
-      "animation": "애니메이션 시리즈",
-      "documentary": "다큐멘터리",
-      "training": "교육 시리즈",
-      "podcast": "비디오 팟캐스트",
-      "memoir": "인생 회고록"
-    },
-    "liveBadge": "라이브",
-    "liveBannerLead": "'15-Chapter Blueprint' 스토리보드 플레이어 및 상영관, 오늘 공개",
-    "liveBannerTail": "지금 라이브 Shared Blueprint 플레이어를 실행하세요. 승인 시 풀모션 4K 마스터가 스케일링됩니다."
-  },
-  "blueprintSpotlight": {
-    "badge": "공유 블루프린트 및 15개 챕터 스토리보드 플레이어",
-    "titleLead": "에서 당신의 비전을 실현하세요",
-    "titleAccent": "30분 미만",
-    "titleTail": "— 그렇다면 공유하세요.",
-    "subtitleLead": "이제 모든 Blueprint에는 대화형 기능이 포함되어 제공됩니다.",
-    "subtitleHighlight": "16:9 내레이션 포함 스토리보드 플레이어",
-    "subtitleMid": "최대 15개의 일러스트 챕터, 영화 같은 내레이션, 장르에 최적화된 배경 음악, 그리고 크리에이터가 직접 제공하는 다국어 오디오까지 모두 갖추고 있습니다. 링크 하나만 공유하면 즉시 내용을 조율하거나 클라이언트의 최종 승인을 받을 수 있습니다.",
-    "subtitleBefore": "전에",
-    "subtitleTail": "완전한 4K 영상 제작에 주력하다.",
-    "stage1": {
-      "pill": "1단계 · 30분 미만",
-      "subPill": "자동화된 셀프 서비스",
-      "title": "공유 블루프린트 및 15개 챕터 스토리보드 플레이어",
-      "desc": "즉시 생성하고 공유할 수 있는 완성된 형태의 재생 가능한 비주얼 피치입니다. 스토리의 주요 흐름을 검증하거나, 가족의 추억을 모으거나, 혹은 본격적인 제작 비용을 투입하기 전 고객의 승인을 얻는 데 최적입니다.",
-      "bullets": [
-        {
-          "lead": "16:9 시네마 스토리보드 플레이어:",
-          "body": "Blueprint 상단에서 바로 재생/일시정지, 챕터 필름스트립 탐색, 스크러버, 자막 및 전체 화면 기능을 이용할 수 있습니다."
-        },
-        {
-          "lead": "영화적 내레이션 + 배경 음악:",
-          "body": "품격 있는 스토리텔러의 기본 음성에, 각 챕터마다 자연스럽게 볼륨이 낮아지며 조화를 이루는 장르 맞춤형 배경 음악이 어우러집니다."
-        },
-        {
-          "lead": "크리에이터가 제어하는 다국어 오디오:",
-          "body": "Studio에서 의도한 오디오 언어를 게시하세요. 시청자는 승인되지 않은 추가 생성이나 크레딧 소모 없이 매끄럽게 언어를 전환할 수 있습니다."
-        },
-        {
-          "lead": "즉시 공유 링크 및 승인:",
-          "body": "가족, 투자자 또는 고객에게 링크 하나만 보내면 감상, 청취, 댓글 작성 및 승인이 가능합니다."
-        }
-      ],
-      "tags": [
-        "최대 15개의 내레이션 포함 챕터",
-        "장르 일치 점수",
-        "보호된 읽기 전용 링크"
-      ]
-    },
-    "stage2": {
-      "pill": "2단계 · Blueprint 승인 시",
-      "subPill": "완전한 시네마 업그레이드",
-      "title": "풀 4K 영상 제작 및 시사회실",
-      "desc": "15개 챕터로 구성된 Blueprint이 확정 및 승인되면, 캐릭터, 의상, 스토리의 핵심 요소를 모두 그대로 유지한 채 추가 수정 작업 없이 장면별 4K 제작 단계로 원활하게 전환할 수 있습니다.",
-      "bullets": [
-        {
-          "lead": "전체 제작 대본 및 연속성 기록 보관소:",
-          "body": "승인된 챕터를 캐릭터의 외모, 의상, 로케이션, 소품이 확정된 샷 단위의 대본으로 확장하십시오."
-        },
-        {
-          "lead": "다중 음성 대사, 효과음 및 스코어 믹싱:",
-          "body": "각 캐릭터의 목소리를 캐스팅하고, 맞춤형 음향 효과와 전용 음악을 레이어링한 뒤 Screening Room에서 미리 확인해 보세요."
-        },
-        {
-          "lead": "4K 스틸 이미지, 풀 모션 Veo/Omni 클립 및 70개 이상 언어의 더빙:",
-          "body": "모두가 스토리에 합의한 후에야 비로소 당일 4K 시네마 컷을 출시하거나 풀 모션 에피소드 마스터를 렌더링하십시오."
-        }
-      ],
-      "tags": [
-        "렌더링 비용 낭비 제로",
-        "4K 시네마 및 풀 모션 지원"
-      ]
-    },
-    "scenarios": [
-      {
-        "title": "크리에이터 & 영화 제작자",
-        "body": "30분 안에 아이디어를 15챕터 내레이션 스토리보드로 구현해 4K 렌더링 전 스토리 몰입도를 검증하세요."
-      },
-      {
-        "title": "가족 & 회고록 프로젝트",
-        "body": "자동 생성된 블루프린트 링크를 가족과 즉시 공유해 최종 제작 전 추억과 피드백을 모을 수 있습니다."
-      },
-      {
-        "title": "화이트라벨 영상 서비스 제공자",
-        "body": "실사 사진 반영과 1080p 스토리보드 MP4 다운로드를 포함한 브랜드 스토리보드를 자동 제공하고, 본 제작비 지출 전 견적 요청 단계에서 멈춥니다."
-      }
-    ],
-    "ctaPrimary": "실시간 공유 Blueprint 플레이어를 경험해 보세요.",
-    "ctaSecondary": "라이브 프로덕션 사례 살펴보기"
-  },
-  "sceneProductionLine": {
-    "badge": "프로덕션 스테이지 내부 · 5단계 씬 프로덕션 파이프라인",
-    "titleLead": "전문가 수준의 기준선으로 시작하십시오.",
-    "titleAccent": "모든 세부 사항을 알기 쉬운 언어로 지시하십시오.",
-    "subtitle": "빈 프롬프트 창과 씨름하지 마세요. SceneFlow는 5개 제작 단계(준비, 사운드, 비주얼, 리뷰, 납품) 전반에 시네마급 기준선을 자동 생성하고 음성이나 텍스트로 모든 샷을 직접 연출할 수 있게 합니다.",
-    "modeBaseline": "1. 전문가 기준선",
-    "modeDirected": "2. 말하거나 입력하여 지시하기",
-    "stationPrefix": "단계",
-    "overrideActive": "이사 재량권(Director Override) 활성화 · 기준선 보기",
-    "viewingBaseline": "기준선 보기 · 지시된 미리보기",
-    "stationOutput": "단계 결과물:",
-    "nextPrefix": "다음:",
-    "step1Label": "1단계 · 전문가 기준선",
-    "autoBuilt": "자동 빌드",
-    "step2Label": "2단계 · 방향 말하기 또는 입력하기",
-    "appliedLabel": "지원 완료 ✓",
-    "clickToPreview": "클릭하여 미리보기",
-    "resultLabel": "결과:",
-    "bottomNote": "음성이나 텍스트로 단일 샷을 세밀하게 연출하거나 프로덕션 에이전트가 5단계를 자동 실행하도록 맡기세요.",
-    "ctaExamples": "실행 가능한 예제 보기",
-    "ctaStartDirecting": "스튜디오에서 연출을 시작하세요",
-    "phases": {
-      "prep": "준비",
-      "sound": "사운드",
-      "visuals": "비주얼",
-      "review": "리뷰",
-      "deliver": "납품"
-    },
-    "stations": {
-      "direction": {
-        "label": "방향",
-        "phaseLabel": "1. 준비",
-        "tagline": "단 한 프레임도 렌더링하기 전에 모든 샷을 계획합니다.",
-        "headline": "탄탄한 영화적 기본기에서 시작해, 모든 샷을 연출하십시오.",
-        "baselineTitle": "전체 샷별 기준선",
-        "baselineSummary": "SceneFlow은 모든 샷에 대해 카메라 프레이밍, 렌즈, 블로킹, 페이싱, 오디오 큐, 음악 비트, 스틸 이미지, 그리고 움직임 의도를 자동으로 초안으로 작성합니다.",
-        "directorCommand": "3번 샷은 어깨 너머로 타이트하게 잡는 핸드헬드 촬영으로 하고, 컷하기 전 떨리는 손을 2초간 유지하며, 조명은 차가운 느낌의 나트륨등 색감으로 바꾸세요.",
-        "directedOutcome": "샷 3은 오디오, 스틸, 클립 프롬프트 전반에 걸쳐 프레이밍, 렌즈(35mm → 85mm), 유지 시간, 조명 분위기를 업데이트하며, 샷 1, 2, 4는 변경하지 않습니다.",
-        "deliverable": "체계적인 샷 연출 패키지 (카메라 · 오디오 · 음악 · 스틸 · 클립)",
-        "nextStationLabel": "1. 준비 · 연속성",
-        "badges": [
-          "모든 샷을 아우르는 커버리지",
-          "음성 또는 텍스트",
-          "제로 프롬프트 구문"
-        ]
-      },
-      "audio": {
-        "label": "대사 및 SFX",
-        "phaseLabel": "2. 사운드",
-        "tagline": "70개 이상의 언어로 제공되는 샷별 대사 및 효과음.",
-        "headline": "모든 샷에 캐릭터의 직접적인 대사와 상황에 부합하는 효과음(SFX)을 배치합니다.",
-        "baselineTitle": "배역 맞춤형 음성 및 타이밍에 맞춘 효과음",
-        "baselineSummary": "모든 대사는 확정된 성우의 보이스 프로필로 녹음되며, 비트에 맞춰 타이밍이 조절된 환경 효과음(SFX)과 결합되어 70개 이상의 언어로 현지화할 준비가 되어 있습니다.",
-        "directorCommand": "마커스의 대사는 더 낮게, 거의 혼잣말하듯 읊조리듯 처리하고, 그 대사 사이의 멈춤 구간에는 묵직하고 금속적인 변압기 웅웅거리는 소리와 멀리서 들려오는 눈보라 소리를 겹쳐 넣으세요.",
-        "directedOutcome": "보컬은 숨죽인 듯한 긴장감이 감도는 톤으로 바뀌고, 두 개의 개별 SFX 스템은 모든 타겟 언어 트랙에 맞춰 비트 마커에 정확히 정렬됩니다.",
-        "deliverable": "샷별 대사 및 효과음(SFX) 스템 (70개 이상 언어 지원)",
-        "nextStationLabel": "2. 사운드 · 내레이션",
-        "badges": [
-          "70개 이상의 언어",
-          "캐스트 보이스 락",
-          "샷별 효과음"
-        ]
-      },
-      "narration": {
-        "label": "내레이션",
-        "phaseLabel": "2. 사운드",
-        "tagline": "이야기를 전개해 나가는 다중 샷 보이스오버.",
-        "headline": "여러 샷에 걸쳐 맞춤형 내레이션 오버레이를 자연스럽게 구성해 보세요.",
-        "baselineTitle": "스토리텔러 오버레이 트랙",
-        "baselineSummary": "교육용 모듈, 회고록, 다큐멘터리, 부동산 투어 등 다양한 용도에 맞춰, 여러 샷에 걸쳐 매끄럽게 이어지는 맞춤형 내레이션 트랙을 추가해 보세요.",
-        "directorCommand": "샷 2에서 4에 걸쳐, 이 변전소가 도시에 왜 중요했는지 설명하는 따뜻하고 회상적인 내레이션을 삽입하되, 아크 플래시(arc flash)가 발생하기 직전에 마무리되도록 하세요.",
-        "directedOutcome": "자연스러운 호흡 멈춤과 자동 음악 볼륨 감소(ducking)가 적용된 연속적인 다중 샷 내레이션이 2~4번 컷에 걸쳐 이어집니다.",
-        "deliverable": "연속 다중 샷 내레이션 오버레이",
-        "nextStationLabel": "2. 사운드 · 음악",
-        "badges": [
-          "여러 샷에 걸쳐 있음",
-          "훈련 및 회고록",
-          "자동 더킹 처리됨"
-        ]
-      },
-      "music": {
-        "label": "음악",
-        "phaseLabel": "2. 사운드",
-        "tagline": "감정의 흐름에 맞춰 특별히 제작된 영화적 음악",
-        "headline": "장면을 전개시키는 오리지널 스코어를 작곡하고 연출하십시오.",
-        "baselineTitle": "장르에 부합하는 배경 음악 큐",
-        "baselineSummary": "SceneFlow은 대사와 내레이션이 돋보일 수 있도록 충분한 공간을 확보하면서도, 영화 수준의 악기 구성을 통해 해당 장면의 감정적 흐름을 음악으로 표현합니다.",
-        "directorCommand": "계단으로 내려가는 동안에는 현악기 소리를 절제하여 유지하다가, 구리 버스바가 점화되는 순간 저음역 금관악기와 박동감 넘치는 타악기 소리를 고조시키십시오.",
-        "directedOutcome": "역동적인 긴장감의 흐름이 '절제된 현악기 → 고조되는 금관악기 → 타악기 중심의 절정'으로 변화하며, 영상의 정확한 발화(ignition) 시점에 맞춰 타격감을 선사합니다.",
-        "deliverable": "연출된 오리지널 스코어 스템",
-        "nextStationLabel": "3. 비주얼 · 스틸컷",
-        "badges": [
-          "맞춤형 스코어 큐",
-          "텐션 커브 동기화",
-          "대사 헤드룸"
-        ]
-      },
-      "continuity": {
-        "label": "연속성",
-        "phaseLabel": "1. 준비",
-        "tagline": "8K 마스터-참조(Master-to-Ref) 추출, RGBA 컷아웃 및 JIT 잠금.",
-        "headline": "변하지 않는 요소를 고정하세요. 8K 마스터를 확대하여 위치 변화(drift)가 없는 기준점을 확보하세요.",
-        "baselineTitle": "씬 범위 참조 행렬 (Nano Banana 3)",
-        "baselineSummary": "사전 렌더링된 출연진, 의상, 로케이션 및 소품 고정(lock) 요소를 Nano Banana 3 8K 마스터의 '참조 기준 줌(zoom-to-reference)' 크롭 및 투명 RGBA 컷아웃과 결합하십시오. 이를 통해 서로 다른 생성 단계에서 발생할 수 있는 오차(drift) 없이, 단일 마스터에서 픽셀 단위로 정확한 디테일 플레이트를 추출할 수 있습니다.",
-        "directorCommand": "승인된 금고 설정 샷(establishing shot)을 8K로 업스케일하고, 그을린 제어 패널을 고정된 프롭 플레이트(prop plate)로 크롭한 뒤, 눈에 젖은 마커스의 주황색 작업복을 RGBA 컷아웃으로 분리하십시오.",
-        "directedOutcome": "핵심 정체성은 그대로 유지되는 한편, 8K 마스터를 통해 픽셀 단위까지 정확한 소품 및 의상 참조 이미지를 추가 비용 없이 생성할 수 있으며, 기존 장면을 덮어쓸 필요도 없습니다.",
-        "deliverable": "검증된 출연진, 8K 크롭 소품/세트 플레이트 및 RGBA 컷아웃",
-        "nextStationLabel": "2. 사운드 · 대사 및 SFX",
-        "badges": [
-          "8K Zoom-to-Ref",
-          "RGBA 컷아웃 (NB3)",
-          "1:1 ID 잠금"
-        ]
-      },
-      "stills": {
-        "label": "스틸컷",
-        "phaseLabel": "3. 비주얼",
-        "tagline": "Nano Banana 3 키프레임, 하드 마스크 수정 및 8K 업스케일.",
-        "headline": "4K/8K 액션 키프레임을 설정하고, 픽셀 고정 마스크로 세부 사항을 정교하게 보정하세요.",
-        "baselineTitle": "연속성 고정 키프레임 및 하드 마스크 스튜디오",
-        "baselineSummary": "4K 시네마 컷이나 정밀한 모션 프리비즈(pre-vis)에 바로 사용할 수 있는 선명한 액션 스틸 이미지를 생성한 다음, Nano Banana 3 하드 마스크를 칠해 소품, 표지판 또는 손 하나를 수정하십시오. 이때 마스킹되지 않은 모든 픽셀은 변경되지 않도록 고정됩니다.",
-        "directorCommand": "머리 위 텔레메트리 디스플레이만 선명한 녹색 형광 텍스트로 마스킹하고 젖은 바닥 위로 코로나 반사광이 퍼지게 하되, 세 명의 배우와 카메라 프레이밍은 픽셀 단위로 고정된 상태를 유지하십시오.",
-        "directedOutcome": "Nano Banana 3는 출연진의 얼굴, 의상, 배경 건축물을 100% 온전히 유지한 채 마스킹된 디스플레이 영역만 재생성하여 4K/8K 마스터링에 대비할 수 있게 합니다.",
-        "deliverable": "승인된 4K/8K 액션 스틸 (마스크 보정 및 마스터 작업 완료)",
-        "nextStationLabel": "3. 비주얼 · 클립",
-        "badges": [
-          "픽셀 고정 마스크",
-          "4K 및 8K 업스케일",
-          "정밀 모션 프리비즈"
-        ]
-      },
-      "clips": {
-        "label": "클립",
-        "phaseLabel": "3. 비주얼",
-        "tagline": "마스터 영상에 삽입할 수 있도록 제작된 풀 모션 샷.",
-        "headline": "장면, 챕터 및 마스터로 편집 가능한 풀 모션 클립을 연출하십시오.",
-        "baselineTitle": "움직임 기반 장면 클립",
-        "baselineSummary": "승인된 4K 키프레임은 연속성이 확보된 풀 모션(full-motion) 클립으로 애니메이션화되며, 이 클립들은 완벽한 장면, 챕터, 마스터 영상으로 깔끔하게 편집될 수 있도록 설계되었습니다.",
-        "directorCommand": "4번 샷은 머리 위 아크 조명이 깜빡이는 가운데 천천히 앞으로 다가가는 돌리(dolly) 무브먼트로 촬영하되, 카메라를 급격하게 휘두르는 동작 없이 마테오의 풋워크가 안정적이고 자연스럽게 유지되도록 하십시오.",
-        "directedOutcome": "풀 모션 클립은 제어된 돌리(dolly) 물리 효과, 사실적인 아크 플리커(arc flicker), 그리고 깔끔한 컷인/컷아웃 처리와 함께 승인된 시작 프레임에 정확히 고정됩니다.",
-        "deliverable": "풀 모션 클립 → 장면, 챕터 및 마스터 영상",
-        "nextStationLabel": "4. 리뷰 · FlowDirector",
-        "badges": [
-          "풀 모션 영상",
-          "장면 → 챕터 → 마스터",
-          "키프레임 잠금"
-        ]
-      },
-      "flowdirector": {
-        "label": "FlowDirector",
-        "phaseLabel": "4. 리뷰",
-        "tagline": "모든 작업 단계에서 함께하는 AI 감독관",
-        "headline": "스틸 이미지, 클립, 전체 장면에 대한 전문가급 AI 분석 및 실행 가능한 개선 방안 제공.",
-        "baselineTitle": "자동화된 촬영 및 연속성 검사",
-        "baselineSummary": "FlowDirector은 모든 스틸 이미지, 모션 클립, 그리고 편집된 장면을 검토하여 연속성 오류, 시선 불일치, 페이싱 저하 등의 문제를 포착하고 구체적인 수정 방안을 제시합니다.",
-        "directorCommand": "샷 1부터 6까지 연속성이나 시선(eye-line) 불일치 여부를 점검하고, 샷 4에는 권장된 대로 프레이밍을 타이트하게 조정하십시오.",
-        "directedOutcome": "FlowDirector은 샷 4에서 미세한 시선 불일치를 포착하여 클릭 한 번으로 정밀하게 수정하고, 장면 완성도를 86%에서 98%로 높입니다.",
-        "deliverable": "QC 검수 완료 스틸, 클립 및 장면 컷",
-        "nextStationLabel": "5. 납품 · 믹서",
-        "badges": [
-          "스틸 · 클립 · 장면",
-          "실행 가능한 피드백",
-          "원클릭 지원"
-        ]
-      },
-      "mixer": {
-        "label": "믹서",
-        "phaseLabel": "5. 납품",
-        "tagline": "풀 모션 장면에 대한 완전한 편집 권한.",
-        "headline": "단일 방송 타임라인에서 모든 컷, 스템, 페이드를 정밀하게 조정하세요.",
-        "baselineTitle": "사전 동기화된 멀티트랙 장면 구성",
-        "baselineSummary": "완벽한 편집 정밀도를 위해 풀 모션 클립, 대사, 내레이션, 효과음(SFX), 오리지널 스코어가 멀티트랙 타임라인에 미리 배치된 상태로 제공됩니다.",
-        "directorCommand": "샷 2의 시작 부분에서 0.5초를 잘라내고, 변압기 험(hum) 소리보다 내레이션 볼륨을 2dB 높인 뒤, 음악의 끝부분을 블랙 화면 구간까지 연장하세요.",
-        "directedOutcome": "샷 2는 깔끔하게 타이트해지고, 내레이션 오토메이션 커브는 험(hum) 구간에서 +2dB 상승하며, 스코어의 꼬리 부분은 페이드아웃으로 매끄럽게 마무리됩니다.",
-        "deliverable": "방송용으로 믹싱된 풀 모션 장면 마스터",
-        "nextStationLabel": "5. 납품 · 스트림",
-        "badges": [
-          "멀티트랙 NLE",
-          "전체 편집 제어",
-          "방송 레벨"
-        ]
-      },
-      "streams": {
-        "label": "스트림",
-        "phaseLabel": "5. 납품",
-        "tagline": "하나의 연출된 장면. 전 세계 언어별 스트리밍.",
-        "headline": "단일 컷에서 동기화된 다국어 스트림을 관리하고 송출하세요.",
-        "baselineTitle": "마스터 컷 + 현지화 스트림 허브",
-        "baselineSummary": "영상 편집, 효과음(SFX), 배경 음악을 한 번 확정하면, 재편집이나 싱크 어긋남 없이 동기화된 다국어 오디오 스트림을 관리할 수 있습니다.",
-        "directorCommand": "원본 SFX 및 스코어 믹스를 그대로 유지한 채, 이 확정된 편집본(locked cut)을 기반으로 스페인어, 일본어, 포르투갈어 스트림을 발행하십시오.",
-        "directedOutcome": "세 가지 현지화된 보컬 스트림이 마스터 영상, 효과음(SFX), 배경 음악과 프레임 단위의 정밀도로 완벽하게 동기화되어, 전 세계 상영 및 수출을 위한 준비를 마쳤습니다.",
-        "deliverable": "다국어 글로벌 마스터 스트림",
-        "nextStationLabel": "1. 준비 · 방향",
-        "badges": [
-          "다국어 스트림",
-          "확정된 효과음 및 음악",
-          "글로벌 배송"
-        ]
-      }
-    },
-    "stagePrefix": "단계",
-    "stageToolsLabel": "도구",
-    "stageSummaries": {
-      "prep": "샷 구도 설계 및 캐스트·세트 레퍼런스 고정",
-      "sound": "캐스트 대사, 내레이션 및 오리지널 음악 스코어",
-      "visuals": "4K 키프레임 스틸, 마스크 보정 및 풀모션 클립",
-      "review": "AI 비주얼 품질 검수 및 원클릭 샷 픽업",
-      "deliver": "멀티트랙 믹싱 및 70개 이상 언어 더빙 스트림"
-    }
-  },
-  "keyFeaturesExtras": {
-    "subtitleUnified": "Interactive Studio Atlas의 모든 화면과 컨트롤을 살펴보고, 편집되지 않은 라이브 캡처를 확인하거나 사용 사례별로 둘러보세요.",
-    "tabStudioAtlas": "스튜디오 아틀라스",
-    "tabStudioAtlasTitle": "7개의 스튜디오 화면, 40개의 작업 공간, 그리고 7개 언어로 제공되는 가이드 내레이션을 모두 확인해 보세요.",
-    "tabLiveWalkthroughs": "실시간 시연",
-    "tabLiveWalkthroughsTitle": "SceneFlow Studio의 실제 무편집 인앱 동영상 가이드를 시청해 보세요.",
-    "atlasStatsSuffix": "핵심 화면 · 작업 공간 · 컨트롤 · 7개 언어 스튜디오 음성",
-    "atlasHeadline": "여기에서 모든 화면, 탭, 컨트롤을 살펴보세요.",
-    "atlasDescription": "아래에서 원하는 작업 공간을 선택하면 새 창을 열 필요 없이 Spotlight X-Ray 핀, 즉각적인 제어 기능 검색, 7개 언어의 가이드 내레이션이 포함된 Interactive Studio Atlas가 해당 위치에서 바로 확장됩니다.",
-    "showAtlasCta": "인터랙티브 스튜디오 아틀라스 표시",
-    "atlasScreens": {
-      "dashboard": {
-        "title": "대시보드",
-        "badge": "지휘 센터"
-      },
-      "projects": {
-        "title": "프로젝트",
-        "badge": "칸반 및 카탈로그"
-      },
-      "series-room": {
-        "title": "시리즈 룸",
-        "badge": "공유 성경 및 정경"
-      },
-      "producer-team": {
-        "title": "프로듀서 및 팀",
-        "badge": "에이전시 및 화이트 라벨"
-      },
-      "blueprint-room": {
-        "title": "Blueprint Room",
-        "badge": "스크립트 및 공감대 QA"
-      },
-      "production-stage": {
-        "title": "Production Stage",
-        "badge": "5단계 씬 프로덕션 파이프라인"
-      },
-      "screening-room": {
-        "title": "상영실",
-        "badge": "검토 및 글로벌 수출"
-      }
-    },
-    "tourBadge30s": "30대 투어"
-  },
-  "monetizeHub": {
-    "eyebrow": "Act 03 · SceneFlow 수익화 방법 · 단일 크레딧 엔진 · 두 가지 구축 방식",
-    "titleLead": "하나의 양산형 엔진을 ~로 전환하다",
-    "titleAccent": "두 가지 자동화된 수익 모델.",
-    "subtitle": "독립 크리에이터로서 시네마틱·다큐·팟캐스트 시리즈를 자동 제작하거나, 수수료 0%의 100% 화이트라벨 스튜디오로 고객 영상·회고록·교육·브랜드 필름을 납품하세요.",
-    "mobileTabSocial": "크리에이터",
-    "mobileTabWhiteLabel": "화이트 라벨 스튜디오",
-    "social": {
-      "eyebrow": "경로 1 · 크리에이터 · 소셜 & 스마트 TV 수익화",
-      "title": "영화, 다큐멘터리, 팟캐스트 시리즈",
-      "badge": "자동화로",
-      "formats": [
-        "시네마틱 시리즈 및 영화",
-        "다큐멘터리 시리즈",
-        "자동 팟캐스트 시리즈",
-        "70개 이상의 언어 MLA"
-      ],
-      "description": "Continuity Vault에 하나의 우주를 고정하고 시네마틱 시리즈, 다큐멘터리, 비디오 팟캐스트 전반에 걸쳐 반복되는 에피소드를 자동화하세요. YouTube 스마트 TV 미드롤 애드센스(RPM $4~$10 이상), 자동화된 Shorts/Reels 클립 팩, 70개 이상의 언어 MLA 도달범위, 브랜드 후원, Patreon 및 Tubi/FAST 라이선스를 제공합니다.",
-      "bullets": [
-        {
-          "lead": "30분 미만:",
-          "body": "전체 4K 제작 전에 그림이 포함된 15장으로 구성된 Narrated Storyboard Player를 점수와 함께 공유하세요."
-        },
-        {
-          "lead": "자동화된 시리즈 파이프라인:",
-          "body": "일괄 에피소드 방향, 70개 이상의 언어 MLA 오디오 트랙 및 1시간 YouTube Hype 출시 알림"
-        },
-        {
-          "lead": "",
-          "body": "YPP 수익 창출 및 광고 RPM을 보호하기 위해 구축된 Audience Resonance™ 스토리 QA"
-        }
-      ],
-      "ctaPrimary": "크리에이터 경로 살펴보기",
-      "ctaSecondary": "신용 가격 보기"
-    },
-    "whitelabel": {
-      "eyebrow": "경로 2 · 화이트라벨 영상 서비스 제공자",
-      "title": "자체 브랜드 클라이언트 제작 스튜디오",
-      "badge": "0% 수익 공유",
-      "formats": [
-        "비디오 회고록",
-        "브랜드 & 홍보 필름",
-        "교육 & SOP",
-        "공간 & 이벤트 영상"
-      ],
-      "description": "대량 크레딧 요금, 80%–88% 순마진, 100% 자체 브랜드 클라이언트 포털로 SceneFlow를 보이지 않는 제작 엔진으로 활용하세요.",
-      "bullets": [
-        {
-          "lead": "자동 클라이언트 블루프린트 & 실사 반영:",
-          "body": "고객이 15챕터 내레이션 스토리보드를 생성하고 실사 사진 업로드 또는 1080p MP4 구매 후 견적 요청 단계에서 대기"
-        },
-        {
-          "lead": "견적 게이트 & 예산 상한 제작:",
-          "body": "범위를 검토하고 고객 가격과 크레딧 상한을 설정한 뒤 병렬 에이전트로 회고록·브랜드·교육·선택형 8K 360° 프로젝트 납품"
-        },
-        {
-          "lead": "",
-          "body": "100% 화이트라벨 접수, 커스텀 도메인, 멀티 PM 권한 관리 및 엔터프라이즈 BYOK"
-        }
-      ],
-      "ctaPrimary": "화이트 라벨 스튜디오 살펴보기",
-      "ctaSecondary": "화이트라벨 스토어프론트 미리보기"
-    },
-    "filterLabel": "아래에 표시:",
-    "filterAll": "두 가지 길",
-    "filterSocial": "경로 1: 크리에이터",
-    "filterWhiteLabel": "경로 2: 화이트라벨 스튜디오"
-  },
-  "indieMonetization": {
-    "eyebrow": "경로 1 · 소셜 미디어 및 스마트 TV 수익화 · 자동화 활용",
-    "titleLead": "시네마틱, 다큐멘터리 및 팟캐스트 시리즈 제작을 자동화하세요.",
-    "titleAccent": "스마트 TV 및 소셜 도달 범위를 확보하세요.",
-    "subtitle": "시청자들은 기존 스트리밍 앱보다 거실의 스마트 TV를 통해 유튜브 다큐멘터리, 인디 영화, 비디오 팟캐스트 시리즈를 시청하는 비중을 점차 늘리고 있습니다. 단 하나의 '시리즈 바이블(기획안)'을 확립하고, 에피소드 제작 및 70개 이상 언어의 MLA(다국어 오디오) 더빙 과정을 자동화하여, 소셜 및 스트리밍을 아우르는 5가지 복합 수익원을 구축하십시오.",
-    "smartTvCaption": "30~60분 분량의 거실용 스마트 TV 포맷",
-    "smartTvBadge": "100배 높은 Shorts RPM",
-    "mobileTabs": {
-      "scifi": "영화 같은",
-      "docs": "다큐멘터리",
-      "podcast": "팟캐스트"
-    },
-    "lanes": {
-      "scifi": {
-        "badge": "레인 1 · 시네마틱 시리즈",
-        "metric": "7일간의 하이프 IP",
-        "title": "공유 세계관 SF/드라마 시리즈 및 장편 영화",
-        "body": "Series Room에서 출연진, 로케이션, 톤을 확정하고 에피소드 제작을 자동화한 뒤, TV 무비 나이트용으로 45~60분 분량의 '풀 무비(Full Movie)' 버전을 구성하십시오. 대사 연속성은 Veo 3.1으로, 역동적인 액션은 Kling으로 연결한 다음, 유튜브 'Hype' 알림을 1시간 전에 발송하십시오."
-      },
-      "docs": {
-        "badge": "레인 2 · 다큐멘터리 시리즈",
-        "metric": "Tier-1 RPM $4~$10 이상",
-        "title": "다큐멘터리, 심층 과학 프로그램 및 역사 다큐드라마",
-        "body": "거실의 시청자들은 우주, 물리학, 고대 문명, 경이로운 공학 기술, 비즈니스 역사를 다루는 30~60분 분량의 심층 콘텐츠를 적극적으로 몰아보고 있습니다. 'Express 4K Cinema'와 자동화된 역사 재현 영상을 결합하여, 초저비용의 컴퓨팅 환경을 구축하는 동시에 높은 시청 유지율과 광고주 친화적인 RPM(천 회 노출당 수익)을 확보하십시오."
-      },
-      "podcast": {
-        "badge": "레인 3 · 팟캐스트 시리즈",
-        "metric": "자동화된 케이던스",
-        "title": "자동화된 비디오 팟캐스트 및 비주얼 에세이 시리즈",
-        "body": "일관된 스튜디오 세트와 복제 또는 라이선스 음성을 활용하여 주간 다중 진행자 쇼, 심층 해설 콘텐츠, 또는 해설 네트워크를 운영해 보세요. 옴니채널 스폰서십 수익 창출을 위해 16:9 비율의 YouTube 및 Spotify 전체 영상 에피소드, 70개 이상 언어의 MLA(다국어 오디오) 더빙, 그리고 세로형 Shorts/Reels 하이라이트 클립을 자동으로 생성할 수 있습니다."
-      }
-    },
-    "stackTitle": "인디 AI 스튜디오의 5단계 수익 구조",
-    "stackSubtitle": "AdSense (RPM $1.50~$10+) · MLA 70개 이상 · CPM $15~$35 스폰서 · Patreon · Tubi/FAST (IP 100% 소유)",
-    "stackNote": "지속성이 확보된 단일 IP 포트폴리오 · 복합적으로 증대되는 5가지 수익원",
-    "layers": [
-      {
-        "tag": "$1.50–$10+ RPM",
-        "title": "스마트 TV 미드롤 애드센스",
-        "detail": "30~60분 분량의 편안하게 감상할 수 있는 다큐멘터리, 심층 과학 콘텐츠, 독립 영화는 4~6개 이상의 중간 광고(mid-roll) 슬롯과 프리미엄 거실 TV CPM을 확보할 수 있게 해주며, 이는 0.03달러 수준인 쇼츠(Shorts) RPM보다 100배나 높은 수익성입니다."
-      },
-      {
-        "tag": "2~4배의 글로벌 도달 범위",
-        "title": "70개 이상 언어 MLA 멀티플라이어",
-        "detail": "영상 재편집 없이 '다국어 오디오(Multi-Language Audio)' 기능을 활용하여, 스페인어, 포르투갈어, 힌디어, 아랍어, 일본어, 태국어 원어 오디오 트랙을 동일한 YouTube 영상에 추가하세요."
-      },
-      {
-        "tag": "CPM $15~$35",
-        "title": "미드롤 브랜드 스폰서십",
-        "detail": "기술, 게임, VPN, 교육 및 AI 분야의 스폰서들은 단순 구독자 수가 아닌 평균 조회 속도를 기준으로 광고를 집행하며, 이를 통해 폭발적인 반응을 얻은 콘텐츠는 5,000달러에서 15,000달러 이상의 수익을 창출하는 스폰서십 에피소드로 전환됩니다."
-      },
-      {
-        "tag": "월 $1,000~$10,000 이상",
-        "title": "패트리온, 멤버십 및 유료 하이프",
-        "detail": "출시 주간에 조기 이용 권한, 시리즈 바이블, 제작 비하인드 과정 공개, 스토리 투표, YouTube 유료 하이프(Paid Hype) 기능을 활용하여 열성 팬을 정기 멤버로 전환하세요."
-      },
-      {
-        "tag": "지식재산권 100% 보유",
-        "title": "Tubi 및 FAST 카탈로그 라이선싱",
-        "detail": "완성된 45~90분 분량의 장편 및 다수 에피소드로 구성된 시즌물을 패키지화하여, 완전한 IP 소유권을 유지한 채 Tubi, Freevee, Filmhub에서의 비독점 FAST 스트리밍 계약을 체결했습니다."
-      }
-    ],
-    "safeguardBadge": "YouTube의 비진정성 콘텐츠 정책을 준수하고 광고 RPM을 보호하도록 설계됨",
-    "safeguardBody": "YouTube는 단순 프롬프트를 남발해 만든 영상의 수익 창출을 제한하는 반면, 사람이 직접 연출한 독창적인 서사 영화는 적극적으로 우대합니다. SceneFlow은 기존의 개별적인 6가지 구독 서비스를 Audience Resonance™(스토리 품질 검수, Continuity Vault를 통한 일관성 유지, Veo/Kling 하이브리드 모션, 70개 이상 언어의 MLA 싱크, 출시 초기 화제성 알림 기능)으로 통합·대체합니다.",
-    "safeguardBullets": [
-      "실질적인 스토리라인 유지 (단순 무작위 클립이 아님)",
-      "내장형 7일간의 YouTube Hype 이메일 트리거",
-      "합성 미디어 고지 및 RPM 가드레일"
-    ],
-    "ctaPrelaunch": "사전 출시 액세스 요청",
-    "ctaLaunch": "인디 스튜디오 시작하기 ($9)",
-    "ctaCompare": "Creator 및 Studio 플랜 비교"
-  },
-  "videoServicesExtras": {
-    "pathBadge": "경로 2 · 화이트 라벨 클라이언트 스튜디오",
-    "mobileStrip": {
-      "blueprint": "청사진",
-      "express4k": "10–15m Express 4K",
-      "fullMotion": "하이브리드 4K 기능",
-      "netSuffix": "순(純)"
-    },
-    "ladderDisclosureTitle": "고객 제안 단계 예시($49 / $149 / $699 - 직접 설정) 및 마진 계산",
-    "ladderDisclosureSubtitle": "인건비 제외 마진 86~92% · SceneFlow 수익 배분 0% · 플랫폼 비용 월 149달러(Pro) 및 월 499달러(Scale)와 비교",
-    "ladderEyebrow": "직접 설정하는 고객 요금 예시 ($49 / $149 / $699) · SceneFlow SaaS 요금과는 별도",
-    "ladderTitle": "자동화된 설계도부터 견적 기반의 4K 생산에 이르기까지 86~92%의 인건비 제외 마진을 확보하세요.",
-    "zeroRevShare": "SceneFlow 수익 배분 0%",
-    "creditTiersLink": "SceneFlow 플랫폼 요금제 ($149 Pro · $499 Scale) →",
-    "tiers": [
-      {
-        "price": "49달러",
-        "offer": "자동 설계도 + 사진 유사성 검토",
-        "badge": "고객 비용 예시 · 자비 부담 초기 상담",
-        "compute": "약 4달러의 컴퓨팅 비용",
-        "pm": "오후 0분 ($0)",
-        "profit": "+45달러 순이익",
-        "margin": "약 92%의 마진",
-        "detail": "자동화된 고객 정보 접수, 내레이션이 포함된 15개 챕터 구성의 스토리보드, 그리고 선택 사항인 실사 이미지 기반의 디테일 수정 및 AR 확인 기능을 제공합니다. 렌더링 예산을 확정하기 전, '견적 요청' 단계에서 깔끔하게 절차가 마무리됩니다."
-      },
-      {
-        "price": "$149",
-        "offer": "4K 달성 기념 헌정 영상 (10~15분)",
-        "badge": "고객 수수료 예시 · 당일 제공 결과물",
-        "compute": "약 17달러의 컴퓨팅 비용",
-        "pm": "오후 약 1시간 (약 $35)",
-        "profit": "+97달러 순이익",
-        "margin": "분만 전 약 89%",
-        "detail": "당일 완성되는 10~15분 분량의 4K 헌정 영상(약 110개의 연출된 장면, 음성 복제 및 배경음악 포함, 2~4시간 내 준비 완료) 또는 30~60분 분량의 본격적인 회고록 영상($299~$399 · 컴퓨팅 비용 $32~$51)을 선택하실 수 있습니다."
-      },
-      {
-        "price": "$699",
-        "offer": "하이브리드 풀모션 4K 다큐멘터리 (30~50분)",
-        "badge": "고객 수수료 예시 · 플래그십 패키지",
-        "compute": "약 98달러 규모의 컴퓨팅",
-        "pm": "오후 약 3시간 (약 $105)",
-        "profit": "+496달러 순이익",
-        "margin": "분만 전 약 86%",
-        "detail": "15% 풀 모션 옴니(Omni) 히어로 장면 + 85% 스마트 4K 익스프레스, 클라이언트 크레딧 한도 설정, FlowDirector QA, 스크리닝 룸 최종 승인 및 70개 이상 언어 더빙."
-      }
-    ],
-    "previewStorefrontDemo": "화이트 라벨 고객 스토어프론트 샘플 미리보기 →",
-    "previewStorefrontShort": "화이트 라벨 고객 스토어프론트 샘플 미리보기 →",
-    "proMath": {
-      "title": "플랫폼 비용: 월 $149 Operator Pro · 월 3,500 크레딧",
-      "badge": "도매 컴퓨팅 비용의 1.35배 + 크레딧당 $0.01의 추가 충전",
-      "item1Lead": "10~15분 트리뷰트($149) · 30~60분 피처($299~$399):",
-      "item1Body": "149달러짜리 10~15분 분량 'Tribute' 상품의 경우 약 17달러(인건비 제외 마진 약 89%), 299~399달러짜리 30~60분 분량 'Feature' 상품의 경우 32~51달러(인건비 제외 마진 약 87~89%)의 컴퓨팅 비용이 발생합니다.",
-      "item2Lead": "하이브리드 풀 모션 4K 다큐멘터리 ($699):",
-      "item2Body": "컴퓨팅 비용 약 $98(Omni 15% + Smart 4K 85%) + PM(프로젝트 관리) 약 3시간 → 고객 청구액 예시 $699 = 순수익 +$496(인건비 제외 마진 약 86%). 첫 번째 주문만으로 Operator Pro 비용의 3배를 충당할 수 있습니다."
-    },
-    "scaleMath": {
-      "title": "플랫폼 비용: 월 $499 (에이전시 규모) · 월 12,000 크레딧",
-      "badge": "도매가 1.30배 · 오후 10시 좌석 · BYOK 15%",
-      "item1Lead": "대량 처리용 Express 4K 슬레이트:",
-      "item1Body": "월 12,000 크레딧(cr) 제공 및 최저 수준의 1.30배 도매가 컴퓨팅 비용 적용 — 크레딧 소진 시 크레딧당 $0.01에 대량 충전 가능하며, 추가 비용 없이 10~15분 분량의 'Tribute' 영상 7편 이상($149 상당) 또는 60분 분량의 'Feature' 영상 3편($349 상당)을 제작할 수 있습니다(수익 공유 0%).",
-      "item2Lead": "대행사 및 중개사 혼합 구성:",
-      "item2Body": "하이브리드 풀모션 4K 기능(소매가 $699, 연산 비용 약 $98)과 30~60분 분량의 익스프레스 기능(소매가 $349, 연산 비용 약 $42)은 월 $5,000~$10,000 이상의 총수익을 창출합니다(단, $250/25,000 크레딧(크레딧당 $0.0100) 단위의 대량 충전 비용은 제외)."
-    },
-    "realEstateHubEyebrow": "맞춤형 화이트 라벨 솔루션 · 부동산 실공간 360° 및 리빙 투어",
-    "realEstateHubTitle": "화이트 라벨 방식의 부동산 360° 및 리빙 투어 스튜디오, 회고록 서비스 또는 에이전시를 시작해 보세요.",
-    "realEstateHubDesc": "15만 달러 상당의 콘도부터 1천만 달러 규모의 대저택에 이르기까지, 별도의 준비 없이 스마트폰으로 촬영한 원본 사진을 활용해 보세요. 이를 통해 이음새 없는 'True-Space' 360° 공간, 가상 정리 및 홈 스타일링, 생동감 넘치는 라이프스타일 영상, 그리고 15분 분량의 다국어(영어/스페인어/일본어/태국어) 소셜 투어 콘텐츠를 제작할 수 있습니다.",
-    "realEstateHubCta": "부동산 360° & 리빙 투어",
-    "memoirHubCta": "영상 회고록",
-    "indieStudiosHubCta": "인디 & 브랜드 스튜디오",
-    "modularAddons": {
-      "disclosureTitle": "모듈형 화이트라벨 부가 기능 (추가 투어, 보관함 및 좌석)",
-      "disclosureSubtitle": "월 150 크레딧 투어 슬롯 · +$15/100GB 스토리지 · 월 $19 일시 중지 · +$29/PM(프로젝트 관리자) 시트",
-      "eyebrow": "모듈형 화이트라벨 애드온 · VSP 입력 가격 책정",
-      "heading": "호스팅 포털, 컨티뉴이티 볼트 및 운영자 좌석을 필요에 따라 확장하세요.",
-      "pricingNote": "VSP는 고객용 가격과 상품 구성을 독자적으로 설정합니다.",
-      "items": [
-        {
-          "title": "진행 중인 몰입형 투어 슬롯",
-          "price": "월 150 크레딧(약 $1.50)",
-          "detail": "포함된 티어별 슬롯(Pro 15개 · Scale 60개)을 초과하여 게시되는 부동산/고객 투어 1건당 비용이 발생합니다. 재생 시 크레딧은 차감되지 않습니다(0 cr)."
-        },
-        {
-          "title": "추가 연속성 볼트 저장소",
-          "price": "100GB당 월 $15 추가",
-          "detail": "기본 제공 스토리지(Pro 150GB · Scale 750GB)를 초과하여 활성 클라이언트 에셋 및 캐스트(cast) 보관 용량을 확장하세요."
-        },
-        {
-          "title": "Vault 호스팅 일시 중지 모드",
-          "price": "월 $19",
-          "detail": "계절적 비수기에는 클라이언트용 스크리닝 룸 링크와 컨티뉴이티 볼트를 읽기 전용 상태로 유지하십시오."
-        },
-        {
-          "title": "맞춤형 도메인 및 추가 PM 좌석",
-          "price": "Scale 요금제에 포함 · 좌석당 $29 추가",
-          "detail": "Operator Pro는 3개 시트, Agency Scale은 PM 시트 10개와 함께 커스텀 도메인 및 RBAC 크레딧 가드레일 기능을 제공합니다."
-        }
-      ]
-    },
-    "trustStrip": {
-      "zeroLoginWhiteLabel": "로그인 불필요 화이트 라벨",
-      "expressMotionFirewall": "Express 4K 모션 방화벽",
-      "photosNeverTrainAi": "고객 사진은 절대 AI 학습에 사용되지 않습니다."
-    },
-    "expand": "확장",
-    "collapse": "접기",
-    "longformCraftDisclosureTitle": "고객 제공용 결과물 시안 검토 · 68분 분량의 인생 이야기 및 부동산 리모델링 영상 제작",
-    "condoLiveCta": "18만 5천 달러 콘도 360° 뷰를 확인해 보세요."
-  },
-  "immersiveTour": {
-    "eyebrowPrimary": "부동산용 선택 추가 상품 · SceneFlow Immersive Tour™",
-    "eyebrowSecondary": "Nano Banana 3 탑재 · 8K 360° 및 3D 심도",
-    "titleLead": "~로 부동산 패키지의 가치를 높이세요",
-    "titleAccent": "SceneFlow 이머시브 투어™",
-    "subtitle": "부동산 매물 홍보 영상 및 마스터 워크스루(walkthrough) 영상 외에도, 구매자에게 독창적이고 상호작용이 가능한 360도 경험을 제공하는 고수익 옵션 상품입니다. 'SceneFlow Blueprint & Production'에서 한 번 제작하면 '스틸 이미지+오디오' 방식(저비용 및 당일 빠른 납품) 또는 '풀 모션 비디오' 방식(PM이 연출한 4K 플라이스루, 리모델링 전후 비교, 라이브 이벤트, 다국어 에이전트 싱크 등)으로 제공할 수 있으며, 100% 화이트 라벨(브랜드 맞춤형) 지원 및 모든 중개업체 웹사이트에 삽입(embed)이 가능합니다.",
-    "ctaExperienceDemo": "라이브 투어 체험하기 (/tour/demo)",
-    "ctaStudio": "화이트 라벨 투어 스튜디오",
-    "tab360": "8K 360° 실내 파노라마",
-    "tabAerial": "4K 항공 비행 영상",
-    "roomGreatRoom": "오션프론트 그레이트 룸",
-    "roomGreatRoomShort": "그레이트 룸 360°",
-    "roomKitchen": "전문가급 주방 리모델링",
-    "roomKitchenShort": "셰프의 키친 360°",
-    "aerialLocationBadge": "캘리포니아주 말리부 · 골든 아워 비행 영상",
-    "viewerHint360": "드래그하여 360° 둘러보기 · Nano Banana 3 · + / −로 확대/축소",
-    "panoCaptionEyebrow": "742 오션프론트 테라스 · 캘리포니아주 말리부 · 8K 360° 등거리 원통형(Equirectangular) 궤도 뷰",
-    "panoCaptionDesc": "Nano Banana 3를 통해 N/E/S/W 방향의 리스팅 플레이트(listing plates)를 기준으로 정렬하며, LiDAR 장비는 전혀 필요하지 않습니다.",
-    "openFullTour": "전체 투어 열기",
-    "openPlayer": "플레이어 열기",
-    "portalBadge": "라이브 포털 · 9개 스페이스 · 27개 심층 세션 · EN / ES / JA / TH",
-    "aerialHeadline": "8K 360° 뷰 및 동서남북 방향 확인, 리모델링·행사·증축 사례 비교",
-    "audioHearSample": "상담원 내레이션 샘플 들어보기:",
-    "audioPlayingPrefix": "에이전트 내레이션 재생:",
-    "miniCards": {
-      "orbiterLive": "라이브",
-      "orbiterBadge": "8K 360° 오비터",
-      "orbiterLabel": "스위치 360° 룸",
-      "remodelBadge": "재설계",
-      "remodelLabel": "리모델링 전 / 후",
-      "eventsBadge": "라이브 이벤트",
-      "eventsLabel": "선셋 칵테일 파티",
-      "additionsBadge": "추가 사항",
-      "additionsLabel": "+ 게스트용 별채(ADU)"
-    },
-    "packageDisclosureTitle": "포함 사항: 3부 구성 패키지 및 4가지 인터랙티브 모드",
-    "packageDisclosureSubtitle": "홍보용 릴 + 전체 워크스루 + 선택형 360° 투어 · 리디자인 · 이벤트 · 에이전트 연동",
-    "packageDisclosureBadge": "4가지 모드",
-    "pillars": [
-      {
-        "title": "8K 360° 실내 파노라마 및 3D 깊이 뷰 (Nano Banana 3)",
-        "desc": "4K/8K로 업스케일링된 인터랙티브 WebGL 360° 등거리 원통형(equirectangular) 공간 뷰어에 3D 시차 및 동서남북(N/E/S/W) 방향 기준점 설정을 위한 미터법 기반 깊이 맵(metric depth map)을 결합했습니다(LiDAR 장비 불필요)."
-      },
-      {
-        "title": "픽셀 고정 마스크 스테이징, 재설계 및 추가 사항",
-        "desc": "Nano Banana 3의 하드 마스크 편집 기능을 활용해 벽, 창문, 360° 이음새는 그대로 유지한 채 가구, 수납장, 마감재를 교체해 보세요. 전후 비교 및 구조적 추가 요소(+와인 바, +수영장, +ADU) 기능도 함께 제공됩니다."
-      },
-      {
-        "title": "라이브 이벤트 및 구매자 라이프스타일 매칭",
-        "desc": "구매자들은 일요일 가족 모임, 해 질 녘의 칵테일 파티, 그리고 자신의 라이프스타일에 맞춘 개인화된 추천을 그려봅니다."
-      },
-      {
-        "title": "In-Scene Agent 싱크 및 EN / ES / JA / TH 내레이션",
-        "desc": "영어, 스페인어, 일본어, 태국어 등 4개 언어로 제공되는 60분 이상의 상담원 주도형 컨설팅 세일즈 해설 및 현지화 콘텐츠."
-      }
-    ],
-    "vspCallout": {
-      "title": "비디오 서비스 제공업체(VSP)를 위해 구축됨",
-      "badge": "100% 화이트 라벨",
-      "body": "SceneFlow의 청구는 전적으로 VSP 관련 항목(월간 VSP 구독 및 화이트 라벨 호스팅 등급(활성 리스팅 슬롯)과 Vertex AI/AI Gateway 프로덕션 크레딧)을 기준으로 이루어지며, AI 재생에 따른 추가 비용(한계 비용)은 발생하지 않습니다. VSP는 자체적인 하위 중개 패키지 및 고객 대상 가격을 독자적으로 설정합니다.",
-      "chips": [
-        "8K 360° 실내 파노라마",
-        "마스터 워크스루 + 소셜 릴스",
-        "라이프스타일 매칭",
-        "애드온 시뮬레이터",
-        "EN · ES · JA · TH (태국어)"
-      ]
-    },
-    "mobileHookLead": "단지 800만 달러짜리 저택만이 아닙니다:",
-    "mobileHookTail": "침실 2개짜리 콘도(약 10~15분 소요)에서 60분가량 소요되는 대저택에 이르기까지 비례적으로 확장됩니다.",
-    "mobileHookBadge": "도심 10분 거리 콘도 → 60분 거리 대저택",
-    "sizingDisclosureTitle": "규모별 맞춤 가격: 침실 2개 콘도(10분) → 고급 저택(60분)",
-    "sizingDisclosureSubtitle": "비례적 크레딧 비용 · 프로모션·마스터링·투어 3종 통합 패키지 포함",
-    "sizingDisclosureBadge": "3단계",
-    "stackCards": [
-      {
-        "title": "홍보 영상 및 소셜 릴스",
-        "desc": "MLS, 인스타그램, 유튜브의 잠재 구매자를 사로잡기 위해 제작된 강렬한 인상의 1~3분짜리 매물 소개 영상 및 세로형 릴스."
-      },
-      {
-        "title": "부동산 상세 둘러보기 영상",
-        "desc": "부동산과 주변 지역의 이야기를 온전히 담아낸, 영상 흐름이 최적화된 마스터 영상(또는 자동 생성 4K 마스터)."
-      },
-      {
-        "title": "선택 추가 상품: SceneFlow 이머시브 투어™",
-        "desc": "픽셀 단위로 고정된 마스킹 스테이징(가상 홈 스타일링), 리모델링 전후 비교, 라이브 이벤트, 증축 정보 및 EN/ES/JA/TH 언어별 에이전트 연동 기능을 갖춘 인터랙티브 8K 360° 및 3D 뎁스(depth) 기반 구매자용 마이크로사이트."
-      }
-    ],
-    "tiersEyebrow": "모든 시설에 최적화된 규모 · 공간 및 가동 시간에 비례하는 비용",
-    "tiersIntro": "저희 데모는 845만 달러 상당의 말리부 저택을 통해 기술의 모든 역량을 보여주지만, 자동화 기술 덕분에 침실 2개짜리 콘도와 같은 일반적인 매물에도 'SceneFlow Immersive Tour™'를 합리적으로 적용할 수 있습니다(작업 시간: 약 10~15분 대 60분 → 비용도 이에 비례하여 절감).",
-    "tiers": [
-      {
-        "tier": "침실 2개 콘도/타운홈",
-        "scope": "3~4개 공간 · 약 10~15분",
-        "costHint": "비례적(전체 자산의 약 20~25%)",
-        "detail": "거실 및 주방, 메인 침실, 콘도 편의 시설(루프탑 수영장, 헬스장, 컨시어지)과 도보로 이동 가능한 주변 환경 및 대중교통을 담은 8K 360도 파노라마 영상."
-      },
-      {
-        "tier": "교외 단독 주택",
-        "scope": "5~6개 공간 · 약 25~30분",
-        "costHint": "비례적 (전체 자산의 약 50%)",
-        "detail": "매력적인 외관, 8K 360° 그레이트 룸 및 주방 리모델링 콘셉트, 안방(메인 침실), 뒷마당 파티오, 그리고 인근 학교와 공원."
-      },
-      {
-        "tier": "럭셔리 / 건축적 가치가 뛰어난 저택",
-        "scope": "8~9개 이상의 공간 · 45~60분 이상",
-        "costHint": "전체 멀티 스페이스 쇼케이스",
-        "detail": "항공 촬영, 8K 360° 실내 전체 투어, 리모델링 전후 비교, ADU(별채) 및 수영장 추가, 라이브 이벤트, 그리고 영어·스페인어·일본어·태국어 지원 에이전트 연동."
-      }
-    ],
-    "disclaimerLead": "AI 시각화 및 부동산 정보 정확도 관련 안내:",
-    "disclaimerBody": "SceneFlow Immersive Tour™의 장면은 실제 매물 사진, 구조적 치수 및 기존 건축적 특징을 기반으로 하며, 구매자가 공간을 시각화하고 라이프스타일에 대한 영감을 얻을 수 있도록 AI 기술로 보강되었습니다. 구매자는 언제든지 '원본(As-Is)' 또는 '원본 비교' 기능을 전환하여 가공되지 않은 매물 사진을 확인할 수 있습니다."
-  },
-  "pricingExtras": {
-    "prelaunchBannerLead": "사전 출시 초청 접속:",
-    "prelaunchBannerBody": "현재 셀프 서비스 결제 기능이 일시 중단되었습니다. 아래 요금제 중 하나를 선택하여 Studio 조기 이용 및 관리자 배정 크레딧을 요청해 주십시오. (오늘 결제는 이루어지지 않습니다.)",
-    "explorerRateLine": "1회성 · 소매가의 2.0배 · 90일",
-    "mobileFilterAll": "모든 플랜 (5)",
-    "mobileFilterCreators": "크리에이터 ($29–$49)",
-    "mobileFilterVsps": "VSP ($149–$499)",
-    "track1Header": "트랙 1 · 크리에이터 및 인디 영화 제작자",
-    "track1Sub": "$29 종량제 · 월 $29 Express · 월 $49 Studio",
-    "track2Header": "트랙 2 · 화이트 라벨 비디오 스튜디오(VSP)",
-    "track2Sub": "에이전시 수익 배분 0% · 월 $149–$499",
-    "track1Pill": "트랙 1 · 크리에이터",
-    "track2Pill": "트랙 2 · 화이트 라벨 VSP",
-    "oneTimePayg": "일회성 · 종량제",
-    "noMonthlyBill": "월 청구서 없음 · 12개월 크레딧 유효 기간",
-    "annualSaveSuffix": "/년 · 2개월 무료",
-    "creditsPayg": "크레딧 (종량제)",
-    "compareDisclosureTitle": "6가지 신용 등급을 모두 나란히 비교해 보세요.",
-    "compareDisclosureSubtitle": "포함된 크레딧, 도매가 컴퓨팅 승수, Vault 스토리지 및 VSP 산출 방식",
-    "compareDisclosureBadge": "표",
-    "tableEyebrow": "이원화된 개별 구성 요금제 · 크리에이터 및 화이트 라벨 비디오 스튜디오",
-    "tableTitle": "도매용 컴퓨팅 승수, Continuity Vault 스토리지 및 화이트 라벨 권한 비교",
-    "seeVspMargins": "고객 수수료 및 마진 예시 보기 →",
-    "previewStorefront": "화이트 라벨 고객 스토어프론트 샘플 미리보기 →",
-    "tableCols": {
-      "tier": "단계",
-      "track": "추적하다",
-      "price": "가격 및 결제",
-      "credits": "포함된 크레딧 및 요율",
-      "vault": "컨티뉴이티 볼트",
-      "capabilities": "역량 및 도매 컴퓨팅 대 고객 수수료 산정"
-    },
-    "tableRows": [
-      {
-        "tier": "$9 익스플로러",
-        "track": "시험 비행",
-        "price": "일회성 $9",
-        "credits": "750 cr (소매가의 2.0배 · 90일)",
-        "vault": "5GB (30일 체험판)",
-        "bestFor": "4개 룸 스튜디오 전체 체험 및 Blueprint AR & Smart 4K Express 미리보기"
-      },
-      {
-        "tier": "$29 크리에이터 스타터 PAYG",
-        "track": "트랙 1 · 크리에이터",
-        "price": "29달러 종량제",
-        "credits": "2,000크레딧 (소매가의 1.8배 · 12개월)",
-        "vault": "25GB · 음성 복제 1개",
-        "bestFor": "월별 약정 없는 Smart 4K Express (언락 제품)"
-      },
-      {
-        "tier": "월 $29 Creator Express",
-        "track": "트랙 1 · 크리에이터",
-        "price": "월 $29 (연 $290)",
-        "credits": "월 1,000 크레딧 · 도매가의 1.40배",
-        "vault": "50 GB · 음성 복제 2개",
-        "bestFor": "주간 유튜브 스토리텔링 및 다큐멘터리 (~$21 / 15분 에피소드 · ~$68 / 50분 스마트 4K 다큐멘터리, 2~4시간 소요)"
-      },
-      {
-        "tier": "월 $49 크리에이터 스튜디오",
-        "track": "트랙 1 · 크리에이터",
-        "price": "월 $49 (연 $490)",
-        "credits": "월 1,500 크레딧 · 도매가의 1.35배",
-        "vault": "100 GB · 클론 5개 · 사용자 2명",
-        "bestFor": "모든 4K Express 및 Full-Motion 모델, 우선 처리(Priority Queue) (~$20.70 / 15분 · ~$65 / 50분 Smart 4K)"
-      },
-      {
-        "tier": "월 $149 Operator Pro",
-        "track": "트랙 2 · 화이트 라벨 VSP",
-        "price": "월 $149 (연 $1,490)",
-        "credits": "월 3,500 크레딧 · 도매가의 1.35배",
-        "vault": "150GB · 클라이언트 포털 25개",
-        "bestFor": "화이트 라벨 포털, 모바일 PWA, 사용자 3명, BYOK(20%), 수익 배분 0% · 예시: 컴퓨팅 비용 약 $17 (10~15분 분량 Tribute, $149) · 컴퓨팅 비용 $32~$51 (30~60분 분량 Feature, $299~$399)"
-      },
-      {
-        "tier": "월 $499 에이전시 스케일",
-        "track": "트랙 2 · 화이트 라벨 VSP",
-        "price": "월 $499 (연 $4,990)",
-        "credits": "월 12,000 크레딧 · 도매가의 1.30배",
-        "vault": "750 GB · 무제한 포털",
-        "bestFor": "커스텀 도메인, 크레딧 한도가 적용된 PM/QA용 계정 10개, 4,000개 이상의 우선순위 대기열, 15% BYOK 수수료 · 최저가 에이전시 컴퓨팅 요금 + $250 대량 구매 팩(크레딧당 $0.0100)"
-      }
-    ],
-    "creditGuideEyebrow": "알기 쉬운 신용 거래 가이드 · 이용 전 정확한 비용 확인하기",
-    "creditGuideNote": "구독자 크레딧 충전: $0.0100/cr (대량 구매 시 $25 / $100 / $250) · 도매가: 매출원가(COGS)의 1.30~1.40배 · BYOK: Pro 20% / Scale 15%",
-    "creditGuideItems": [
-      {
-        "label": "청사진 및 스토리 바이블",
-        "cost": "약 25~60 크레딧",
-        "note": "프레임을 렌더링하기 전에 스크립트, 관객 공감도 점수 및 비트(beats)를 반복적으로 수정·보완하십시오."
-      },
-      {
-        "label": "나노 바나나 3 스틸 및 스테이징",
-        "cost": "프레임당 약 5~23 cr",
-        "note": "구독자 도매 컴퓨팅 요율(1.30배~1.40배)이 적용되는 Smart 4K Express(1K 초안 + 2K/4K 업스케일링)."
-      },
-      {
-        "label": "4K / 1080p 시네마틱 영상",
-        "cost": "약 120~220 크레딧 / 8초",
-        "note": "사전 렌더링 비용 미리보기가 포함된 Veo 3.1 모션 및 네이티브 립싱크 샷."
-      },
-      {
-        "label": "전체 오디오 및 투어 재생",
-        "cost": "저연산 · 0 크레딧 재생",
-        "note": "영상 재렌더링 없이 70개 이상의 보이스오버 트랙 교체 · 0회 시청."
-      }
-    ],
-    "vspExampleLabel": "도매 컴퓨팅 비용 대 설정 가능한 고객 요금 예시",
-    "vspExamplePro": "컴퓨팅 비용 도매가의 1.35배 + 월 3,500 크레딧 제공 → 149달러 상당의 10~15분 분량 'Tribute' 영상(인건비 제외 비용의 약 89%)의 경우 컴퓨팅 비용 약 17달러, 299~399달러 상당의 30~60분 분량 'Feature' 영상의 경우 32~51달러 소요.",
-    "vspExampleScale": "최저가 에이전시 컴퓨팅 비용의 1.30배 + 월 12,000 크레딧 + 15% BYOK → 크레딧 추가 구매(크레딧당 $0.01) 전 기준으로 7개 이상의 Tributes($149) 또는 60분 분량의 Feature 3개($349)를 생성할 수 있습니다.",
-    "showFewer": "간략히 보기",
-    "moreIncluded": "+{count}개 추가 포함",
-    "byokDisclosureTitleSuffix": "도매용 충전 팩($25–$250) 및 BYOK",
-    "byokDisclosureSubtitle": "Continuity Vault 호스팅, 크레딧당 $0.01 충전 팩 및 15~20% BYOK 오케스트레이션"
-  },
-  "trustExtras": {
-    "disclosureSubtitle": "고객의 사진, 음성, 이야기는 공유 AI 학습에 절대 사용되지 않음 · EXIF GPS 정보 제거 · 클릭 한 번으로 데이터 완전 삭제",
-    "infraLabel": "SaaS 클라우드 및 AI 인프라:",
-    "requestPreLaunchAccess": "사전 출시 액세스 요청"
-  },
-  "founderSection": {
-    "badge": "리더십",
-    "titleLead": "~가 지은",
-    "titleAccent": "엔터프라이즈 클라우드 베테랑",
-    "subtitle": "30년 넘게 기술 분야를 선도해 온 경험을 바탕으로, 이제 모든 크리에이터가 영화 및 시리즈 제작을 위한 완벽한 스튜디오를 손쉽게 활용할 수 있도록 하는 데 주력하고 있습니다.",
-    "role": "창립자 겸 CEO",
-    "bio1": "브라이언(Brian)은 IT 혁신 및 대규모 시스템 아키텍처 분야에서 30년 이상의 경력을 보유한 베테랑 기술 리더입니다. 최근에는 아마존 웹 서비스(AWS)에서 6년간 서비스 사업 개발 리더 및 프랙티스 매니저로 재직하며, 주 및 지방 정부를 대상으로 한 전국 단위의 컨설팅 사업을 주도하고 기업 고객의 클라우드 도입 및 디지털 전환 전략을 이끌었습니다.",
-    "bio2": "AWS에 합류하기 전, 브라이언은 휴스턴 시의 수석 컨설턴트로 재직하며 세계 최대 규모의 지자체 무선 광대역 네트워크를 설계하고 구축을 주도했습니다. 이 프로젝트는 '2010년 올해의 커뮤니티 광대역 무선 네트워크(2010 Community Broadband Wireless Network of the Year)'로 선정된 바 있습니다.",
-    "bio3": "그는 펜실베이니아 대학교에서 조직 역학(Organizational Dynamics) 석사 학위를, 드렉셀 대학교에서 IT 학사 학위를 취득했습니다. 브라이언은 클라우드 네이티브 아키텍처와 AI 기반 생산성 분야의 깊은 전문 지식을 바탕으로, 클라우드 규모에서 스튜디오급 영화 및 시리즈 제작을 실현하고 있습니다.",
-    "highlights": [
-      {
-        "title": "AWS에서의 6년",
-        "description": "서비스 사업 개발 리더 겸 프랙티스 매니저"
-      },
-      {
-        "title": "엔터프라이즈 규모",
-        "description": "주 및 지방 정부 대상 전국 컨설팅 사업을 주도했습니다."
-      },
-      {
-        "title": "수상 경력이 있는",
-        "description": "2010년 올해의 지역사회 광대역 무선 네트워크"
-      },
-      {
-        "title": "고등 교육",
-        "description": "조직 역학 석사 (펜실베이니아 대학교) • IT 학사 (드렉셀 대학교)"
-      }
-    ],
-    "quote": "“SceneFlow Studio은 Google의 생성형 AI 비디오 기술력을 보여주는 상업용 쇼케이스입니다. 이번 성공은 Veo 3.1, Imagen 3, Gemini 3.1 Pro가 실무 제작에 즉시 투입 가능한 창작 도구임을 확실하게 입증합니다.”",
-    "attribution": "— 브라이언 앤더슨, 설립자"
-  },
-  "howItWorksSimple": {
-    "autopilotLabel": "자동 제작",
-    "controlLabel": "디렉터 정밀 제어",
-    "step1": {
-      "stepLabel": "단계 01",
-      "title": "블루프린트 및 연속성 고정",
-      "timing": "약 30분",
-      "summary": "아이디어나 대본을 내레이션 16:9 스토리보드로 변환하고 렌더링 크레딧을 쓰기 전에 인물, 의상, 장소, 소품을 한 번에 고정합니다.",
-      "autopilot": "트리트먼트, 대본, 비주얼 레퍼런스 볼트, 공유형 스토리보드 플레이어를 자동 생성합니다.",
-      "control": "원하는 장면을 수정하고 샷별 의상·장소 상태를 지정하며 스토리 완성도를 먼저 검증합니다."
-    },
-    "step2": {
-      "stepLabel": "단계 02",
-      "title": "자동화 장면 프로덕션",
-      "timing": "자동 + 세부 제어",
-      "summary": "대사, 내레이션, 음악, 효과음, 시작/종료 스틸, 비디오 클립을 프롬프트 뽑기 없이 모든 장면에서 자동으로 제작합니다.",
-      "autopilot": "프로덕션 에이전트가 연속성 순서대로 오디오, 키프레임, 클립을 일괄 생성합니다.",
-      "control": "어느 샷에서나 Shot Director를 열어 구도 조정, 부분 픽셀 보정, 모션 연출을 제어합니다."
-    },
-    "step3": {
-      "stepLabel": "단계 03",
-      "title": "리뷰, 다국어 더빙 및 4K 마스터 납품",
-      "timing": "70+ 언어",
-      "summary": "대상 시청자 기준에 맞춘 FlowDirector 영상 검수, 오디오 믹싱, 70+ 언어 더빙, 자체 브랜드 납품까지 한 번에 완료합니다.",
-      "autopilot": "원클릭 FlowDirector 품질 검수(소셜/크리에이터/시네마), 네이티브 더빙 및 4K 내보내기.",
-      "control": "샷별 정밀 픽업 적용, 믹서 트랙 미세 조정, 화이트라벨 클라이언트 포털 공유."
-    },
-    "deepDiveTitle": "스튜디오의 모든 룸, 에이전트, 제어 기능을 자세히 살펴볼까요?",
-    "deepDiveSubtitle": "7개 화면의 인터랙티브 스튜디오 아틀라스를 탐색하거나 이곳에서 4룸 투어와 5단계 파이프라인을 펼쳐 보세요.",
-    "openAtlasCta": "전체 스튜디오 둘러보기",
-    "expandBreakdownCta": "4룸 투어 및 5단계 파이프라인 보기",
-    "hideBreakdownCta": "상세 접기",
-    "pipeline5": {
-      "eyebrow": "모든 씬 내부 · 5단계 프로덕션 파이프라인",
-      "title": "1. 준비 → 2. 사운드 → 3. 비주얼 → 4. 리뷰 → 5. 납품",
-      "subtitle": "오토파일럿이 5단계를 끝까지 실행합니다 — 원하는 단계를 클릭해 라이브 컨트롤을 확인하세요.",
-      "stages": {
-        "prep": {
-          "label": "준비",
-          "summary": "샷 구도 설계 및 캐스트·세트 레퍼런스 고정",
-          "tools": [
-            "디렉션",
-            "연속성"
-          ]
-        },
-        "sound": {
-          "label": "사운드",
-          "summary": "캐스트 대사, 내레이션 및 오리지널 음악 스코어",
-          "tools": [
-            "대사 및 SFX",
-            "내레이션",
-            "음악"
-          ]
-        },
-        "visuals": {
-          "label": "비주얼",
-          "summary": "4K 키프레임 스틸, 마스크 보정 및 풀모션 클립",
-          "tools": [
-            "스틸",
-            "클립"
-          ]
-        },
-        "review": {
-          "label": "리뷰",
-          "summary": "AI 비주얼 품질 검수 및 원클릭 샷 픽업",
-          "tools": [
-            "FlowDirector"
-          ]
-        },
-        "deliver": {
-          "label": "납품",
-          "summary": "멀티트랙 믹싱 및 70개 이상 언어 더빙 스트림",
-          "tools": [
-            "믹서",
-            "스트림"
-          ]
-        }
-      }
-    }
-  },
-  "proofWalkthrough": {
-    "tracks": {
-      "overview": {
-        "shortTabLabel": "종단간 증명",
-        "cardSubtitle": "시리즈 콘셉트 → 60초 프로모션 마스터",
-        "badge": "실시간 엔드투엔드 검증 · 실제 원테이크 제작",
-        "heading": "시리즈 기획부터 60초 방송용 프로모션까지 — 무삭제 버전.",
-        "tagline": "Series Room, Blueprint Room, 5단계 씬 파이프라인(준비 · 사운드 · 비주얼 · 검토 · 납품) 및 프로모 빌더를 활용해 'The Meridian Protocol'이 실시간으로 제작되는 과정을 지켜보세요. 최종 결과물은 클라우드에서 렌더링된 60초 분량의 극장용 프로모션 마스터입니다.",
-        "personaHighlight": "소셜 크리에이터의 속도(자동화된 베이스라인 + 4배의 에이전트)와 시네마틱 크리에이터의 정밀함(Shot Director + Production Mixer) 사이의 균형을 맞추는 스튜디오."
-      },
-      "automation": {
-        "shortTabLabel": "자동화 및 에이전트",
-        "cardSubtitle": "기준 모델 + 4배 에이전트 (75% 더 빠름)",
-        "badge": "심층 분석 01 · 자동화",
-        "heading": "심층 분석: 자동화 및 4배 동시 에이전트",
-        "tagline": "처음부터 백지 상태로 시작하지 마세요. 베이스라인 생성에서 시작하여 4배 병렬 에이전트 실행으로 확장해 나가세요.",
-        "personaHighlight": "소셜 및 속도 중시형 크리에이터를 위해 설계되었습니다. Canon 카메라와의 연동을 유지하면서 20장 촬영분의 처리 시간을 75% 단축하세요."
-      },
-      "review": {
-        "shortTabLabel": "검토 및 협업",
-        "cardSubtitle": "Audience Resonance · FlowDirector · 공유",
-        "badge": "심층 분석 02 · 품질과 협업",
-        "heading": "심층 분석: 검토, FlowDirector 및 협업",
-        "tagline": "원클릭 수정, 시각적 검사, 그리고 이해관계자 간의 원활한 공유.",
-        "personaHighlight": "임팩트가 부족한 구간, 연속성 오류, 립싱크 불일치 등을 조기에 포착하고, 링크 하나로 클라이언트나 팀의 승인을 받으세요."
-      },
-      "director": {
-        "shortTabLabel": "디렉터 겸 믹서",
-        "cardSubtitle": "보이스/텍스트 디렉터 · Production Mixer",
-        "badge": "심층 분석 03 · 시네마틱 크래프트",
-        "heading": "심층 분석: 디렉터 제어 및 Production Mixer",
-        "tagline": "조명, 연기, 감정 등 모든 장면과 샷을 음성이나 텍스트로 연출한 다음, Production Mixer에서 마스터링하세요.",
-        "personaHighlight": "시네마틱 크리에이터를 위해 설계되었습니다. 카메라 연출, 연기, 사운드 디자인, 그리고 최종 편집 타이밍에 이르기까지 창작에 대한 완전한 권한을 보장합니다."
-      }
-    },
-    "segments": {
-      "cold-open": {
-        "label": "콜드 오프닝",
-        "description": "10초 분량의 무편집 프로모션 하이라이트 및 전체 로드맵"
-      },
-      "series-room": {
-        "label": "Series Room",
-        "description": "컨셉에서 5부작 바이블까지, 스토리 일관성 대 시각적 연속성, 그리고 시리즈의 공명"
-      },
-      "blueprint-room": {
-        "label": "Blueprint Room",
-        "description": "5개 탭 구성의 영화 트리트먼트, 아트 스타일 확정, Audience Resonance (80+), 및 Blueprint 감독"
-      },
-      "scene-pipeline": {
-        "label": "씬 파이프라인 (5단계)",
-        "description": "26개 장면의 대본 및 준비·사운드·비주얼·검토·납품 단계, Scene Agent, 그리고 제작 에이전트"
-      },
-      "promo-master": {
-        "label": "프로모 빌더 & 60초 마스터",
-        "description": "방송용 예고편 장면을 제작하고 MP4로 클라우드 렌더링한 뒤, 편집되지 않은 60초 분량의 마스터 영상을 확인해 보세요."
-      }
-    },
-    "chapters": {
-      "ch01-cold-open": {
-        "title": "오프닝 & 우리가 만들고 있는 것",
-        "lowerThirdTitle": "SceneFlow AI 스튜디오",
-        "lowerThirdSubtitle": "두 문장의 시리즈 콘셉트에서 방송용 프로모션 마스터 영상까지"
-      },
-      "ch02-series-concept": {
-        "title": "Series Room: 콘셉트에서 5부작 바이블까지",
-        "lowerThirdTitle": "Series Room",
-        "lowerThirdSubtitle": "시놉시스, 시즌 아크, 시리즈 바이블 명확화"
-      },
-      "ch03-story-vs-visual-continuity": {
-        "title": "이야기의 일관성 대 시각적 연속성",
-        "lowerThirdTitle": "스토리 일관성 및 시각적 연속성",
-        "lowerThirdSubtitle": "두 가지 별도의 축: 스토리의 정사(Canon)와 확정된 시각적 참조 자료"
-      },
-      "ch04-series-resonance-handoff": {
-        "title": "Audience Resonance 시리즈 및 런칭 에피소드 1",
-        "lowerThirdTitle": "시리즈 Audience Resonance",
-        "lowerThirdSubtitle": "시즌 스토리 아크 검증, 발행 준비 상태 점검 및 에피소드 1 공개"
-      },
-      "ch05-blueprint-treatment": {
-        "title": "Blueprint Room: 연출, 아트 스타일 및 오디오",
-        "lowerThirdTitle": "Blueprint Room",
-        "lowerThirdSubtitle": "5개 탭 구성의 필름 트리트먼트, 아트 스타일 확정 및 내레이션 미리보기"
-      },
-      "ch06-blueprint-ar-director": {
-        "title": "Blueprint Audience Resonance 및 Blueprint 디렉터",
-        "lowerThirdTitle": "Audience Resonance (80점 이상 승인)",
-        "lowerThirdSubtitle": "생산 전 Blueprint 디렉터와 협의하여 반복 수정 진행"
-      },
-      "ch07-production-script-continuity": {
-        "title": "Production Stage: 대본, 검토 및 시각적 연속성",
-        "lowerThirdTitle": "Production Stage",
-        "lowerThirdSubtitle": "전체 멀티 신(multi-scene) 대본, 다듬기 및 검토(Audit) & Continuity Library"
-      },
-      "ch08-scene-shots-audio-multilang": {
-        "title": "5단계 장면 제작 파이프라인: 준비, 사운드, 비주얼, 검토 및 납품",
-        "lowerThirdTitle": "5단계 씬 파이프라인 (26개 씬 + 프로모션 영상)",
-        "lowerThirdSubtitle": "준비 · 사운드 · 비주얼 · 검토 · 납품 — 직접 진행, Scene Agent 또는 프로덕션 에이전트"
-      },
-      "ch09-promo-builder": {
-        "title": "Promo Builder: 20개 장면을 렌더링할 필요 없이 방송용 예고편 제작하기",
-        "lowerThirdTitle": "프로모션 빌더 및 Promo Agent",
-        "lowerThirdSubtitle": "강렬한 인상을 주는 장면을 엄선하고, 예고편 내레이션과 배경 음악을 자동으로 기획하세요."
-      },
-      "ch10-screening-mixer-render": {
-        "title": "Screening Room, Production Mixer 및 클라우드 MP4 렌더링",
-        "lowerThirdTitle": "Screening Room 및 클라우드 렌더링",
-        "lowerThirdSubtitle": "방송 프로모션 MP4 렌더링, 스트림 검사 및 다국어 배포"
-      },
-      "ch11-promo-finale-outro": {
-        "title": "전체 무삭제 프로모션 마스터 — 메리디안 프로토콜 + 아웃트로",
-        "lowerThirdTitle": "메리디안 프로토콜 — 공식 첫 번째 프로모션 영상",
-        "lowerThirdSubtitle": "SceneFlow AI에서 엔드투엔드로 구축 · sceneflowai.studio"
-      },
-      "auto-ch01-baseline-cascade": {
-        "title": "기준 자동화: 개념 → 시리즈 → Blueprint → 상세 스크립트",
-        "lowerThirdTitle": "Baseline Automation — 빈 페이지 제로",
-        "lowerThirdSubtitle": "컨셉 → 시리즈 바이블 → 트리트먼트 → 26개 씬 연출용 대본"
-      },
-      "auto-ch02-production-agent": {
-        "title": "프로덕션 에이전트: 초안 대 최종본 및 4회 동시 실행",
-        "lowerThirdTitle": "프로덕션 에이전트 — 전체 에피소드 자동화",
-        "lowerThirdSubtitle": "초안 대 최종 품질 · 4배 병렬 처리 (소요 시간 75% 단축)"
-      },
-      "auto-ch03-scene-and-stage-agents": {
-        "title": "Scene Agent, Audio Agent, Stills Agent 및 Clips Agent",
-        "lowerThirdTitle": "단계별 세분화된 배치 에이전트",
-        "lowerThirdSubtitle": "Scene Agent · Audio Agent · Stills Agent · Clips Agent (표준 vs. 크리에이티브)"
-      },
-      "auto-ch04-velocity-summary": {
-        "title": "자동화된 기준 설정에서 선택적 크리에이티브 제어로",
-        "lowerThirdTitle": "종속성 없이 4배 향상된 생산성",
-        "lowerThirdSubtitle": "90%의 기본 업무는 자동화하고, 10%의 결정적 순간은 주도하라."
-      },
-      "rev-ch01-ar-series-blueprint": {
-        "title": "Audience Resonance: 시리즈 및 Blueprint 원클릭 수정",
-        "lowerThirdTitle": "Audience Resonance (시리즈 및 Blueprint)",
-        "lowerThirdSubtitle": "상세 점수 분석 · 80점 이상 달성을 위한 원클릭 수정"
-      },
-      "rev-ch02-ar-production-writers-room": {
-        "title": "Production Stage 작가실: 장면별 수정 작업",
-        "lowerThirdTitle": "Production Stage — 장면별 검토",
-        "lowerThirdSubtitle": "작가실 임팩트 카드 · 폴리시 연속성 검토 · Scene Director 에이전트"
-      },
-      "rev-ch03-flowdirector-visual-review": {
-        "title": "FlowDirector: 스틸, 클립 및 렌더링된 장면의 시각적 검토",
-        "lowerThirdTitle": "FlowDirector — 지능형 시각적 검토",
-        "lowerThirdSubtitle": "스틸, 클립 및 장면 MP4 확인 · 원클릭 샷(Shot) 선택"
-      },
-      "rev-ch04-collaboration-sharing": {
-        "title": "협업: 시리즈, Blueprint 및 Screening Room 링크 공유",
-        "lowerThirdTitle": "팀 및 고객 협업",
-        "lowerThirdSubtitle": "시리즈, Blueprint 및 Screening Room 간 비밀번호 없이 공유 가능한 링크"
-      },
-      "dir-ch01-macro-directors": {
-        "title": "시리즈 디렉터, 블루프린트 디렉터 및 씬 디렉터",
-        "lowerThirdTitle": "대화형 Cyan 디렉터 (매크로에서 장면까지)",
-        "lowerThirdSubtitle": "시리즈 디렉터 · 블루프린트 디렉터 · 장면 디렉터 — 음성 또는 텍스트 메모"
-      },
-      "dir-ch02-shot-director-craft": {
-        "title": "Shot Director: 조명, 카메라, 연기 및 캐릭터 감정 연출",
-        "lowerThirdTitle": "Shot Director — 매 순간의 정교함",
-        "lowerThirdSubtitle": "조명 형태, 카메라 움직임, 블로킹, 액션 및 캐릭터의 감정"
-      },
-      "dir-ch03-production-mixer": {
-        "title": "장 Production Mixer: 멀티트랙 오디오, 페이싱 및 마스터 출력",
-        "lowerThirdTitle": "장면 Production Mixer (5. 전달)",
-        "lowerThirdSubtitle": "대사, 내레이션, 효과음 및 배경음악의 균형 조절 · 유연한 클립 페이싱 · 다국어 렌더링"
-      },
-      "dir-ch04-balance-automation-and-control": {
-        "title": "균형: 소셜 크리에이터의 속도감과 영화 감독의 연출력이 만나다",
-        "lowerThirdTitle": "자동화 + 디렉터 제어",
-        "lowerThirdSubtitle": "4배 더 많은 에이전트로 확장 · 음성 또는 텍스트로 완벽한 히어로 샷 생성 · sceneflowai.studio"
-      }
-    },
-    "ui": {
-      "switchAudioHint": "7개 언어의 오디오 트랙을 실시간으로 전환하세요.",
-      "exampleSeriesLabel": "예시 시리즈: {title}",
-      "watchPromoMasterCta": "무삭제 60초 프로모션 마스터 영상 시청 ({timestamp})",
-      "allChaptersTab": "모든 챕터 ({count})",
-      "chaptersUnit": "{count} ch",
-      "playTrackCta": "{track} · {duration} · 7개 언어 지원",
-      "chapterOf": "{total}의 {current} 장",
-      "prev": "이전",
-      "next": "다음",
-      "allWalkthroughChapters": "모든 공략 챕터",
-      "trackChaptersHeading": "{track} 챕터",
-      "showAll": "모두 표시 ({count})",
-      "play": "재생",
-      "pause": "일시 정지",
-      "previousChapter": "이전 장",
-      "nextChapter": "다음 장",
-      "mute": "음소거",
-      "unmute": "음소거 해제",
-      "toggleCaptions": "자막 전환 (7개 언어)",
-      "ccLabel": "CC",
-      "enterFullscreen": "전체 화면으로 전환",
-      "exitFullscreen": "전체 화면 종료",
-      "tracksAriaLabel": "라이브 스튜디오 프루프 검토 트랙",
-      "segmentsAriaLabel": "워크플로 단계별 안내",
-      "scrubberAriaLabel": "챕터 타임라인 스크러버"
-    }
-  },
-  "perspectiveAnchor": {
-    "ariaLabel": "하나의 AI 제작 플랫폼, 두 가지 관점",
-    "badge": "하나의 플랫폼 · 두 가지 관점",
-    "headlineLead": "두 유형을 위해 설계:",
-    "headlineAccent": "크리에이터와 화이트라벨 영상 서비스 제공자.",
-    "definition": "SceneFlow는 장편 연속성에 최적화된 클라우드 AI 영화·영상 제작 스튜디오입니다. 크리에이터는 직접 오리지널 영화와 시리즈를 발행하고, 영상 서비스 제공자는 자체 브랜드 백엔드로 클라이언트 영상을 납품합니다.",
-    "creator": {
-      "eyebrow": "관점 1 · 직접 스튜디오 제작",
-      "title": "독립 크리에이터 & 영상 제작자",
-      "badge": "IP 100% 소유",
-      "summary": "당신이 감독이자 퍼블리셔입니다. 여러 프롬프트 도구를 오갈 필요 없이 아이디어나 대본을 연속성 고정 시리즈, 다큐멘터리, 영화, 비디오 팟캐스트로 완성하세요.",
-      "bullets": [
-        "1시간 이상 장편 영화, 에피소드 시리즈, 다큐멘터리 및 자동화 비디오 팟캐스트 제작",
-        "시리즈 바이블과 연속성 보관함에서 캐릭터, 목소리, 세트를 한 번에 고정",
-        "YouTube 스마트 TV, 스폰서십, 멤버십 및 FAST 라이선스 수익화 (100% IP)"
-      ],
-      "ctaPrimary": "크리에이터 경로 살펴보기",
-      "ctaSecondary": "6가지 장르 예시 보기"
-    },
-    "provider": {
-      "eyebrow": "관점 2 · B2B 화이트라벨 엔진",
-      "title": "화이트라벨 영상 서비스 제공자",
-      "badge": "수수료 0%",
-      "summary": "고객에게는 당신의 브랜드, 도메인, 가격만 보입니다. 자동화된 고객 접수와 스토리보드 승인 후 직접 견적을 책정하고 예산 한도 내에서 안전하게 본 제작을 확장하세요.",
-      "bullets": [
-        "자체 브랜드 자동 접수, 내레이션 스토리보드, 실사 사진 반영 및 선택형 1080p MP4 납품",
-        "견적 승인 게이트와 엄격한 크레딧 상한선으로 가격과 수익률 완벽 통제",
-        "인생 회고록, 브랜드 필름, 교육 및 특화 버티컬을 SceneFlow 수수료 0%로 납품"
-      ],
-      "ctaPrimary": "화이트라벨 경로 살펴보기",
-      "ctaSecondary": "플랫폼 요금제 비교"
-    },
-    "pillars": [
-      {
-        "label": "캐스트·연령대 고정",
-        "detail": "장면 1부터 100까지 동일한 얼굴과 의상 유지"
-      },
-      {
-        "label": "일관된 공간과 소품",
-        "detail": "에피소드 전반에 걸쳐 세트와 핵심 소품 재사용"
-      },
-      {
-        "label": "70+개 언어 더빙",
-        "detail": "하나의 마스터에서 현지 음성·립싱크·음악 생성"
-      },
-      {
-        "label": "자동화 + 컷 단위 제어",
-        "detail": "에이전트가 자동 제작하며 원하는 샷만 즉시 수정"
-      }
-    ]
-  },
-  "audienceSolutions": {
-    "ariaLabel": "SceneFlow 솔루션 선택하기",
-    "eyebrow": "지능형 자동 영상 제작 플랫폼 · 기획부터 발행까지",
-    "headlineLead": "강력한 동력을 위한 설계",
-    "headlineAccent": "영상 제작사, 소셜 크리에이터 및 독립 영화 제작자.",
-    "subtitle": "자동화된 스크립트 생성 및 최적화, 신속한 엔드투엔드 제작, 자동화된 비주얼 검토 및 편집, 그리고 자동화된 게시 기능을 통해 스튜디오급 영상을 대규모로 제작 및 배포하세요. 아래에서 관심 분야를 선택하여 워크플로를 확인해 보실 수 있습니다.",
-    "cards": {
-      "vsp": {
-        "badge": "화이트 라벨 클라이언트 스튜디오 · 수익 배분 0%",
-        "title": "비디오 서비스 제공업체(VSP)",
-        "subtitle": "회고록, 교육 영상, 브랜드 광고, 부동산 등 단발성 프로젝트 고객을 고수익 화이트 라벨 스튜디오 모델로 전환하여, SceneFlow 수익 공유 부담 없이 지속적인 비즈니스를 창출하세요.",
-        "proofMetric": "80%~94%",
-        "proofLabel": "149~1,499달러 규모 고객 작업의 인건비 제외 마진",
-        "bullets": [
-          "149달러짜리 Express 4K Tributes(컴퓨팅 비용 약 17달러) 및 699달러짜리 Full-Motion Signature films(컴퓨팅 비용 43~128달러) 판매",
-          "100% 화이트라벨 고객 접수, 견적 확인 절차, 크레딧 한도 설정 및 로그인 불필요 스크리닝 룸",
-          "Concurrent Production Agent와 Flow Director QA를 통해 작업당 PM 소요 시간을 1.5~2시간 미만으로 유지합니다."
-        ],
-        "ctaLabel": "VSP 솔루션 살펴보기",
-        "recommendedPlans": "Operator Pro (월 $149) · Agency Scale (월 $499)"
-      },
-      "creators": {
-        "badge": "유튜브, 팟캐스트, 다큐멘터리 및 숏폼",
-        "title": "소셜 미디어 크리에이터",
-        "subtitle": "기존 출연진을 유지하면서 40시간 분량의 에피소드를 2~4시간으로 압축하고 70개 이상의 언어로 확장하는, 지속 가능하고 높은 시청자 유지율을 보장하는 다중 플랫폼 발행 프로세스를 자동화하십시오.",
-        "proofMetric": "$21 / $66",
-        "proofLabel": "올인 스마트 4K (15분 에피소드 / 50분 다큐멘터리)",
-        "bullets": [
-          "정기 에피소드, 팟캐스트, 다큐멘터리 시리즈 전반에 걸쳐 단일 '시리즈 바이블(Series Bible)' 및 '컨티뉴이티 볼트(Continuity Vault)'를 확립하고 관리하세요.",
-          "YouTube 파트너 프로그램 및 스마트 TV RPM을 보호하기 위해 구축된 Audience Resonance™ 스토리 QA",
-          "원본 영상 하나로 70개 이상 언어 더빙 및 Shorts/Reels 하이라이트 팩 자동 생성 (원클릭)"
-        ],
-        "ctaLabel": "소셜 크리에이터 솔루션 살펴보기",
-        "recommendedPlans": "Creator Express (월 $29) · Creator Studio (월 $49)"
-      },
-      "filmmakers": {
-        "badge": "할리우드 하이브리드 실사 + AI",
-        "title": "독립 영화 제작자",
-        "subtitle": "할리우드의 AI와 실사 촬영을 결합한 제작 파이프라인을 독립 영화에 도입하여 로케이션, 액션 촬영, 시대극 세트, VFX 및 재촬영 비용을 최대 75%까지 절감합니다.",
-        "proofMetric": "최대 75%",
-        "proofLabel": "로케이션, 액션, VFX 및 재촬영 비용 절감",
-        "bullets": [
-          "실제 배우의 헤드샷과 촬영 현장 소스를 업로드하여, 연속성이 유지되는 AI 장면 및 추가 촬영분(픽업)을 생성하세요.",
-          "360p로 빠르게 초안 생성($0.0232/초) → Flow Director QA로 검증 → 선정된 결과물을 1080p/4K로 업스케일링",
-          "DaVinci Resolve 및 Premiere Pro용 클린 플레이트(clean plates)를 내보내거나, 피치용 시즐 릴(pitch sizzles) 및 영화제 출품용 버전(festival dubs)을 제작하세요."
-        ],
-        "ctaLabel": "필름메이커 솔루션 살펴보기",
-        "recommendedPlans": "크리에이터 스튜디오(월 $49) · 에이전시 스케일(월 $499)"
-      }
-    }
-  },
-  "solutionPages": {
-    "vsp": {
-      "eyebrow": "화이트 라벨 비디오 서비스 제공업체(VSP) · 수익 배분 0%",
-      "headlineLead": "단발성 프로젝트 고객을 ~로 전환하세요",
-      "headlineAccent": "고수익 영상 제작 사업",
-      "subtitle": "가족의 소중한 추억을 담은 영상, 기업 교육용 콘텐츠, 5분 분량의 브랜드 광고, 부동산 홍보 영상 등을 제작하려는 고객들은 3,500~25,000달러에 달하는 전문 촬영팀 비용 대신 149~1,499달러(또는 그 이상)의 합리적인 비용을 기꺼이 지불합니다. SceneFlow는 귀사의 브랜드로 의뢰 접수, 영상 연속성 유지, 동시 생성, 그리고 'Flow Director'를 통한 품질 검수(QA) 과정을 자동화해 줍니다. 덕분에 귀사는 단 몇 시간 만에 결과물을 납품하고 고객으로부터 발생한 수익 전액을 온전히 가져갈 수 있습니다.",
-      "ctaPrelaunch": "Operator Pro 이용 권한 요청 (월 $149)",
-      "ctaLive": "Launch Operator Pro (월 $149)",
-      "ctaStorefront": "화이트 라벨 고객 스토어프론트 미리보기",
-      "stats": [
-        {
-          "val": "0%",
-          "label": "SceneFlow 수익 공유",
-          "sub": "고객에게 직접 청구서를 발행하세요."
-        },
-        {
-          "val": "+$501~$603",
-          "label": "순이익 / $699 작업",
-          "sub": "PM(예방 정비) 후 5~15m 풀 모션(Full-Motion)"
-        },
-        {
-          "val": "10~29분",
-          "label": "동시 에이전트 속도",
-          "sub": "병렬 웨이브 + 시각적 QA"
-        },
-        {
-          "val": "1.30배–1.35배",
-          "label": "대규모 컴퓨팅",
-          "sub": "Pro 및 Agency Scale에 고정됨"
-        }
-      ],
-      "rateEyebrow": "Express 4K + 풀모션 초안 및 업스케일 · Operator Pro (도매가 1.35배)",
-      "rateTitle": "고객용 요금표 예시($149 → $1,499) 및 프로젝트당 순현금 수익",
-      "charterLink": "창립 운영자 90일 차터 ($299) →",
-      "signatureBadge": "서명",
-      "colPackage": "고객용 패키지",
-      "colPipeline": "파이프라인",
-      "colClientFee": "고객 수수료",
-      "colCompute": "SceneFlow Compute",
-      "colPmLabor": "예방 정비 인건비 (시간당 $35)",
-      "colNetProfit": "VSP 순이익",
-      "mobileClientFee": "고객 수수료",
-      "mobileCompute": "계산하다",
-      "mobilePmLabor": "PM 인력",
-      "packages": [
-        {
-          "name": "10~15분 분량 4K 추모 영상 당일 초고속 제작",
-          "mode": "스마트 4K 익스프레스",
-          "clientFee": "$149",
-          "compute": "약 17달러",
-          "pmTime": "1시간 ($35)",
-          "netProfit": "+$97",
-          "margin": "분만 전 89%"
-        },
-        {
-          "name": "30~60분 4K 속성 회고 영상",
-          "mode": "스마트 4K 익스프레스",
-          "clientFee": "349달러",
-          "compute": "$32~$51",
-          "pmTime": "2시간 ($70)",
-          "netProfit": "+$238",
-          "margin": "분만 전 88%"
-        },
-        {
-          "name": "5~15분 분량의 풀 모션 광고 / 모듈 / 헌정 영상",
-          "mode": "360p 초안 → 1080p 업스케일",
-          "clientFee": "$699",
-          "compute": "$43~$128",
-          "pmTime": "1.5~2시간 ($53~$70)",
-          "netProfit": "+$501 ~ +$603",
-          "margin": "분만 전 82%–94%"
-        },
-        {
-          "name": "50분 분량의 시네마틱 영상 / 가보(Heirloom)",
-          "mode": "360p 초안 → 1080p 업스케일",
-          "clientFee": "$999~$1,499",
-          "compute": "$311~$425",
-          "pmTime": "3~4시간 ($105~$140)",
-          "netProfit": "+$434 ~ +$950 이상",
-          "margin": "분만 전 58%~79%"
-        }
-      ],
-      "pillars": [
-        {
-          "title": "360p로 빠르게 초안 작업 → 선정된 결과물만 업스케일링",
-          "body": "초당 $0.0232(1080p 대비 78% 저렴)의 비용으로 샷을 반복 수정하고, 고객이 승인한 결과물에 대해서만 1.30~1.35배 업스케일링 비용(도매가)을 지불하세요. 이를 통해 프롬프트 입력 후 결과를 기다려야 하는 기존 DIY 도구 대비 전체 영상 생성 연산 비용을 최대 55%까지 절감할 수 있습니다."
-        },
-        {
-          "title": "Flow Director 비주얼 QA + 크레딧 한도",
-          "body": "업스케일링 전 다중 모드 시각 검토를 통해 11가지 결함 유형(인물 일관성 저하, 의상, 180도 축 법칙 위반, 오디오 싱크 등)을 점검하는 한편, 프로젝트별 엄격한 크레딧 사용 한도를 설정하여 모든 고객 주문의 수익성을 보장합니다."
-        },
-        {
-          "title": "동시 생산 에이전트 웨이브",
-          "body": "독립적인 비트 클립(beat clips)을 병렬로 동시 실행하여, 5분짜리 광고는 약 10분, 15분짜리 교육/회고록 영상은 약 29분, 50분짜리 장편 영상은 약 98분 만에 무인(unattended)으로 처리합니다."
-        }
-      ],
-      "crossLinkPrompt": "직접 제작이나 하이브리드 시네마도 탐구하고 계신가요?",
-      "crossLinkCreators": "소셜 크리에이터 솔루션",
-      "crossLinkFilmmakers": "독립 영화 제작자 솔루션"
-    },
-    "creators": {
-      "eyebrow": "소셜 미디어 및 유튜브 크리에이터 · 지속 가능한 자동화 배송",
-      "headlineLead": "~를 자동화하다",
-      "headlineAccent": "지속 가능한 소셜 콘텐츠 엔진",
-      "headlineEnd": "— 번아웃 없이.",
-      "subtitle": "YouTube 다큐멘터리, 미스터리 스토리텔링, 비디오 팟캐스트, 또는 다양한 플랫폼용 숏폼(Shorts 및 Reels) 등 어떤 콘텐츠를 제작하든, SceneFlow는 40시간이 소요되던 수작업 제작 과정을 2~4시간으로 단축해 줍니다. 이를 통해 15분 분량 에피소드당 약 21달러(50분 분량 Smart 4K 다큐멘터리당 약 66달러)의 비용으로 모든 에피소드에서 호스트의 외형과 고유한 비주얼 스타일을 일관되게 유지할 수 있습니다.",
-      "ctaPrelaunch": "Creator Express 이용 신청 (월 $29)",
-      "ctaLive": "Creator Express 시작하기 (월 $29)",
-      "ctaCompare": "비교하기: $29 PAYG · $29 Express · $49 Studio",
-      "stats": [
-        {
-          "val": "20.86달러",
-          "label": "15분 스마트 4K 에피소드",
-          "sub": "중간값 RPM 기준 약 1만 회 조회수로 손익분기점 달성"
-        },
-        {
-          "val": "$66.46",
-          "label": "50분 스마트 4K 다큐멘터리",
-          "sub": "2~4시간 동기화 · $500 FM 대비 -87%"
-        },
-        {
-          "val": "40시간 → 4시간",
-          "label": "90% 더 빠른 배송",
-          "sub": "월간 에피소드 처리량 10배"
-        },
-        {
-          "val": "70개 이상의 언어",
-          "label": "글로벌 오디오 더빙",
-          "sub": "클릭 한 번으로 다국어 도달"
-        }
-      ],
-      "pillars": [
-        {
-          "title": "주간 단위 진행, 월 약 102달러(모든 비용 포함)",
-          "body": "Creator Express(월 29달러, 1,000 크레딧 포함 및 도매가 1.40배 적용)를 이용하면 주간 채널의 경우 월 4편의 15분짜리 'Smart 4K' 에피소드를 총비용 약 102달러(편당 25.61달러)에 제작할 수 있는데, 이는 편집자와 성우를 직접 고용하는 비용보다 90% 저렴한 수준입니다."
-        },
-        {
-          "title": "Audience Resonance™ YPP 보호",
-          "body": "단 한 프레임도 렌더링하기 전에 후크의 강도, 속도감, 스토리의 독창성, 사실적 일관성을 최적화하십시오. 이는 YouTube 파트너 프로그램의 독창성 기준을 충족하고 AVD(평균 시청 지속 시간)를 극대화하기 위해 특별히 설계되었습니다."
-        },
-        {
-          "title": "단 한 번의 생산으로 옴니채널 도달",
-          "body": "16:9 비율의 스마트 TV용 에피소드를 게시하고 세로형 숏폼(Shorts/Reels/TikTok) 클립을 추출한 뒤 70개 이상의 더빙 오디오 트랙을 적용하면, 별도의 재편집 없이도 높은 RPM을 창출하는 글로벌 Tier-1 국가의 시청자층을 확보할 수 있습니다."
-        }
-      ],
-      "crossLinkPrompt": "고객을 위한 제작물을 수익화하거나, AI와 실사 영상을 결합할 준비가 되셨나요?",
-      "crossLinkVsp": "화이트 라벨 VSP 솔루션",
-      "crossLinkFilmmakers": "독립 영화 제작자 솔루션"
-    },
-    "filmmakers": {
-      "eyebrow": "독립 영화 제작자 · 실사 및 AI 하이브리드 스튜디오",
-      "headlineLead": "할리우드의 AI와 실사 결합형 파이프라인 —",
-      "headlineAccent": "생산 비용을 최대 75% 절감하세요.",
-      "subtitle": "대형 스튜디오들은 이미 본 촬영에 AI로 생성한 로케이션, 세컨드 유닛 액션, VFX 플레이트, 그리고 신속한 프리비즈(pre-vis)를 결합하여 작업하고 있습니다. SceneFlow는 이러한 하이브리드 워크플로를 독립 영화 감독들도 활용할 수 있게 해줍니다. 실제 배우, 의상, 세트 정보를 '컨티뉴이티 볼트(Continuity Vault)'에 고정함으로써, 실제 촬영 장면과 AI 생성 샷이 매끄럽게 연결되도록 지원합니다.",
-      "ctaPrelaunch": "크리에이터 스튜디오 액세스 요청 (월 $49)",
-      "ctaLive": "Creator Studio 시작하기 (월 $49)",
-      "ctaSeed": "오리지널스 시드 프로그램에 지원하세요",
-      "stats": [
-        {
-          "val": "최대 75%",
-          "label": "총 촬영 비용 절감",
-          "sub": "촬영 장소 및 액션 변경, 재촬영"
-        },
-        {
-          "val": "$43 / 5m",
-          "label": "AI 액션 / VFX 유닛",
-          "sub": "360p 초안 → 1080p 업스케일"
-        },
-        {
-          "val": "11가지 점검 사항",
-          "label": "Flow Director 시각적 QA",
-          "sub": "얼굴, 의상, 180도 축 및 조명"
-        },
-        {
-          "val": "100% IP",
-          "label": "모든 프레임이 당신의 것입니다.",
-          "sub": "NLE로 깔끔한 1080p/4K 영상을 내보내세요."
-        }
-      ],
-      "workflowEyebrow": "인디 영화 감독들이 본 촬영과 SceneFlow AI를 결합하는 방법",
-      "workflowTitle": "핵심 퍼포먼스는 카메라로 촬영하고, 그 주변의 비용이 많이 드는 환경은 자동화하세요.",
-      "stepPrefix": "단계",
-      "steps": [
-        {
-          "title": "Lock Real 캐스트 & 세트 플레이트",
-          "body": "배우의 헤드샷, 의상 사진, 그리고 실제 촬영본의 스틸 이미지를 SceneFlow의 Continuity Vault에 업로드하여, 모든 AI 생성 샷이 실제 카메라 패키지와 일치하도록 하세요."
-        },
-        {
-          "title": "비용이 많이 드는 장면을 빠르게 초안으로 제작하기 (360p)",
-          "body": "Audience Resonance™로 스크립트를 최적화한 다음, 항공 촬영, SF/시대극 배경, 군중 장면, 스턴트, 픽업 샷(추가 촬영분)을 초당 $0.0232의 비용으로 동시에 제작하십시오. 이는 네이티브 1080p 대비 78% 저렴한 가격입니다."
-        },
-        {
-          "title": "유동 방향 제어 장치 연속성 감사",
-          "body": "멀티모달 시각적 검토 기능은 업스케일 크레딧을 소모하기 전인 360p 초안 단계에서 인물 일관성 저하, 의상 불일치, 조명 급변, 180도 법칙 위반 등의 문제를 감지하여 알려줍니다."
-        },
-        {
-          "title": "업스케일 후 NLE로 가져오기",
-          "body": "편집이 확정된 테이크를 1080p 또는 4K로 업스케일링하여 DaVinci Resolve, Premiere Pro, Avid로 바로 가져올 수 있으며, 단일 타임라인에서 70개 이상의 언어로 된 해외 영화제용 더빙 버전까지 제작할 수 있습니다."
-        }
-      ],
-      "tableTitle": "초저예산 장편 영화 비교 예시: 전통적 제작진 구성 vs. SceneFlow 하이브리드 방식",
-      "tableSubtitle": "주연 배우의 대사는 실사로 유지하되, 로케이션, 세컨드 유닛 액션, VFX, 재촬영 및 프리비즈 작업은 SceneFlow AI에 맡기십시오.",
-      "tableTotalBadge": "총 예산: $140,000–$310,000 → $36,000–$61,000 (약 75% 절감)",
-      "colLineItem": "생산 라인 품목",
-      "colTraditional": "전통적인 인디 촬영",
-      "colHybrid": "SceneFlow 하이브리드 파이프라인",
-      "colImpact": "영향",
-      "mobileTraditional": "전통 방식 촬영",
-      "mobileHybrid": "SceneFlow Hybrid",
-      "costRows": [
-        {
-          "lineItem": "이색적/시대극 촬영지, 촬영 허가 및 출장 촬영팀",
-          "traditional": "35,000달러~80,000달러",
-          "sceneflow": "$45–$180 (AI 로케이션 플레이트 및 장면)",
-          "savings": "최대 95%"
-        },
-        {
-          "lineItem": "제2유닛 액션, 스턴트, 항공 촬영 및 VFX 시퀀스 (5~10분)",
-          "traditional": "40,000달러~100,000달러",
-          "sceneflow": "$43–$86 (360p 초안 → 1080p/4K 업스케일)",
-          "savings": "최대 95%"
-        },
-        {
-          "lineItem": "추가 촬영, 재촬영 및 연속성 보완용 삽입 촬영",
-          "traditional": "15,000달러~35,000달러",
-          "sceneflow": "$15–$40 (주조 고정형 AI 인서트)",
-          "savings": "최대 95%"
-        },
-        {
-          "lineItem": "프리비즈 애니매틱, 투자 유치용 피치 영상 및 영화제 출품용 더빙(70개 이상 언어)",
-          "traditional": "15,000달러~35,000달러",
-          "sceneflow": "$26~$95 (당일 피치 및 더빙)",
-          "savings": "최대 95%"
-        },
-        {
-          "lineItem": "주요 출연진 실사 촬영 (카메라에 담긴 모습 유지)",
-          "traditional": "35,000달러~60,000달러",
-          "sceneflow": "$35,000–$60,000 (집중 히어로 대화의 날)",
-          "savings": "응축된 품질"
-        }
-      ],
-      "crossLinkPrompt": "화이트 라벨 방식의 고객용 영상 서비스나 정기적인 소셜 미디어 영상 시리즈도 제공하고 계신가요?",
-      "crossLinkVsp": "화이트 라벨 VSP 솔루션",
-      "crossLinkCreators": "소셜 크리에이터 솔루션"
-    }
   }
 }

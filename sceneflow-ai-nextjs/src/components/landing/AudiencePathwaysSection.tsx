@@ -134,6 +134,51 @@ export function AudiencePathwaysSection() {
                     </span>
                   </div>
 
+                  {/* Lightweight 3-Segment Production Mix Spectrum Bar for Creators */}
+                  {meta.id === 'creators' ? (
+                    <div
+                      data-testid="creators-spectrum-bar"
+                      className="mt-3 rounded-xl border border-indigo-400/20 bg-slate-950/75 px-3 py-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        <span>
+                          {tr(
+                            'cards.creators.spectrumBar.label',
+                            AUDIENCE_SOLUTIONS_COPY.cards.creators.spectrumBar.label
+                          )}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-900 ring-1 ring-white/10">
+                        <div className="h-full w-1/2 bg-emerald-400/80" />
+                        <div className="h-full w-[35%] bg-cyan-400/80 border-x border-slate-950/70" />
+                        <div className="h-full w-[15%] bg-amber-400/85" />
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] font-semibold">
+                        <span className="inline-flex items-center gap-1 text-emerald-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+                          {tr(
+                            'cards.creators.spectrumBar.live',
+                            AUDIENCE_SOLUTIONS_COPY.cards.creators.spectrumBar.live
+                          )}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-cyan-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" aria-hidden />
+                          {tr(
+                            'cards.creators.spectrumBar.express',
+                            AUDIENCE_SOLUTIONS_COPY.cards.creators.spectrumBar.express
+                          )}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-amber-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden />
+                          {tr(
+                            'cards.creators.spectrumBar.motion',
+                            AUDIENCE_SOLUTIONS_COPY.cards.creators.spectrumBar.motion
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                  ) : null}
+
                   <ul className="mt-4 space-y-2.5">
                     {bullets.map((bullet, idx) => (
                       <li key={idx} className="flex items-start gap-2 text-xs leading-relaxed text-slate-200">

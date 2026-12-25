@@ -34,6 +34,8 @@ import { LiveReviewLinksPreviewModal } from '@/components/landing/LiveReviewLink
 import { SeriesInputPanel } from '@/components/landing/SeriesInputPanel'
 import { normalizeWalkthroughDubLocale } from '@/config/landing/doorWalkthroughCopy'
 import { LIVE_REVIEW_PREVIEW_COPY } from '@/config/landing/liveReviewPreviewCopy'
+import { PRODUCTION_EXAMPLES_EXTRAS_COPY } from '@/config/landing/landingSectionsI18nCopy'
+import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 
 export type SolutionPillar = {
   title: string
@@ -172,6 +174,15 @@ export function ProductionStyleCard({
 }) {
   const locale = useLocale()
   const tShowcase = useTranslations('productionShowcase')
+  const tExtras = useTranslations('productionExamplesExtras')
+  const recipeKey = `recipePills.${card.id}`
+  const fallbackRecipe =
+    PRODUCTION_EXAMPLES_EXTRAS_COPY.recipePills[
+      card.id as keyof typeof PRODUCTION_EXAMPLES_EXTRAS_COPY.recipePills
+    ]
+  const productionRecipeLabel = fallbackRecipe
+    ? localizeUsdText(tExtras.has(recipeKey) ? tExtras(recipeKey) : fallbackRecipe, locale)
+    : null
   const [videoLocale, setVideoLocale] = useState<TrailerDubLocaleId>(() =>
     resolveTrailerDubLocale(locale)
   )
@@ -304,6 +315,17 @@ export function ProductionStyleCard({
             <p className="whitespace-normal break-words text-sm leading-relaxed text-gray-300">
               {card.subtitle}
             </p>
+            {productionRecipeLabel ? (
+              <div
+                data-testid={`production-recipe-pill-${card.id}`}
+                className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-white/10 bg-slate-900/90 px-2.5 py-1 text-[11px] font-semibold text-cyan-200"
+              >
+                <Sparkles className={`h-3 w-3 shrink-0 ${style.accent}`} aria-hidden />
+                <span className="whitespace-normal break-words leading-snug">
+                  {productionRecipeLabel}
+                </span>
+              </div>
+            ) : null}
           </div>
         </div>
 
