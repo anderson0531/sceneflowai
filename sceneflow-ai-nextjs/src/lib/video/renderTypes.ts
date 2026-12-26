@@ -351,7 +351,15 @@ export interface SceneRenderVideoSegment {
   /** Uniform frame crop % (2–10) for uploaded video; preserves aspect ratio */
   watermarkCropPercent?: number
   /** Automatic 16:9 widescreen framing treatment for portrait (9:16) client live videos */
-  portraitFramingMode?: 'auto' | 'blur_pillarbox' | 'documentary_matte' | 'crop_fill'
+  portraitFramingMode?:
+    | 'auto'
+    | 'blur_pillarbox'
+    | 'documentary_matte'
+    | 'crop_fill'
+    | 'split_screen'
+    | 'letterbox'
+  /** Optional zero-credit centered optical punch-in scale (1.02–1.35) for retention jump-cuts */
+  punchInScale?: number
   /** Optional documentary lower-third title burned on live subject intro clips */
   lowerThirdTitle?: string
   /** Optional documentary lower-third subtitle (e.g. chapter / era) */
@@ -395,7 +403,7 @@ export interface SceneRenderAudioConfig {
   /** Auto-lower discrete SFX by -8 dB (×0.398) during active narration/dialogue speech */
   autoDuckSfx?: boolean
   /** Target loudness preset selected in the Mixer */
-  loudnessTarget?: 'broadcast-24lkfs' | 'web-14lufs' | 'off'
+  loudnessTarget?: 'broadcast-24lkfs' | 'web-14lufs' | 'podcast-16lufs' | 'off'
 }
 
 /**
@@ -491,7 +499,11 @@ export interface SceneRenderJobSpec {
     nextFrameUrl?: string
   }
   /** Target loudness preset for final audio bus normalization. */
-  loudnessTarget?: 'broadcast-24lkfs' | 'web-14lufs' | 'off'
+  loudnessTarget?: 'broadcast-24lkfs' | 'web-14lufs' | 'podcast-16lufs' | 'off'
+  /** Default 9:16 portrait reframing mode when aspectRatio === '9:16'. */
+  portraitFramingMode?: 'crop_fill' | 'blur_pillarbox' | 'split_screen' | 'letterbox'
+  /** Enable real-time FFmpeg sidechaincompress ducking of music under speech/dialogue bus. */
+  sidechainDuckMusic?: boolean
 }
 
 /**
@@ -600,7 +612,8 @@ export interface CreateSceneRenderJobRequest {
     audioLeadInSec?: number
     audioTailOutSec?: number
     watermarkCropPercent?: number
-    portraitFramingMode?: 'auto' | 'blur_pillarbox' | 'documentary_matte' | 'crop_fill'
+    portraitFramingMode?: 'auto' | 'blur_pillarbox' | 'documentary_matte' | 'crop_fill' | 'split_screen' | 'letterbox'
+    punchInScale?: number
     lowerThirdTitle?: string
     lowerThirdSubtitle?: string
     videoTrimInSec?: number
@@ -696,7 +709,11 @@ export interface CreateSceneRenderJobRequest {
     nextFrameUrl?: string
   }
   /** Target loudness preset for final audio bus normalization. */
-  loudnessTarget?: 'broadcast-24lkfs' | 'web-14lufs' | 'off'
+  loudnessTarget?: 'broadcast-24lkfs' | 'web-14lufs' | 'podcast-16lufs' | 'off'
+  /** Default 9:16 portrait reframing mode when aspectRatio === '9:16'. */
+  portraitFramingMode?: 'crop_fill' | 'blur_pillarbox' | 'split_screen' | 'letterbox'
+  /** Enable real-time FFmpeg sidechaincompress ducking of music under speech/dialogue bus. */
+  sidechainDuckMusic?: boolean
 }
 
 import { computeSpeechDuckMultiplier, type SpeechDuckWindow } from '@/lib/scene/mixerScoreMusic'
@@ -949,6 +966,9 @@ export function toSceneRenderVideoSegment(
     ...(seg.audioTailOutSec != null && seg.audioTailOutSec > 0 ? { audioTailOutSec: seg.audioTailOutSec } : {}),
     watermarkCropPercent: seg.watermarkCropPercent,
     ...(seg.portraitFramingMode ? { portraitFramingMode: seg.portraitFramingMode } : {}),
+    ...(typeof seg.punchInScale === 'number' && seg.punchInScale > 1.01
+      ? { punchInScale: seg.punchInScale }
+      : {}),
     ...(seg.lowerThirdTitle ? { lowerThirdTitle: seg.lowerThirdTitle } : {}),
     ...(seg.lowerThirdSubtitle ? { lowerThirdSubtitle: seg.lowerThirdSubtitle } : {}),
     videoTrimInSec: seg.videoTrimInSec,

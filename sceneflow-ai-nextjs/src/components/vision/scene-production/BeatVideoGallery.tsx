@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Activity,
   AlertTriangle,
   ArrowUpCircle,
   Camera,
@@ -52,6 +53,7 @@ import {
   type StudioHostCharacterOption,
   type StudioHostClipAttachment,
 } from './StudioHostPresenterModal'
+import { RetentionDirectorModal } from './RetentionDirectorModal'
 import { isLiveStudioSegment, isUncappedDurationSegment } from '@/lib/production/productionStrategy'
 import type {
   StudioHostWardrobeHint,
@@ -307,6 +309,7 @@ export function BeatVideoGallery({
   const [extractingClipEndBeatId, setExtractingClipEndBeatId] = useState<string | null>(null)
   const [cameraStudioOpen, setCameraStudioOpen] = useState(false)
   const [hostPresenterOpen, setHostPresenterOpen] = useState(false)
+  const [retentionModalOpen, setRetentionModalOpen] = useState(false)
   const previewVideoRef = useRef<HTMLVideoElement>(null)
   const previewStageRef = useRef<HTMLDivElement>(null)
 
@@ -1672,6 +1675,19 @@ export function BeatVideoGallery({
                       {languageStream ? `Host Dub (${streamCode.toUpperCase()})` : '2K Host Studio'}
                     </Button>
                   )}
+                  {clips.some((c) => Boolean(c.segment)) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 shrink-0 border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-200 hover:bg-amber-500/20"
+                      title="Retention Pacing Director, Viral Kinetic Captions (.SRT/.ASS), and Broadcast Audio Mastering (-14/-16 LUFS)"
+                      onClick={() => setRetentionModalOpen(true)}
+                    >
+                      <Activity className="mr-1 h-3 w-3" />
+                      Retention &amp; Captions
+                    </Button>
+                  )}
                   {previewSegment && onUpload && !languageStream && (
                     <Button
                       type="button"
@@ -1908,6 +1924,14 @@ export function BeatVideoGallery({
           onAttachClip={onAttachStudioHostClip}
         />
       )}
+      <RetentionDirectorModal
+        open={retentionModalOpen}
+        onOpenChange={setRetentionModalOpen}
+        projectId={projectId}
+        sceneId={sceneId}
+        segments={clips.map((c) => c.segment).filter((s): s is SceneSegment => Boolean(s))}
+        streamLanguage={streamLanguage}
+      />
     </div>
   )
 }

@@ -42,6 +42,7 @@ import {
   type PackageShipTarget,
 } from '@/components/publishing/PackageShipDialog'
 import { PublishToPropertyExplorerDialog } from '@/components/production/PublishToPropertyExplorerDialog'
+import { CreatorGrowthSuite } from '@/components/creator/CreatorGrowthSuite'
 import { cn } from '@/lib/utils'
 import { FinalCutStreamsPanel } from '@/components/final-cut/FinalCutStreamsPanel'
 import { StreamLocalizePanel } from '@/components/production/StreamLocalizePanel'
@@ -1054,6 +1055,7 @@ export function ProductionStreamsManager({
   const [preVisDialogLanguage, setPreVisDialogLanguage] = useState<string>('en')
   const [preVisCombineDefault, setPreVisCombineDefault] = useState<boolean>(true)
   const [packageShipOpen, setPackageShipOpen] = useState(false)
+  const [creatorSuiteOpen, setCreatorSuiteOpen] = useState(false)
   const [propertyExplorerOpen, setPropertyExplorerOpen] = useState(false)
   const [packageShipTarget, setPackageShipTarget] = useState<PackageShipTarget | null>(null)
   const [quickPreview, setQuickPreview] = useState<QuickPreviewState | null>(null)
@@ -1377,6 +1379,16 @@ export function ProductionStreamsManager({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-amber-500/45 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 font-medium"
+              onClick={() => setCreatorSuiteOpen(true)}
+              title="Open Pro Editorial Packaging Lab (2K CTR Thumbnails), 9:16 Viral Shorts Repurposer, Global Channel Autopilot, and Show Brand Kit"
+            >
+              <Sparkles className="w-4 h-4 mr-1.5 text-amber-300" />
+              Creator Growth Suite
+            </Button>
             {projectScenes.length > 0 ? (
               <Button
                 size="sm"
@@ -2116,6 +2128,33 @@ export function ProductionStreamsManager({
         sceneProductionState={mergedSceneProductionState}
         streams={displayStreams}
       />
+
+      <Dialog open={creatorSuiteOpen} onOpenChange={setCreatorSuiteOpen}>
+        <DialogContent className="max-w-6xl w-[96vw] max-h-[92vh] overflow-y-auto border-slate-700 bg-slate-950 text-slate-100 p-4 sm:p-5">
+          <DialogHeader className="pb-2 border-b border-slate-800">
+            <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-semibold text-white">
+              <Sparkles className="h-5 w-5 text-amber-400" />
+              Creator Growth Suite
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-400">
+              Anti-Slop 2K Editorial Packaging Lab, 1-Click 9:16 Viral Shorts Repurposer, Global Multi-Language Autopilot, and Show Brand Kit &amp; Release Notes.
+            </DialogDescription>
+          </DialogHeader>
+          <CreatorGrowthSuite
+            projectId={projectId}
+            projectTitle={projectTitle}
+            metadata={effectiveMetadata}
+            script={script}
+            streams={displayStreams}
+            sceneProductionState={mergedSceneProductionState}
+            onSaveMetadata={async (nextMeta) => {
+              if (onSaveMetadata) {
+                await onSaveMetadata(nextMeta)
+              }
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

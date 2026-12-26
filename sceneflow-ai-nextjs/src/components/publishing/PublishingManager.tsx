@@ -1,12 +1,13 @@
 'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
-import { Film, Package, Share2 } from 'lucide-react'
+import { Film, Package, Share2, Sparkles } from 'lucide-react'
 import { ProductTabList } from '@/components/product/ProductTabList'
 import { PublishingReadinessBanner } from './PublishingReadinessBanner'
 import { PublishingFinalStreamsTab } from './PublishingFinalStreamsTab'
 import { PublishingScreeningTab } from './PublishingScreeningTab'
 import { PublishingPackageShipTab } from './PublishingPackageShipTab'
+import { CreatorGrowthSuite } from '@/components/creator/CreatorGrowthSuite'
 import { computePublishingReadiness, getPublishingState } from '@/lib/publish/publishingState'
 import type { PublishingLibraryTab } from '@/types/publishingAssets'
 import type { ProjectStream } from '@/lib/streams/projectStreams'
@@ -96,6 +97,11 @@ export function PublishingManager({
       icon: <Package />,
       count: packageCount,
     },
+    {
+      key: 'creator',
+      label: 'Creator Suite',
+      icon: <Sparkles />,
+    },
   ]
 
   return (
@@ -151,6 +157,17 @@ export function PublishingManager({
             script={script}
             streams={streams}
             userId={userId}
+            sceneProductionState={sceneProductionState}
+            onSaveMetadata={onSaveMetadata}
+          />
+        ) : null}
+        {visibleTab === 'creator' ? (
+          <CreatorGrowthSuite
+            projectId={projectId}
+            projectTitle={projectTitle}
+            metadata={metadata}
+            script={script}
+            streams={streams}
             sceneProductionState={sceneProductionState}
             onSaveMetadata={onSaveMetadata}
           />

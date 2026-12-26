@@ -259,12 +259,48 @@ def build_loudnorm_filter(
 
 
 def resolve_loudnorm_filter(loudness_target: Optional[str]) -> Optional[str]:
-    """Return loudnorm filter for 'web-14lufs' or 'broadcast-24lkfs', or None when 'off'/omitted."""
+    """Return loudnorm filter for 'web-14lufs', 'podcast-16lufs', or 'broadcast-24lkfs', or None when 'off'/omitted."""
     if loudness_target == 'web-14lufs':
         return build_loudnorm_filter(-14.0, -1.5, 11.0)
+    if loudness_target == 'podcast-16lufs':
+        return build_loudnorm_filter(-16.0, -1.5, 11.0)
     if loudness_target == 'broadcast-24lkfs':
         return build_loudnorm_filter(-24.0, -2.0, 7.0)
     return None
+
+
+def clamp_punch_in_scale(raw_scale: Any) -> Optional[float]:
+    """Clamp zero-credit retention punch-in zoom factor (1.02..1.35); None when inactive."""
+    try:
+        scale = float(raw_scale)
+    except (TypeError, ValueError):
+        return None
+    if scale != scale or scale <= 1.01:
+        return None
+    return min(1.35, max(1.02, scale))
+
+
+def build_punch_in_filter(raw_scale: Any) -> str:
+    """Return a centered optical punch-in scale+crop filter fragment (trailing comma) or empty string."""
+    scale = clamp_punch_in_scale(raw_scale)
+    if scale is None:
+        return ""
+    return f"scale=trunc(iw*{scale:.4f}/2)*2:trunc(ih*{scale:.4f}/2)*2,crop=iw/{scale:.4f}:ih/{scale:.4f},"
+
+
+def resolve_portrait_framing_mode(
+    segment: Dict[str, Any],
+    default_mode: Optional[str] = None,
+) -> str:
+    """Resolve 9:16 reframing mode ('crop_fill' | 'blur_pillarbox' | 'split_screen' | 'letterbox')."""
+    raw = str(segment.get('portraitFramingMode') or default_mode or '').strip().lower()
+    if raw in ('crop_fill', 'smart_crop', 'smart_crop_9x16', 'center_crop'):
+        return 'crop_fill'
+    if raw in ('blur_pillarbox', 'blur_pillar', 'blur_pillar_9x16', 'documentary_matte'):
+        return 'blur_pillarbox'
+    if raw in ('split_screen', 'split_screen_9x16'):
+        return 'split_screen'
+    return 'letterbox'
 
 
 # Font mapping for text overlays (maps UI font names to system font names)
@@ -1194,6 +1230,10 @@ def _segment_video_filter_reason(segment: Dict[str, Any]) -> Optional[str]:
         return 'pause'
     if clamp_watermark_crop_percent(segment.get('watermarkCropPercent')) is not None:
         return 'watermark crop'
+    if clamp_punch_in_scale(segment.get('punchInScale')) is not None:
+        return 'retention punch-in'
+    if segment.get('portraitFramingMode') in ('crop_fill', 'smart_crop', 'smart_crop_9x16', 'blur_pillarbox', 'blur_pillar_9x16', 'split_screen', 'split_screen_9x16'):
+        return 'portrait reframe'
     return None
 
 
@@ -1218,6 +1258,8 @@ def video_stream_copy_block_reason(
     include_segment_audio: bool = True,
     scene_end_transition: Optional[Dict[str, Any]] = None,
     scene_intro_transition: Optional[Dict[str, Any]] = None,
+    portrait_framing_mode: Optional[str] = None,
+    sidechain_duck_music: bool = False,
 ) -> Optional[str]:
     """
     First reason the concat demuxer cannot copy video.
@@ -1228,6 +1270,10 @@ def video_stream_copy_block_reason(
     """
     if not video_segments:
         return 'no segments'
+    if aspect_ratio == '9:16' and portrait_framing_mode in ('crop_fill', 'smart_crop', 'smart_crop_9x16', 'blur_pillarbox', 'blur_pillar_9x16', 'split_screen', 'split_screen_9x16'):
+        return 'portrait reframe'
+    if sidechain_duck_music:
+        return 'sidechain music ducking'
     intro_effect = (scene_intro_transition or {}).get('effect')
     try:
         intro_dur = float((scene_intro_transition or {}).get('durationSec') or 0)
@@ -1680,6 +1726,8 @@ def build_concat_ffmpeg_command(
     scene_intro_transition: Optional[Dict[str, Any]] = None,
     loudness_target: Optional[str] = None,
     probes: Optional[List[Optional[Dict[str, Any]]]] = None,
+    portrait_framing_mode: Optional[str] = None,
+    sidechain_duck_music: bool = False,
 ) -> List[str]:
     """
     Build FFmpeg command for concatenating video segments with audio mixing.
@@ -1826,6 +1874,7 @@ def build_concat_ffmpeg_command(
             tpad_str = f",tpad={':'.join(tpad_clauses)},setpts=PTS-STARTPTS" if tpad_clauses else ""
 
             crop_filter = build_frame_crop_filter(segment.get('watermarkCropPercent'))
+            punch_filter = build_punch_in_filter(segment.get('punchInScale'))
 
             trim_in = float(segment.get('videoTrimInSec') or 0)
             raw_trim_out = segment.get('videoTrimOutSec')
@@ -1838,13 +1887,56 @@ def build_concat_ffmpeg_command(
             if abs(playback_rate - 1.0) > 0.001:
                 speed_filter = f"setpts=PTS/{playback_rate:.4f},"
 
-            # Scale to target resolution and set framerate
-            # setpts=PTS-STARTPTS resets video timestamps to start at 0 for proper concatenation sync
-            filter_str = (
-                f"[{i}:v]{trim_filter}setpts=PTS-STARTPTS,{speed_filter}{crop_filter}scale={width}:{height}:force_original_aspect_ratio=decrease,"
-                f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,"
-                f"fps={fps},setsar=1{tpad_str}{fade_suffix}[v{i}]"
+            framing_mode = (
+                resolve_portrait_framing_mode(segment, portrait_framing_mode)
+                if aspect_ratio == '9:16'
+                else 'letterbox'
             )
+
+            pre_chain = f"[{i}:v]{trim_filter}setpts=PTS-STARTPTS,{speed_filter}{crop_filter}{punch_filter}"
+            if aspect_ratio == '9:16' and framing_mode == 'crop_fill':
+                filter_str = (
+                    f"{pre_chain}scale={width}:{height}:force_original_aspect_ratio=increase,"
+                    f"crop={width}:{height},"
+                    f"fps={fps},setsar=1,format=yuv420p{tpad_str}{fade_suffix}[v{i}]"
+                )
+            elif aspect_ratio == '9:16' and framing_mode == 'blur_pillarbox':
+                filter_parts.append(f"{pre_chain}split=2[vbg_in_{i}][vfg_in_{i}]")
+                filter_parts.append(
+                    f"[vbg_in_{i}]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                    f"crop={width}:{height},boxblur=24:4,eq=brightness=-0.12[vbg_{i}]"
+                )
+                filter_parts.append(
+                    f"[vfg_in_{i}]scale={width}:{height}:force_original_aspect_ratio=decrease[vfg_{i}]"
+                )
+                filter_str = (
+                    f"[vbg_{i}][vfg_{i}]overlay=(W-w)/2:(H-h)/2,"
+                    f"fps={fps},setsar=1,format=yuv420p{tpad_str}{fade_suffix}[v{i}]"
+                )
+            elif aspect_ratio == '9:16' and framing_mode == 'split_screen':
+                top_h = (height // 2) - ((height // 2) % 2)
+                bot_h = height - top_h
+                filter_parts.append(f"{pre_chain}split=2[vtop_in_{i}][vbot_in_{i}]")
+                filter_parts.append(
+                    f"[vtop_in_{i}]scale={width}:{top_h}:force_original_aspect_ratio=decrease,"
+                    f"pad={width}:{top_h}:(ow-iw)/2:(oh-ih)/2:black[vtop_{i}]"
+                )
+                filter_parts.append(
+                    f"[vbot_in_{i}]scale={width}:{bot_h}:force_original_aspect_ratio=increase,"
+                    f"crop={width}:{bot_h}[vbot_{i}]"
+                )
+                filter_str = (
+                    f"[vtop_{i}][vbot_{i}]vstack=inputs=2,"
+                    f"fps={fps},setsar=1,format=yuv420p{tpad_str}{fade_suffix}[v{i}]"
+                )
+            else:
+                # Scale to target resolution and set framerate
+                # setpts=PTS-STARTPTS resets video timestamps to start at 0 for proper concatenation sync
+                filter_str = (
+                    f"{pre_chain}scale={width}:{height}:force_original_aspect_ratio=decrease,"
+                    f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,"
+                    f"fps={fps},setsar=1{tpad_str}{fade_suffix}[v{i}]"
+                )
         filter_parts.append(filter_str)
         video_concat_inputs.append(f"[v{i}]")
         
@@ -1995,6 +2087,9 @@ def build_concat_ffmpeg_command(
         all_audio_inputs.append(src_audio_output)
     
     # Audio mixing: combine source audio with overlay audio clips
+    speech_overlay_labels = []
+    music_overlay_labels = []
+    other_overlay_labels = []
     if audio_clips:
         for i, clip in enumerate(audio_clips):
             input_idx = audio_inputs_start + i
@@ -2013,12 +2108,47 @@ def build_concat_ffmpeg_command(
             chain.extend(narration_bass_filters(clip))
             chain.append(f"volume={volume}")
             chain.append("aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo")
-            audio_filter = f"[{input_idx}:a]{','.join(chain)}[overlay_a{i}]"
+            lbl = f"[overlay_a{i}]"
+            audio_filter = f"[{input_idx}:a]{','.join(chain)}{lbl}"
             filter_parts.append(audio_filter)
-            all_audio_inputs.append(f"[overlay_a{i}]")
-    
-    # Mix all audio tracks (source + overlay) or use single source
-    if len(all_audio_inputs) > 1:
+            all_audio_inputs.append(lbl)
+            clip_type = str(clip.get('type') or '').lower()
+            if clip_type in ('dialogue', 'narration'):
+                speech_overlay_labels.append(lbl)
+            elif clip_type == 'music':
+                music_overlay_labels.append(lbl)
+            else:
+                other_overlay_labels.append(lbl)
+
+    # Real-time broadcast sidechain music ducking under voice/speech bus
+    speech_bus_inputs = ([src_audio_output] if src_audio_output else []) + speech_overlay_labels
+    if sidechain_duck_music and speech_bus_inputs and music_overlay_labels:
+        if len(speech_bus_inputs) > 1:
+            filter_parts.append(
+                f"{''.join(speech_bus_inputs)}amix=inputs={len(speech_bus_inputs)}:duration=longest:normalize=0[speech_bus_raw]"
+            )
+            speech_bus = "[speech_bus_raw]"
+        else:
+            speech_bus = speech_bus_inputs[0]
+        filter_parts.append(f"{speech_bus}asplit=2[speech_mix][speech_sc]")
+
+        if len(music_overlay_labels) > 1:
+            filter_parts.append(
+                f"{''.join(music_overlay_labels)}amix=inputs={len(music_overlay_labels)}:duration=longest:normalize=0[music_bus_raw]"
+            )
+            music_bus = "[music_bus_raw]"
+        else:
+            music_bus = music_overlay_labels[0]
+
+        filter_parts.append(
+            f"{music_bus}[speech_sc]sidechaincompress=threshold=0.03:ratio=4.0:attack=40:release=350:makeup=1[music_ducked]"
+        )
+        final_mix_inputs = ["[speech_mix]", "[music_ducked]"] + other_overlay_labels
+        filter_parts.append(
+            f"{''.join(final_mix_inputs)}amix=inputs={len(final_mix_inputs)}:duration=longest:normalize=0[outa]"
+        )
+        audio_output = "[outa]"
+    elif len(all_audio_inputs) > 1:
         mix_filter = f"{''.join(all_audio_inputs)}amix=inputs={len(all_audio_inputs)}:duration=longest:normalize=0[outa]"
         filter_parts.append(mix_filter)
         audio_output = "[outa]"

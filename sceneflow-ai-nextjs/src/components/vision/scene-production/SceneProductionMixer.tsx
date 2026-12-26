@@ -8937,17 +8937,22 @@ export function SceneProductionMixer({
                   <SelectValue placeholder="Volume Level">
                     {loudnessTarget === 'broadcast-24lkfs'
                       ? 'Volume: TV & Cinema'
-                      : loudnessTarget === 'web-14lufs'
-                        ? 'Volume: Web & Social'
-                        : 'Volume: Original Mix'}
+                      : loudnessTarget === 'podcast-16lufs'
+                        ? 'Volume: Podcast (-16 LUFS)'
+                        : loudnessTarget === 'web-14lufs'
+                          ? 'Volume: Web & Social'
+                          : 'Volume: Original Mix'}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="web-14lufs" title="-14 LUFS loudness normalization (EBU R128 web & streaming standard)">
-                    Web &amp; Social (Standard Volume)
+                    Web &amp; Social (-14 LUFS · YouTube)
+                  </SelectItem>
+                  <SelectItem value="podcast-16lufs" title="-16 LUFS loudness normalization (Apple Podcasts & Spotify stereo standard)">
+                    Podcast Studio (-16 LUFS)
                   </SelectItem>
                   <SelectItem value="broadcast-24lkfs" title="-24 LKFS loudness normalization (EBU R128 broadcast TV & theatrical standard)">
-                    TV &amp; Cinema (Wide Dynamic Range)
+                    TV &amp; Cinema (-24 LKFS)
                   </SelectItem>
                   <SelectItem value="off" title="Unnormalized raw mix — no automatic LUFS loudness normalization">
                     Original Mix (No Auto-Leveling)

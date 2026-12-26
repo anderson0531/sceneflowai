@@ -450,11 +450,13 @@ def main():
             log(f"  Watermark text: {watermark.get('text', '')[:30]}")
             log(f"  Watermark anchor: {watermark.get('anchor')}")
         aspect_ratio = job_spec.get('aspectRatio') or '16:9'
-        log(f"Aspect ratio: {aspect_ratio}")
+        portrait_framing_mode = job_spec.get('portraitFramingMode')
+        sidechain_duck_music = bool(job_spec.get('sidechainDuckMusic'))
+        log(f"Aspect ratio: {aspect_ratio} (portraitFramingMode={portrait_framing_mode}, sidechainDuckMusic={sidechain_duck_music})")
         render_video_concatenation(job_id, video_segments, audio_clips, output_path_gcs, 
                                    resolution, fps, callback_url, include_segment_audio, segment_audio_volume,
                                    text_overlays, watermark, encode_quality, scene_end_transition, aspect_ratio,
-                                   scene_intro_transition, loudness_target)
+                                   scene_intro_transition, loudness_target, portrait_framing_mode, sidechain_duck_music)
     else:
         # Ken Burns mode (for project renders with images)
         segments = job_spec.get('segments', [])
@@ -536,7 +538,8 @@ def render_video_concatenation(job_id: str, video_segments: list, audio_clips: l
                                text_overlays: list = None, watermark: dict = None,
                                encode_quality: str = 'delivery', scene_end_transition: dict = None,
                                aspect_ratio: str = '16:9', scene_intro_transition: dict = None,
-                               loudness_target: str = None):
+                               loudness_target: str = None, portrait_framing_mode: str = None,
+                               sidechain_duck_music: bool = False):
     """Render by concatenating video segments with audio mixing, text overlays, and watermark."""
     
     if text_overlays is None:
@@ -677,6 +680,8 @@ def render_video_concatenation(job_id: str, video_segments: list, audio_clips: l
         include_segment_audio=include_segment_audio,
         scene_end_transition=end_for_cmd,
         scene_intro_transition=scene_intro_transition,
+        portrait_framing_mode=portrait_framing_mode,
+        sidechain_duck_music=sidechain_duck_music,
     )
     if copy_block:
         log(f"Stream copy rejected: {copy_block}")
@@ -697,6 +702,8 @@ def render_video_concatenation(job_id: str, video_segments: list, audio_clips: l
             scene_intro_transition=scene_intro_transition,
             loudness_target=loudness_target,
             probes=probes,
+            portrait_framing_mode=portrait_framing_mode,
+            sidechain_duck_music=sidechain_duck_music,
         )
     else:
         full_block = full_stream_copy_block_reason(

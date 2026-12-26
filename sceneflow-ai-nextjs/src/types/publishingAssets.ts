@@ -204,4 +204,10 @@ export const DELIVERY_PRESET_RESOLUTION: Record<StreamDeliveryPreset, StreamDeli
   premium: '4K',
 }
 
-export type PublishingLibraryTab = 'streams' | 'screening' | 'promo' | 'youtube' | 'ship'
+export type PublishingLibraryTab =
+  | 'streams'
+  | 'screening'
+  | 'promo'
+  | 'youtube'
+  | 'ship'
+  | 'creator'

@@ -2004,22 +2004,28 @@ export function ScenePreviewPlayer({
     const targetLabel =
       loudnessTarget === 'broadcast-24lkfs'
         ? '-24.0 LKFS'
-        : loudnessTarget === 'web-14lufs'
-          ? '-14.0 LUFS'
-          : 'UNNORM'
+        : loudnessTarget === 'podcast-16lufs'
+          ? '-16.0 LUFS'
+          : loudnessTarget === 'web-14lufs'
+            ? '-14.0 LUFS'
+            : 'UNNORM'
     const friendlyLabel = isMuted
       ? 'Muted'
       : loudnessTarget === 'broadcast-24lkfs'
         ? 'TV Volume'
-        : loudnessTarget === 'web-14lufs'
-          ? 'Web Volume'
-          : 'Original Mix'
+        : loudnessTarget === 'podcast-16lufs'
+          ? 'Podcast Volume'
+          : loudnessTarget === 'web-14lufs'
+            ? 'Web Volume'
+            : 'Original Mix'
     const technicalTarget =
       loudnessTarget === 'broadcast-24lkfs'
         ? '-24.0 LKFS (EBU R128 Broadcast)'
-        : loudnessTarget === 'web-14lufs'
-          ? '-14.0 LUFS (EBU R128 Web/Streaming)'
-          : 'Unnormalized Raw Mix'
+        : loudnessTarget === 'podcast-16lufs'
+          ? '-16.0 LUFS (Apple / Spotify Podcast)'
+          : loudnessTarget === 'web-14lufs'
+            ? '-14.0 LUFS (EBU R128 Web/Streaming)'
+            : 'Unnormalized Raw Mix'
     if (isMuted || !isPlaying) {
       return {
         leftPct: 4,
@@ -2085,11 +2091,25 @@ export function ScenePreviewPlayer({
     // Add organic syllable/transients modulation based on currentTime
     const modL = 0.88 + 0.12 * Math.abs(Math.sin(currentTime * 19.3))
     const modR = 0.88 + 0.12 * Math.abs(Math.cos(currentTime * 17.1 + 0.7))
-    const normClamp = loudnessTarget === 'broadcast-24lkfs' ? 0.72 : loudnessTarget === 'web-14lufs' ? 0.86 : 0.96
+    const normClamp =
+      loudnessTarget === 'broadcast-24lkfs'
+        ? 0.72
+        : loudnessTarget === 'podcast-16lufs'
+          ? 0.82
+          : loudnessTarget === 'web-14lufs'
+            ? 0.86
+            : 0.96
     const leftPct = Math.max(8, Math.min(98, Math.round(Math.min(energy * modL, normClamp) * 100)))
     const rightPct = Math.max(8, Math.min(98, Math.round(Math.min(energy * modR, normClamp) * 100)))
 
-    const baseLufs = loudnessTarget === 'broadcast-24lkfs' ? -24.0 : loudnessTarget === 'web-14lufs' ? -14.0 : -11.5
+    const baseLufs =
+      loudnessTarget === 'broadcast-24lkfs'
+        ? -24.0
+        : loudnessTarget === 'podcast-16lufs'
+          ? -16.0
+          : loudnessTarget === 'web-14lufs'
+            ? -14.0
+            : -11.5
     const liveDelta = energy > 0.05 ? (Math.sin(currentTime * 9.5) * 0.6) : -18.0
     const unit = loudnessTarget === 'broadcast-24lkfs' ? 'LKFS' : 'LUFS'
     const lufsReadout = energy > 0.05 ? `${(baseLufs + liveDelta).toFixed(1)} ${unit}` : `-∞ ${unit}`

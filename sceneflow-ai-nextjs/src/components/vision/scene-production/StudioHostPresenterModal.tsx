@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/Button'
 import {
+  Camera,
   Check,
   CheckCircle2,
   Film,
@@ -19,6 +20,7 @@ import {
   Loader2,
   Mic,
   RefreshCw,
+  Scissors,
   Sparkles,
   Square,
   Upload,
@@ -38,6 +40,13 @@ import {
   type StudioVoicePresetId,
 } from '@/lib/vision/desktopCameraStudioEngine'
 import { getKlingCreditsForGeneration } from '@/lib/credits/creditCosts'
+import {
+  DEFAULT_THREE_CAM_PACK,
+  VIRTUAL_CAMERA_ANGLES,
+  type VirtualCameraAngleId,
+} from '@/lib/creator/multiCamVirtualStudio'
+import { loadLocalBrandKit, saveLocalBrandKit } from '@/lib/creator/brandKit'
+import { TextBasedRoughCutModal } from './TextBasedRoughCutModal'
 
 export interface StudioHostCharacterOption {
   id: string
@@ -285,6 +294,12 @@ export function StudioHostPresenterModal({
   const [uploadingClosingPlate, setUploadingClosingPlate] = useState(false)
   const [composingPlate, setComposingPlate] = useState(false)
   const [composingClosingPlate, setComposingClosingPlate] = useState(false)
+  const [generatingMultiCamPack, setGeneratingMultiCamPack] = useState(false)
+  const [virtualCamPlates, setVirtualCamPlates] = useState<
+    Partial<Record<VirtualCameraAngleId, string>>
+  >(() => loadLocalBrandKit().virtualCameraPlates || {})
+  const [activeCamAngle, setActiveCamAngle] = useState<VirtualCameraAngleId | null>(null)
+  const [roughCutOpen, setRoughCutOpen] = useState(false)
 
   // ---- Step 2: All 4 Voice Options ----
   const [voiceTab, setVoiceTab] = useState<'existing' | 'ai' | 'cloned' | 'mic'>(() =>
@@ -509,6 +524,60 @@ export function StudioHostPresenterModal({
     },
     [hostPlateUrl, locationReferences, selectedLocationId, plateFraming, actingDirection, projectId, sceneId]
   )
+
+  // ---- Pillar 2: Generate 3-Angle Multi-Cam Virtual Studio Pack (2K) ----
+  const handleGenerateMultiCamPack = useCallback(async () => {
+    if (!hostPlateUrl) {
+      toast.error('Upload or pick a Host Photo first')
+      return
+    }
+    setGeneratingMultiCamPack(true)
+    try {
+      const selectedLoc = locationReferences.find((l) => l.id === selectedLocationId)
+      const res = await fetch('/api/vision/compose-host-plate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          hostPhotoUrl: hostPlateUrl,
+          studioLocationUrl: selectedLoc?.imageUrl,
+          studioLocationName: selectedLoc?.locationDisplay || selectedLoc?.location,
+          generateAnglePack: true,
+          angles: DEFAULT_THREE_CAM_PACK,
+          directionNote: actingDirection,
+          projectId,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.anglePlates) {
+        throw new Error(data?.error || 'Failed to generate 3-Angle Virtual Studio Pack')
+      }
+      const nextPlates: Partial<Record<VirtualCameraAngleId, string>> = {
+        ...virtualCamPlates,
+        ...data.anglePlates,
+      }
+      setVirtualCamPlates(nextPlates)
+      const kit = loadLocalBrandKit()
+      saveLocalBrandKit({
+        ...kit,
+        primaryHostPhotoUrl: hostPlateUrl,
+        defaultStudioLocationUrl: selectedLoc?.imageUrl ?? kit.defaultStudioLocationUrl,
+        defaultStudioLocationName:
+          selectedLoc?.locationDisplay || selectedLoc?.location || kit.defaultStudioLocationName,
+        virtualCameraPlates: nextPlates,
+      })
+      const firstAngle = DEFAULT_THREE_CAM_PACK[0]
+      if (nextPlates[firstAngle]) {
+        setHostPlateUrl(nextPlates[firstAngle]!)
+        setActiveCamAngle(firstAngle)
+        setStageView('plate')
+      }
+      toast.success('3-Angle Virtual Studio Pack (Cam A / B / C · 2K) locked & saved to Brand Kit!')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Multi-Cam pack generation failed')
+    } finally {
+      setGeneratingMultiCamPack(false)
+    }
+  }, [hostPlateUrl, locationReferences, selectedLocationId, actingDirection, projectId, virtualCamPlates])
 
   // ---- Audio Upload Helper ----
   const uploadAudioBlob = useCallback(
@@ -1140,14 +1209,16 @@ export function StudioHostPresenterModal({
               )}
 
               {/* Busy overlay */}
-              {(isGenerating || composingPlate || composingClosingPlate) && (
+              {(isGenerating || composingPlate || composingClosingPlate || generatingMultiCamPack) && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/75 backdrop-blur-sm p-4 text-center">
                   <Loader2 className="h-7 w-7 animate-spin text-cyan-400" />
                   <p className="text-xs font-medium text-white max-w-sm">
                     {statusMessage ||
-                      (composingClosingPlate
-                        ? 'Generating matched 2K Closing Pose with Nano Banana 3…'
-                        : 'Compositing & relighting 2K Host Plate inside Continuity Studio Set…')}
+                      (generatingMultiCamPack
+                        ? 'Shooting matched 3-Angle Multi-Cam Virtual Studio Pack (Wide Desk, Close-Up, 45° Side · 2K)…'
+                        : composingClosingPlate
+                          ? 'Generating matched 2K Closing Pose with Nano Banana 3…'
+                          : 'Compositing & relighting 2K Host Plate inside Continuity Studio Set…')}
                   </p>
                 </div>
               )}
@@ -1288,7 +1359,7 @@ export function StudioHostPresenterModal({
                   <Button
                     type="button"
                     size="sm"
-                    disabled={composingPlate || !hostPlateUrl}
+                    disabled={composingPlate || generatingMultiCamPack || !hostPlateUrl}
                     onClick={() => void handleComposeHostPlate('opening')}
                     className="h-7 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px]"
                   >
@@ -1298,6 +1369,22 @@ export function StudioHostPresenterModal({
                       <Sparkles className="mr-1 h-3 w-3" />
                     )}
                     Relight in Studio Set (2K)
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={generatingMultiCamPack || composingPlate || !hostPlateUrl}
+                    onClick={() => void handleGenerateMultiCamPack()}
+                    className="h-7 border-cyan-500/50 bg-cyan-500/15 text-[11px] text-cyan-100 hover:bg-cyan-500/25"
+                    title="Generate 3 matched 2K Virtual Studio cameras (Cam A Wide Desk, Cam B Tight Close-Up, Cam C 45° Side Angle) locked to this exact studio set"
+                  >
+                    {generatingMultiCamPack ? (
+                      <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                    ) : (
+                      <Camera className="mr-1 h-3 w-3" />
+                    )}
+                    3-Cam Virtual Studio Pack (45 cr)
                   </Button>
                   {onSaveStudioLocation && hostPlateUrl && (
                     <Button
@@ -1318,6 +1405,50 @@ export function StudioHostPresenterModal({
                     </Button>
                   )}
                 </div>
+
+                {/* Pillar 2: Multi-Cam Virtual Studio Switcher */}
+                {Object.keys(virtualCamPlates).length > 0 && (
+                  <div className="pt-2 border-t border-indigo-500/20 space-y-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300 flex items-center gap-1">
+                      <Camera className="h-3 w-3" />
+                      Multi-Cam Virtual Studio Angles (Saved in Show Brand Kit)
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {DEFAULT_THREE_CAM_PACK.map((angleId) => {
+                        const url = virtualCamPlates[angleId]
+                        const spec = VIRTUAL_CAMERA_ANGLES[angleId]
+                        if (!url) return null
+                        const isSelected = hostPlateUrl === url || activeCamAngle === angleId
+                        return (
+                          <button
+                            key={angleId}
+                            type="button"
+                            onClick={() => {
+                              setHostPlateUrl(url)
+                              setActiveCamAngle(angleId)
+                              setStageView('plate')
+                            }}
+                            className={cn(
+                              'overflow-hidden rounded-lg border text-left transition',
+                              isSelected
+                                ? 'border-cyan-400 ring-1 ring-cyan-400/60 bg-cyan-500/10'
+                                : 'border-slate-700/80 bg-slate-950/70 hover:border-slate-500'
+                            )}
+                          >
+                            <img
+                              src={url}
+                              alt={spec.camLabel}
+                              className="aspect-video w-full object-cover"
+                            />
+                            <div className="px-1.5 py-1 text-[9px] font-medium text-slate-200 truncate">
+                              {spec.camLabel}
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Bookend F2V Closing Plate controls */}
                 {engine === 'kling_f2v_lipsync' && (
@@ -1738,9 +1869,22 @@ export function StudioHostPresenterModal({
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                       <span className="truncate">{activeAudioLabel || 'Voice Track Ready'}</span>
                     </span>
-                    <span className="shrink-0 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-200">
-                      {formatSec(activeAudioDurationSec)}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setRoughCutOpen(true)}
+                        className="h-6 border-emerald-500/40 bg-emerald-500/10 px-2 text-[10px] text-emerald-200 hover:bg-emerald-500/20"
+                        title="Open Text-Based Rough-Cut Editor to remove silences, um/uh fillers, and false starts"
+                      >
+                        <Scissors className="mr-1 h-3 w-3" />
+                        Rough-Cut Polish
+                      </Button>
+                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-200">
+                        {formatSec(activeAudioDurationSec)}
+                      </span>
+                    </div>
                   </div>
                   <audio
                     key={activeAudioUrl}
@@ -1954,6 +2098,23 @@ export function StudioHostPresenterModal({
           </div>
         </div>
       </DialogContent>
+      {activeAudioUrl && (
+        <TextBasedRoughCutModal
+          open={roughCutOpen}
+          onOpenChange={setRoughCutOpen}
+          audioUrl={activeAudioUrl}
+          projectId={projectId}
+          language={targetLanguage}
+          onApplyPolishedAudio={(polished) => {
+            setActiveAudioUrl(polished.audioUrl)
+            setActiveAudioDurationSec(Math.max(2, Math.round(polished.durationSec)))
+            setActiveAudioLabel(
+              `Rough-Cut Polished (${formatSec(polished.durationSec)} · cut ${polished.savedSec}s)`
+            )
+            setActiveVoiceSource('recorded_voice')
+          }}
+        />
+      )}
     </Dialog>
   )
 }

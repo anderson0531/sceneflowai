@@ -1274,8 +1274,11 @@ export function AudioTimeline({
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <label className="text-[9px] font-medium text-gray-500 uppercase">Duration</label>
                   {segData.assetType === 'video' ? (
-                    <span className="text-[8px] text-amber-400" title="Video segments are limited to 8 seconds (Veo 3.1 limit)">
-                      max 8s
+                    <span
+                      className="text-[8px] text-amber-400"
+                      title="AI video clips support up to 15s; Live Studio & Kling Avatar shots are uncapped"
+                    >
+                      15s AI · ∞ Live
                     </span>
                   ) : (
                     <span className="text-[8px] text-emerald-400" title="Image keyframes have no duration limit">

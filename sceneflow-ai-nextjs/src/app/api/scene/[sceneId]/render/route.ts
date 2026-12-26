@@ -389,6 +389,11 @@ export async function POST(
       sceneIntroTransition: body.sceneIntroTransition,
       sceneEndTransition: body.sceneEndTransition,
       loudnessTarget: body.loudnessTarget ?? body.audioConfig?.loudnessTarget,
+      portraitFramingMode: (body as { portraitFramingMode?: SceneRenderJobSpec['portraitFramingMode'] }).portraitFramingMode,
+      sidechainDuckMusic: Boolean(
+        (body as { sidechainDuckMusic?: boolean }).sidechainDuckMusic ??
+          body.audioConfig?.autoDuckMusic
+      ),
     }
     
     console.log(`[SceneRender] Job spec created:`, {

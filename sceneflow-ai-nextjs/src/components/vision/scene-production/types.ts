@@ -1814,7 +1814,7 @@ export type ShotHoldStyle = 'freeze' | 'push' | 'pingpong'
 export type ShotPreHoldStyle = 'freeze' | 'push'
 
 /** Master loudness normalization target for export & preview */
-export type MixerLoudnessTarget = 'web-14lufs' | 'broadcast-24lkfs' | 'off'
+export type MixerLoudnessTarget = 'web-14lufs' | 'podcast-16lufs' | 'broadcast-24lkfs' | 'off'
 
 /** Per-beat audio & temporal pacing settings in the Production Mixer */
 export interface MixerSegmentAudioConfig {
