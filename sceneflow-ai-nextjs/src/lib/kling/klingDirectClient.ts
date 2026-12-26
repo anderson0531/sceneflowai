@@ -25,6 +25,7 @@ import {
 } from './config'
 import {
   KLING_DUAL_IMAGE_PRESETS,
+  type KlingAvatarInput,
   type KlingImageListEntry,
   type KlingModelId,
   type KlingQuality,
@@ -34,7 +35,7 @@ import {
   type KlingWebhookPayload,
 } from './types'
 
-export type { KlingVideoInput } from './types'
+export type { KlingAvatarInput, KlingVideoInput } from './types'
 
 type KlingTaskStatus = 'submitted' | 'processing' | 'succeed' | 'failed'
 
@@ -47,7 +48,7 @@ interface KlingTaskResponse {
     task_status_msg?: string
     element_id?: string
     task_result?: {
-      videos?: Array<{ url?: string; id?: string }>
+      videos?: Array<{ url?: string; id?: string; duration?: string | number }>
       images?: Array<{ url?: string; id?: string }>
     }
   }
@@ -284,9 +285,16 @@ async function klingGet(
   return json
 }
 
+export type KlingTaskEndpoint =
+  | 'text2video'
+  | 'image2video'
+  | 'video-extend'
+  | 'lip-sync'
+  | 'avatar/image2video'
+
 export async function pollKlingTask(
   taskId: string,
-  endpoint: 'text2video' | 'image2video' | 'video-extend' | 'lip-sync',
+  endpoint: KlingTaskEndpoint,
   maxWaitSec = 300,
   intervalMs = 5000,
   byokCredential?: ResolvedKlingCredential
@@ -297,11 +305,11 @@ export async function pollKlingTask(
 
 export async function pollKlingTaskResult(
   taskId: string,
-  endpoint: 'text2video' | 'image2video' | 'video-extend' | 'lip-sync',
+  endpoint: KlingTaskEndpoint,
   maxWaitSec = 300,
   intervalMs = 5000,
   byokCredential?: ResolvedKlingCredential
-): Promise<KlingPollResult> {
+): Promise<KlingPollResult & { durationSec?: number }> {
   const deadline = Date.now() + maxWaitSec * 1000
 
   while (Date.now() < deadline) {
@@ -311,9 +319,12 @@ export async function pollKlingTaskResult(
     if (status === 'succeed') {
       const videoUrl = extractKlingVideoUrl(json.data)
       if (!videoUrl) throw new Error('Kling task succeeded without video URL')
+      const rawDur = json.data?.task_result?.videos?.[0]?.duration
+      const parsedDur = rawDur != null ? Number(rawDur) : NaN
       return {
         videoUrl,
         videoId: extractKlingVideoId(json.data),
+        durationSec: Number.isFinite(parsedDur) && parsedDur > 0 ? parsedDur : undefined,
       }
     }
 
@@ -778,6 +789,75 @@ export async function runKlingLipSync(
   const res = await fetch(outUrl)
   if (!res.ok) throw new Error(`Kling lip-sync download failed: ${res.status}`)
   return Buffer.from(await res.arrayBuffer())
+}
+
+/** Exported for unit tests — builds official POST /v1/videos/avatar/image2video payload. */
+export function buildKlingAvatarBody(
+  input: KlingAvatarInput,
+  resolvedImage: string
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    image: resolvedImage,
+    sound_file: input.soundFile.trim(),
+    mode: input.mode === 'std' ? 'std' : 'pro',
+  }
+  if (input.prompt?.trim()) {
+    body.prompt = truncatePrompt(input.prompt.trim(), 2500)
+  }
+  if (input.webhookUrl?.trim()) {
+    body.callback_url = input.webhookUrl.trim()
+  }
+  if (input.externalTaskId?.trim()) {
+    body.external_task_id = input.externalTaskId.trim()
+  }
+  return body
+}
+
+export async function submitKlingAvatar(
+  input: KlingAvatarInput & { byokCredential?: ResolvedKlingCredential }
+): Promise<KlingSubmitResult> {
+  if (!hasResolvedKlingCredentials(input.byokCredential)) {
+    throw new Error('Direct Kling credentials are not configured')
+  }
+  if (!input.image?.trim()) {
+    throw new Error('Host portrait image is required for Kling Avatar')
+  }
+  if (!input.soundFile?.trim()) {
+    throw new Error('Driving voice audio URL is required for Kling Avatar')
+  }
+
+  const resolvedImage = await resolveImageForKling(input.image.trim(), input.byokCredential)
+  const body = buildKlingAvatarBody(input, resolvedImage)
+  const create = await klingRequest('/videos/avatar/image2video', body, input.byokCredential)
+  const taskId = create.data?.task_id
+  if (!taskId) {
+    throw new Error('Kling Avatar task created without task_id')
+  }
+  return {
+    taskId,
+    endpoint: 'avatar/image2video',
+    asyncMode: !!input.webhookUrl,
+  }
+}
+
+export async function runKlingAvatar(
+  input: KlingAvatarInput & { byokCredential?: ResolvedKlingCredential }
+): Promise<{ buffer: Buffer; durationSec?: number; videoId?: string }> {
+  const submit = await submitKlingAvatar(input)
+  const polled = await pollKlingTaskResult(
+    submit.taskId,
+    'avatar/image2video',
+    300,
+    5000,
+    input.byokCredential
+  )
+  const res = await fetch(polled.videoUrl)
+  if (!res.ok) throw new Error(`Kling Avatar video download failed: ${res.status}`)
+  return {
+    buffer: Buffer.from(await res.arrayBuffer()),
+    durationSec: polled.durationSec,
+    videoId: polled.videoId,
+  }
 }
 
 export async function downloadKlingVideoUrl(url: string): Promise<Buffer> {

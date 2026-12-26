@@ -205,6 +205,11 @@ import type { DetailedSceneDirection } from '@/types/scene-direction'
 import { translateGuideDialogueLine } from '@/lib/scene/translateGuideDialogue'
 import { mergeStreamSelectorLanguages } from '@/lib/streams/projectStreams'
 import { BeatVideoGallery, type BeatVideoClip } from './BeatVideoGallery'
+import type {
+  StudioHostAudioTrackOption,
+  StudioHostCharacterOption,
+  StudioHostClipAttachment,
+} from './StudioHostPresenterModal'
 import type { SegmentGuideContext } from '@/lib/vision/segmentConfigBuilder'
 import {
   buildConsolidatedTakeConfig,
@@ -3743,13 +3748,164 @@ export function DirectorConsoleRoot({
     return list
   }, [characters, effectiveGuideCharacters])
 
+  const studioHostCharacters = useMemo<StudioHostCharacterOption[]>(() => {
+    const src = (characters && characters.length > 0 ? characters : effectiveGuideCharacters) || []
+    const seen = new Set<string>()
+    const result: StudioHostCharacterOption[] = []
+    for (let idx = 0; idx < src.length; idx++) {
+      const c = src[idx] as Record<string, any>
+      const name = typeof c?.name === 'string' ? c.name.trim() : ''
+      if (!name || seen.has(name.toLowerCase())) continue
+      seen.add(name.toLowerCase())
+      const vc = (c?.voiceConfig || {}) as Record<string, any>
+      const voiceId =
+        (typeof vc?.voiceId === 'string' && vc.voiceId.trim()) ||
+        (typeof c?.voiceId === 'string' && c.voiceId.trim()) ||
+        (typeof c?.elevenLabsVoiceId === 'string' && c.elevenLabsVoiceId.trim()) ||
+        undefined
+      const voiceProvider: 'elevenlabs' | 'google' | undefined =
+        vc?.provider === 'google' || vc?.provider === 'elevenlabs'
+          ? vc.provider
+          : voiceId
+            ? 'elevenlabs'
+            : undefined
+      result.push({
+        id: typeof c?.id === 'string' && c.id ? c.id : `host-char-${idx}`,
+        name,
+        avatarUrl: typeof c?.referenceImage === 'string' ? c.referenceImage : undefined,
+        wardrobe:
+          (typeof c?.defaultWardrobe === 'string' && c.defaultWardrobe.trim()) ||
+          (typeof c?.wardrobe === 'string' && c.wardrobe.trim()) ||
+          undefined,
+        voiceProvider,
+        voiceId,
+        voiceName: typeof vc?.voiceName === 'string' ? vc.voiceName : undefined,
+        voicePrompt: typeof vc?.prompt === 'string' ? vc.prompt : undefined,
+        voiceStability: typeof vc?.stability === 'number' ? vc.stability : undefined,
+        voiceSimilarityBoost:
+          typeof vc?.similarityBoost === 'number' ? vc.similarityBoost : undefined,
+      })
+    }
+    return result
+  }, [characters, effectiveGuideCharacters])
+
+  const studioSceneAudioTracks = useMemo<StudioHostAudioTrackOption[]>(() => {
+    const tracks: StudioHostAudioTrackOption[] = []
+    const langNameFor = (code: string) => {
+      const norm = normalizeStreamLanguage(code) || 'en'
+      const match = SUPPORTED_LANGUAGES.find((l) => l.code === norm)
+      return match ? `${match.name} (${norm})` : norm.toUpperCase()
+    }
+
+    // 1. Collect Narration audio tracks across all languages
+    const narrationAudioMap = scene?.narrationAudio as
+      | Record<string, { url?: string; duration?: number }>
+      | undefined
+    if (narrationAudioMap && typeof narrationAudioMap === 'object') {
+      for (const [langCode, entry] of Object.entries(narrationAudioMap)) {
+        if (entry?.url) {
+          const normLang = normalizeStreamLanguage(langCode) || 'en'
+          tracks.push({
+            id: `narr-${normLang}`,
+            label: 'Scene Narration',
+            language: normLang,
+            languageLabel: langNameFor(normLang),
+            audioUrl: entry.url,
+            durationSec: typeof entry.duration === 'number' ? entry.duration : undefined,
+            text: typeof scene?.narration === 'string' ? scene.narration : undefined,
+            kind: 'narration',
+          })
+        }
+      }
+    } else if (typeof scene?.narrationAudioUrl === 'string' && scene.narrationAudioUrl) {
+      tracks.push({
+        id: 'narr-en',
+        label: 'Scene Narration',
+        language: 'en',
+        languageLabel: langNameFor('en'),
+        audioUrl: scene.narrationAudioUrl,
+        text: typeof scene?.narration === 'string' ? scene.narration : undefined,
+        kind: 'narration',
+      })
+    }
+
+    // 2. Collect Dialogue audio tracks across English and all translated dubbed languages
+    const dAudio = scene?.dialogueAudio
+    const pushDialogueEntries = (langCode: string, arr: Array<Record<string, any>>) => {
+      const normLang = normalizeStreamLanguage(langCode) || 'en'
+      arr.forEach((entry, idx) => {
+        const url =
+          (typeof entry?.audioUrl === 'string' && entry.audioUrl) ||
+          (typeof entry?.url === 'string' && entry.url) ||
+          ''
+        if (!url) return
+        const speaker =
+          (typeof entry?.character === 'string' && entry.character.trim()) ||
+          scene?.dialogue?.[idx]?.character ||
+          `Line ${idx + 1}`
+        const lineText =
+          (typeof entry?.line === 'string' && entry.line.trim()) ||
+          (typeof entry?.text === 'string' && entry.text.trim()) ||
+          scene?.dialogue?.[idx]?.line ||
+          scene?.dialogue?.[idx]?.text ||
+          undefined
+        tracks.push({
+          id: `dlg-${normLang}-${idx}`,
+          label: `${speaker} · Line ${idx + 1}`,
+          language: normLang,
+          languageLabel: langNameFor(normLang),
+          audioUrl: url,
+          durationSec: typeof entry?.duration === 'number' ? entry.duration : undefined,
+          character: speaker,
+          text: lineText,
+          kind: 'dialogue',
+        })
+      })
+    }
+
+    if (Array.isArray(dAudio)) {
+      pushDialogueEntries('en', dAudio as Array<Record<string, any>>)
+    } else if (dAudio && typeof dAudio === 'object') {
+      for (const [langCode, list] of Object.entries(dAudio)) {
+        if (Array.isArray(list)) {
+          pushDialogueEntries(langCode, list as Array<Record<string, any>>)
+        }
+      }
+    }
+
+    return tracks
+  }, [scene])
+
+  const handleAttachStudioHostClip = useCallback(
+    async (segmentId: string, attachment: StudioHostClipAttachment) => {
+      const newTake: import('./types').SceneSegmentTake = {
+        id: `studio-host-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        createdAt: new Date().toISOString(),
+        assetUrl: attachment.assetUrl,
+        videoUrl: attachment.assetUrl,
+        thumbnailUrl: attachment.hostPlateUrl,
+        durationSec: attachment.durationSec,
+        status: 'COMPLETE',
+        resolution: attachment.resolution,
+        qualityTier: attachment.quality === 'pro' ? 'premium' : 'fast',
+        notes: attachment.notes,
+      }
+      applyAppendedTakeLocally(segmentId, newTake, attachment.language)
+    },
+    [applyAppendedTakeLocally]
+  )
+
   const videoSection = (
     <div id={`director-console-${sceneId}`} className="scroll-mt-4">
       <BeatVideoGallery
         projectId={projectId}
+        sceneId={sceneId}
         locationReferences={locationReferences}
         hostWardrobes={studioHostWardrobes}
+        hostCharacters={studioHostCharacters}
+        sceneAudioTracks={studioSceneAudioTracks}
         onSaveStudioLocation={onSaveStudioLocation}
+        onAttachStudioHostClip={handleAttachStudioHostClip}
         clips={videoClips}
         toolbar={generateControls}
         aspectClass={aspectClass}

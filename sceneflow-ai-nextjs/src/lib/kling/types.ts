@@ -81,6 +81,24 @@ export const KLING_LONG_TAKE_MAX_SEC = 180
 /** Max dialogue audio length for long-form lip-sync overdub */
 export const KLING_LIPSYNC_MAX_SEC = 60
 
+/** Max driving audio length for Kling Avatar audio-driven portrait generation (2s–300s). */
+export const KLING_AVATAR_MAX_SEC = 300
+
+export type KlingAvatarMode = 'std' | 'pro'
+
+export interface KlingAvatarInput {
+  /** Public URL (or data URL) of the 2K/4K Studio Host Plate or portrait image. */
+  image: string
+  /** Public URL of driving speech audio (.mp3, .wav, .m4a, .aac) — 2s to 300s. */
+  soundFile: string
+  /** Optional acting, facial expression, and gesture direction (up to 2500 chars). */
+  prompt?: string
+  /** 'std' = 720p fast draft, 'pro' = 1080p broadcast final. */
+  mode?: KlingAvatarMode
+  webhookUrl?: string
+  externalTaskId?: string
+}
+
 export const KLING_MODEL_CATALOG: Record<
   KlingModelId,
   { label: string; /** Official klingai.com API model_name */ apiModelName: string; capabilities: KlingModelCapabilities }
@@ -244,7 +262,7 @@ export interface KlingVideoInput {
 
 export interface KlingSubmitResult {
   taskId: string
-  endpoint: 'text2video' | 'image2video' | 'video-extend' | 'lip-sync'
+  endpoint: 'text2video' | 'image2video' | 'video-extend' | 'lip-sync' | 'avatar/image2video'
   asyncMode: boolean
   /** Kling output video_id for chaining extends */
   videoId?: string

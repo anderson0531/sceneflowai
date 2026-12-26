@@ -186,6 +186,9 @@ export const VIDEO_CREDITS = {
   KLING_V3_OMNI_STD_10S: 224,
   KLING_V3_OMNI_4K_10S: 840,
   KLING_LIPSYNC_10S: 240,
+  /** Kling Avatar audio-driven portrait video (per second: std 720p vs pro 1080p) */
+  KLING_AVATAR_STD_PER_SEC: 18,
+  KLING_AVATAR_PRO_PER_SEC: 28,
 
   /** Multiplatform aggregator video (Renderful/Pollo) — baseline 8s clip */
   AGGREGATOR_VIDEO_8S: 200,
@@ -209,7 +212,7 @@ export function getKlingCreditsForGeneration(args: {
   model?: string
   quality?: KlingCreditQuality
   durationSeconds?: number
-  operation?: 'video' | 'lipsync'
+  operation?: 'video' | 'lipsync' | 'avatar'
   audio?: boolean
   voiceControl?: boolean
   referenceImageCount?: number
@@ -218,6 +221,14 @@ export function getKlingCreditsForGeneration(args: {
   const duration = Math.max(3, args.durationSeconds ?? 10)
   const quality = args.quality ?? 'pro'
   const model = (args.model || 'kling-v3-omni').toLowerCase()
+
+  if (args.operation === 'avatar') {
+    const perSec =
+      quality === 'std'
+        ? VIDEO_CREDITS.KLING_AVATAR_STD_PER_SEC
+        : VIDEO_CREDITS.KLING_AVATAR_PRO_PER_SEC
+    return Math.max(perSec * 3, Math.round(duration * perSec))
+  }
 
   if (args.operation === 'lipsync') {
     return duration >= 8 ? VIDEO_CREDITS.KLING_LIPSYNC_10S : Math.round(VIDEO_CREDITS.KLING_LIPSYNC_10S * 0.6)

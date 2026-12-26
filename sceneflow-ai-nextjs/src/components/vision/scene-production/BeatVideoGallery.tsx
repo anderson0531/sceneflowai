@@ -20,6 +20,7 @@ import {
   Sparkles,
   Subtitles,
   Upload,
+  UserCheck,
   Video,
   Wand2,
 } from 'lucide-react'
@@ -45,6 +46,12 @@ import {
 } from '@/components/vision/scene-production/SceneBeatStage'
 import type { DirectorQueueItem, SceneSegment, SegmentUploadOptions } from './types'
 import { DesktopCameraStudioModal } from './DesktopCameraStudioModal'
+import {
+  StudioHostPresenterModal,
+  type StudioHostAudioTrackOption,
+  type StudioHostCharacterOption,
+  type StudioHostClipAttachment,
+} from './StudioHostPresenterModal'
 import { isLiveStudioSegment, isUncappedDurationSegment } from '@/lib/production/productionStrategy'
 import type {
   StudioHostWardrobeHint,
@@ -229,6 +236,17 @@ interface BeatVideoGalleryProps {
     imageUrl: string
     description?: string
   }) => Promise<void> | void
+  /** Scene ID passed into 2K Studio Host Presenter modal for credit/asset routing. */
+  sceneId?: string
+  /** Project cast/host characters with portraits and cloned voices for 2K Studio Host Presenter. */
+  hostCharacters?: StudioHostCharacterOption[]
+  /** Scene dialogue & narration audio tracks across English and all dubbed languages. */
+  sceneAudioTracks?: StudioHostAudioTrackOption[]
+  /** Persist a generated 2K Studio Host clip onto the beat (English master or dubbed language stream). */
+  onAttachStudioHostClip?: (
+    segmentId: string,
+    attachment: StudioHostClipAttachment
+  ) => Promise<void> | void
 }
 
 export function BeatVideoGallery({
@@ -276,6 +294,10 @@ export function BeatVideoGallery({
   locationReferences = [],
   hostWardrobes = [],
   onSaveStudioLocation,
+  sceneId,
+  hostCharacters = [],
+  sceneAudioTracks = [],
+  onAttachStudioHostClip,
 }: BeatVideoGalleryProps) {
   const [selectedKey, setSelectedKey] = useState<string | null>(clips[0]?.key ?? null)
   const [attention, setAttention] = useState<VideoAttentionFilter>('all')
@@ -284,6 +306,7 @@ export function BeatVideoGallery({
   const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false)
   const [extractingClipEndBeatId, setExtractingClipEndBeatId] = useState<string | null>(null)
   const [cameraStudioOpen, setCameraStudioOpen] = useState(false)
+  const [hostPresenterOpen, setHostPresenterOpen] = useState(false)
   const previewVideoRef = useRef<HTMLVideoElement>(null)
   const previewStageRef = useRef<HTMLDivElement>(null)
 
@@ -1632,6 +1655,23 @@ export function BeatVideoGallery({
                       Record Camera
                     </Button>
                   )}
+                  {previewSegment && onAttachStudioHostClip && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 shrink-0 border-cyan-500/45 bg-cyan-500/10 text-[10px] text-cyan-200 hover:bg-cyan-500/20"
+                      title={
+                        languageStream
+                          ? `2K Studio Host Presenter: re-sync or generate ${languageName} dubbed lip-synced presenter shot`
+                          : '2K Studio Host Presenter: animate a crisp 2K+ host photo with AI Voice, Cloned Voice, Dubbed Track, or Broadcast Mic (Kling Avatar / 10s Bookend F2V)'
+                      }
+                      onClick={() => setHostPresenterOpen(true)}
+                    >
+                      <UserCheck className="mr-1 h-3 w-3" />
+                      {languageStream ? `Host Dub (${streamCode.toUpperCase()})` : '2K Host Studio'}
+                    </Button>
+                  )}
                   {previewSegment && onUpload && !languageStream && (
                     <Button
                       type="button"
@@ -1846,6 +1886,26 @@ export function BeatVideoGallery({
               captureMode: 'live_studio',
             })
           }}
+        />
+      )}
+      {previewSegment && onAttachStudioHostClip && (
+        <StudioHostPresenterModal
+          open={hostPresenterOpen}
+          onOpenChange={setHostPresenterOpen}
+          segment={previewSegment}
+          projectId={projectId}
+          sceneId={sceneId}
+          beatLabel={preview?.label}
+          beatNumber={preview?.beatNumber}
+          streamLanguage={streamLanguage}
+          f2vStartUrl={preview?.f2vStartUrl ?? preview?.thumbnailUrl}
+          f2vEndUrl={preview?.f2vEndUrl}
+          existingVideoUrl={previewVideoUrl}
+          locationReferences={locationReferences}
+          hostCharacters={hostCharacters}
+          sceneAudioTracks={sceneAudioTracks}
+          onSaveStudioLocation={onSaveStudioLocation}
+          onAttachClip={onAttachStudioHostClip}
         />
       )}
     </div>

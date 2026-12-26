@@ -30,6 +30,12 @@ import {
   needsStudioCanvasPipeline,
   resolveCanvasSafeBackgroundUrl,
 } from '@/lib/vision/desktopCameraStudioEngine'
+import { buildKlingAvatarBody } from '@/lib/kling/klingDirectClient'
+import { getKlingCreditsForGeneration, VIDEO_CREDITS } from '@/lib/credits/creditCosts'
+import {
+  CURATED_AI_STUDIO_VOICES,
+  encodeAudioBufferToWavBlob,
+} from '@/components/vision/scene-production/StudioHostPresenterModal'
 
 describe('Phase 1: Unified Production Strategy & Uncapped Live Studio Pipeline', () => {
   it('normalizes production strategy presets and resolves metadata cleanly', () => {
@@ -469,5 +475,121 @@ describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Gua
     expect(esJson.desktopStudioSpotlight?.headlineLead).not.toBe(
       enJson.desktopStudioSpotlight?.headlineLead
     )
+  })
+
+  it('builds Kling Avatar payloads & computes per-second credits for std (720p) and pro (1080p)', () => {
+    const body = buildKlingAvatarBody(
+      {
+        image: 'https://cdn.example.com/host-2k.png',
+        soundFile: 'https://cdn.example.com/voice.wav',
+        prompt: 'A'.repeat(3000),
+        mode: 'pro',
+        externalTaskId: 'host-seg-1',
+      },
+      'https://cdn.example.com/host-2k.png'
+    )
+    expect(body.image).toBe('https://cdn.example.com/host-2k.png')
+    expect(body.sound_file).toBe('https://cdn.example.com/voice.wav')
+    expect(body.mode).toBe('pro')
+    expect(body.external_task_id).toBe('host-seg-1')
+    expect(String(body.prompt).length).toBe(2500)
+
+    expect(VIDEO_CREDITS.KLING_AVATAR_STD_PER_SEC).toBe(18)
+    expect(VIDEO_CREDITS.KLING_AVATAR_PRO_PER_SEC).toBe(28)
+    expect(
+      getKlingCreditsForGeneration({ durationSeconds: 10, quality: 'std', operation: 'avatar' })
+    ).toBe(180)
+    expect(
+      getKlingCreditsForGeneration({ durationSeconds: 10, quality: 'pro', operation: 'avatar' })
+    ).toBe(280)
+    expect(
+      getKlingCreditsForGeneration({ durationSeconds: 1, quality: 'std', operation: 'avatar' })
+    ).toBe(54) // clamped to 3s minimum billed duration
+  })
+
+  it('encodes 48 kHz mono browser PCM audio into standard RIFF/WAVE blobs for Kling compatibility', async () => {
+    const sampleRate = 48000
+    const samples = new Float32Array([0, 0.5, -0.5, 1.0, -1.0, 0.25])
+    const mockBuffer = {
+      sampleRate,
+      length: samples.length,
+      numberOfChannels: 1,
+      getChannelData: () => samples,
+    } as unknown as AudioBuffer
+
+    const wavBlob = encodeAudioBufferToWavBlob(mockBuffer)
+    expect(wavBlob.type).toBe('audio/wav')
+    expect(wavBlob.size).toBe(44 + samples.length * 2)
+
+    const bytes = new Uint8Array(await wavBlob.arrayBuffer())
+    const header = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3])
+    const waveTag = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11])
+    expect(header).toBe('RIFF')
+    expect(waveTag).toBe('WAVE')
+    expect(CURATED_AI_STUDIO_VOICES.length).toBeGreaterThanOrEqual(8)
+  })
+
+  it('ships Phase 1 & Phase 2 Studio Host APIs with auth, credit metering, i18n, and 2K Continuity Relight', () => {
+    const avatarRoute = fs.readFileSync(
+      path.join(process.cwd(), 'src/app/api/kling/avatar/route.ts'),
+      'utf8'
+    )
+    const f2vLipsyncRoute = fs.readFileSync(
+      path.join(process.cwd(), 'src/app/api/kling/host-f2v-lipsync/route.ts'),
+      'utf8'
+    )
+    const composePlateRoute = fs.readFileSync(
+      path.join(process.cwd(), 'src/app/api/vision/compose-host-plate/route.ts'),
+      'utf8'
+    )
+
+    for (const src of [avatarRoute, f2vLipsyncRoute, composePlateRoute]) {
+      expect(src).toContain('getServerSession')
+      expect(src).toContain('CreditService.ensureCredits')
+      expect(src).toContain('CreditService.charge')
+      expect(src).toContain('resolveRequestStoryLocale')
+      expect(src).toContain('englishForModel')
+    }
+
+    expect(avatarRoute).toContain('runKlingAvatar')
+    expect(avatarRoute).toContain("operation: 'avatar'")
+    expect(f2vLipsyncRoute).toContain('runKlingVideo')
+    expect(f2vLipsyncRoute).toContain('runKlingLipSync')
+    expect(composePlateRoute).toContain("imageSize: '2K'")
+    expect(composePlateRoute).toContain("personGeneration: 'allow_adult'")
+    expect(composePlateRoute).toContain("pose === 'closing'")
+  })
+
+  it('wires StudioHostPresenterModal with all 4 voice options, Phase 2 relight, and multi-language dub streams', () => {
+    const modalSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/vision/scene-production/StudioHostPresenterModal.tsx'),
+      'utf8'
+    )
+    const gallerySrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/vision/scene-production/BeatVideoGallery.tsx'),
+      'utf8'
+    )
+    const consoleSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/vision/scene-production/DirectorConsoleImpl.tsx'),
+      'utf8'
+    )
+
+    // All 4 voice options + Phase 2 Continuity Relight + 3 motion engines
+    expect(modalSrc).toContain('/api/tts/google')
+    expect(modalSrc).toContain('/api/tts/elevenlabs')
+    expect(modalSrc).toContain('buildBroadcastVoiceGraph')
+    expect(modalSrc).toContain('encodeAudioBufferToWavBlob')
+    expect(modalSrc).toContain('/api/vision/compose-host-plate')
+    expect(modalSrc).toContain('/api/kling/avatar')
+    expect(modalSrc).toContain('/api/kling/host-f2v-lipsync')
+    expect(modalSrc).toContain('/api/kling/lipsync/segment')
+
+    // Gallery & DirectorConsole integration (works on English master + dubbed language streams)
+    expect(gallerySrc).toContain('StudioHostPresenterModal')
+    expect(gallerySrc).toContain('2K Host Studio')
+    expect(gallerySrc).toContain('Host Dub')
+    expect(consoleSrc).toContain('studioHostCharacters')
+    expect(consoleSrc).toContain('studioSceneAudioTracks')
+    expect(consoleSrc).toContain('handleAttachStudioHostClip')
   })
 })
