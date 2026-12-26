@@ -6633,37 +6633,122 @@
     "expandVideo": "Video uitvouwen"
   },
   "desktopStudioSpotlight": {
-    "ariaLabel": "Ingebouwde Desktop Camera- & Teleprompter-studio",
-    "badge": "Ingebouwde Desktop Studio · Podcasts & hybride creators",
-    "noCapBadge": "Geen 15s-limiet · $0 visuele compute",
-    "headlineLead": "Neem live podcasts & host-A-roll direct op in SceneFlow —",
-    "headlineAccent": "Geen externe tools nodig.",
-    "subtitle": "Gebouwd voor videopodcasters, commentaarkanalen, docenten en hybride showrunners. Neem ongeknipte camera-, scherm- of Scherm + Cam PiP-opnames direct op in je script-beats met live opnameregie, Continuity Location-sets, uiterlijkfilters en Broadcast Voice EQ — naadloos gemixt met 4K-stills en AI-B-roll op één tijdlijn.",
-    "workflowStrip": "Live Shot-regie in script → Ongeknipte desktop-takes opnemen (500 MB direct) → Auto-onderdrukking van dubbele TTS & mix met 4K-stills + Motion B-roll → Masteren & dubben in 70+ talen",
+    "ariaLabel": "Ingebouwde desktopcamera, teleprompter & 2K-presentatiestudio",
+    "badge": "Ingebouwde desktopopname & 2K-hoststudio",
+    "noCapBadge": "1080p GPU WebGL · Geen limiet van 15 seconden · Geen heropnames nodig",
+    "headlineLead": "Neem live studio-A-roll op of animeer 2K-achtergrondbeelden van de presentator —",
+    "headlineAccent": "Stack zonder externe tools.",
+    "subtitle": "Ontworpen voor videopodcasts, commentaarkanalen, onderwijzers en makers van hybride programma's. Neem haarscherpe beelden op (1080p/30fps) van camera, scherm of zwevende PiP, perfect afgestemd op je script, dankzij AI-segmentatie op de achtergrond, 48 kHz broadcast-audioprocessing en een teleprompter die op de lens is uitgelijnd. Of sla cameropnames volledig over met onze 2K-presentator (waarbij elk audiospoor — AI, gekloond, nagesynchroniseerd of microfoonopname — een Kling-avatar en een 'bookend'-video van 10 seconden aanstuurt).",
+    "workflowStrip": "Regie van live-opname → Opname in 1080p WebGL / zwevende PiP OF 2K-hostplate (AI · gekloond · nagesynchroniseerd · 48 kHz-microfoon) → Verfijning van de ruwe montage & virtuele camerahoeken (3 camera's) → Mixen, masteren & wereldwijd leveren",
     "cards": [
       {
         "id": "capture",
-        "title": "Onbegrensde Camera, Scherm & Cam PiP",
-        "description": "Neem 1080p talking-head A-roll, schermdemo’s of ronde Scherm + Cam PiP direct op in elke shot-kluis — zonder 15-secondenlimiet en met directe 500 MB upload."
+        "title": "1080p GPU WebGL & zwevend PiP-dock",
+        "description": "Vertragingsvrije opname van camera, scherm en ronde PiP (1080p/30fps), inclusief een 'Document PiP'-bedieningspaneel dat altijd bovenop blijft staan—schakel live tussen Scherm + Camera, Alleen scherm of Volledige camera zonder OBS of Riverside aan te raken."
       },
       {
         "id": "backgrounds",
-        "title": "Continuity Location-sets & AI-achtergronden",
-        "description": "Plaats jezelf in elke Continuity Location van je project, genereer een 2K-studioset, upload een eigen achtergrond of gebruik optische f/1.8 Bokeh Blur en Green Screen chroma key."
+        "title": "Scherpe continuïteit en heldere close-ups",
+        "description": "Dankzij AI-segmentatie op een aparte thread word je scherp (standaard 0 px) in je Continuity-locaties of 2K AI-studiosets geplaatst, gecombineerd met GPU-gebaseerde 'Adaptive Unsharp Mask'-helderheid voor close-ups, f/1.8-bokeh of Chroma Key."
       },
       {
         "id": "teleprompter",
-        "title": "Lens-uitgelijnde teleprompter & live regie",
-        "description": "Laadt de dialoog van elke beat direct onder je webcamlens met WPM auto-scroll, 3-2-1 aftellen, camera-/lichtnotities en hulplijnen voor regel van derden."
+        "title": "2K Host Studio (alle 4 stemmodi · geen enkele retake)",
+        "description": "Upload één scherpe 2K-foto, pas optioneel de belichting aan in je Continuity Studio Set en stuur de Kling Avatar (2–300 sec.) of de 10-seconden Bookend F2V + Lip-Sync aan met een AI-stem, gekloonde stem, nagesynchroniseerd spoor of een 48 kHz-microfoon (alleen spraak)."
       },
       {
         "id": "filters",
-        "title": "Broadcast-filters & live Voice DSP",
-        "description": "6 broadcast kleurlooks, Pro-Mist huidverzachting, virtueel hoofdlicht, digitale zoom en live Web Audio Broadcast Voice EQ (85 Hz bromfilter + nivellering) direct in elke opname."
+        "title": "48 kHz DSP voor stemgeluid in broadcasting & teleprompter",
+        "description": "Studio-opname in 48 kHz mono met inschakelbaar ruisfilter, 85 Hz laagafsnijding (rumble cut), EQ en niveauregeling voor stem, 6 filmische kleurgradaties, Pro-Mist-huidverzachting en een op de lens uitgelijnde teleprompter met automatische tekstloop en geluidssignalen die alleen voor de spreker hoorbaar zijn."
       }
     ],
-    "ctaCreators": "Ontdek Podcast- & Creator-workflow",
-    "ctaStart": "Start Studio ($9)",
-    "ctaPrelaunch": "Vraag vroege toegang aan"
+    "ctaCreators": "Ontdek de workflow voor podcasts en creators",
+    "ctaStart": "Launch Studio ($9)",
+    "ctaPrelaunch": "Toegang vóór de lancering aanvragen",
+    "ctaAutomation": "Bekijk de 8-Pillar Creator Automation Suite"
+  },
+  "creatorAutomationSpotlight": {
+    "ariaLabel": "Automatiseringstoolset voor creators met 8 pijlers",
+    "badge": "Automatiseringstoolset voor creators met 8 pijlers",
+    "antiSlopBadge": "Redactioneel vakmanschap voor omroep · Geen AI-gegenereerde cartoonrommel",
+    "headlineLead": "Automatiseer 80% van het werk van creators na het filmen —",
+    "headlineAccent": "Zonder eruit te zien als AI.",
+    "subtitle": "Het opnameproces beslaat slechts 15% van wat er komt kijken bij het lanceren van een succesvol kanaal. SceneFlow automatiseert thumbnails, het schakelen tussen camera's, het tempo voor optimale kijkersbinding, de audiocorrectie bij de ruwe montage, dynamische ondertiteling, mastering op -14/-16 LUFS, virale 9:16-Shorts, internationale nasynchronisatie en shownotes—en is zo ontworpen dat het resultaat niet onderdoet voor dat van een menselijk productieteam.",
+    "workflowStrip": "1 Echte 2K-foto of live-opname → Ruwe montage op basis van tekst & 3 virtuele camerahoeken → Inzoommomenten voor retentie & dynamische ondertiteling → Strakke 2K-vormgeving, 9:16-Shorts & automatische verwerking in 10 talen",
+    "filters": {
+      "all": "Alle 8 pijlers",
+      "capture": "Studio & Opname",
+      "edit": "Bewerking & mastering",
+      "growth": "Verpakking & Groei"
+    },
+    "pillars": [
+      {
+        "id": "packaging",
+        "number": "01",
+        "category": "groei",
+        "title": "Anti-Slop 2K Editorial Packaging Lab",
+        "tag": "Geen AI-tekstafwijkingen",
+        "description": "Combineert 2K-fotografie (gebaseerd op jouw echte gezicht binnen drie redactionele archetypen) met haarscherpe vectortypografie, aangevuld met een realistische simulator voor YouTube-desktop en mobiele weergave (148px), plus een Gemini Vision-audit van de CTR en de 'hook' in de eerste 15 seconden."
+      },
+      {
+        "id": "multicam",
+        "number": "02",
+        "category": "vastleggen",
+        "title": "Virtuele studio met meerdere camera's (3 hoeken)",
+        "tag": "1 foto → 3 camera's",
+        "description": "Film met perfect op elkaar afgestemde beelden vanuit drie vaste hoeken in dezelfde studio-opstelling – Cam A (wide-shot van het bureau, 35mm), Cam B (strakke close-up, 85mm) en Cam C (documentaire-stijl vanaf de zijkant, 50mm) – waardoor solo-makers de uitstraling van een podcast met drie camera's krijgen, zonder dat ze zelf apparatuur nodig hebben."
+      },
+      {
+        "id": "retention",
+        "number": "03",
+        "category": "bewerken",
+        "title": "Directeur Retentie-ritme & Patroononderbreking",
+        "tag": "FFmpeg-punch-ins voor 0 credits",
+        "description": "Analyseert elk segment op visuele vermoeidheid door statische 'talking-head'-beelden en plant automatisch FFmpeg-zoomacties (112%, zonder kwaliteitsverlies), virtuele camerawissels, geanimeerde overlays met statistieken of citaten en gerichte B-roll-invoegingen in."
+      },
+      {
+        "id": "roughCut",
+        "number": "04",
+        "category": "bewerken",
+        "title": "Op tekst gebaseerde editor voor ruwe montages",
+        "tag": "Uitzending verfijnen met één klik",
+        "description": "Transcriptioneer spraakopnames met Gemini-audiotijdstempels, klik op woorden om ze weg te knippen, of gebruik '1-Click Broadcast Polish' om stiltes, stopwoorden als 'ehm' en herhaalde valse starts te verwijderen, inclusief export naar verliesvrije 48 kHz WAV-bestanden met crossfades van 12 ms."
+      },
+      {
+        "id": "captionsMastering",
+        "number": "05",
+        "category": "bewerken",
+        "title": "Virale kinetische ondertiteling & -14 / -16 LUFS-mastering",
+        "tag": "Sidechain-muziekducking",
+        "description": "Brand haarscherpe, woord-getimede ondertitels in vijf stijlen binnen de veilige marges (met export naar .SRT en karaoke-.ASS), gecombineerd met loudness-normalisatie (YouTube -14 LUFS, Podcast -16 LUFS of Cinema -24 LKFS) en real-time FFmpeg-sidechain-ducking voor muziek."
+      },
+      {
+        "id": "shortsEngine",
+        "number": "06",
+        "category": "groei",
+        "title": "Van lange video naar virale 9:16-Shorts met één klik",
+        "tag": "Elk shot opnieuw in beeld gebracht",
+        "description": "Gemini Viral Clip Hunter selecteert boeiende 'hooks' van 25 tot 60 seconden en rendert verticale MP4-video's (1080×1920) via Cloud Run GPU en FFmpeg, met opties voor Smart Vertical Crop, Split-Screen (demo + presentator) of Cinema Blur-Pillar, inclusief kinetische ondertiteling."
+      },
+      {
+        "id": "globalAutopilot",
+        "number": "07",
+        "category": "groei",
+        "title": "Wereldwijde kanaal-autopiloot (10+ talen)",
+        "tag": "NativeScript-thumbnails",
+        "description": "Transcreatie in bulk van titels, hoofdstukken met tijdstempels, tags en vector-thumbnails in de oorspronkelijke tekens (Spaans, Japans, Hindi, Arabisch, Frans en meer, zonder vervormde AI-tekens), gecombineerd met lip-gesynchroniseerde nasynchronisatie door Kling-avatars."
+      },
+      {
+        "id": "brandKit",
+        "number": "08",
+        "category": "vastleggen",
+        "title": "Show-merkkit & 1-klik-releasepakket",
+        "tag": "Aflevering 2 in 10 minuten",
+        "description": "Leg de instellingen voor je 3-cameraposities, continuïteit, stem, geluidsniveau en ondertiteling vast voor elke aflevering, en genereer vervolgens met één klik YouTube-hoofdstukken, shownotes, LinkedIn-berichten, X-threads en conceptnieuwsbrieven."
+      }
+    ],
+    "ctaCreators": "Ontdek Creator Studio",
+    "ctaStart": "Launch Creator Suite ($9)",
+    "ctaPrelaunch": "Toegang vóór de lancering aanvragen"
   }
 }

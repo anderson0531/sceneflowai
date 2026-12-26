@@ -1511,42 +1511,138 @@ export const SOLUTION_PAGES_COPY = {
 } as const
 
 export const DESKTOP_STUDIO_SPOTLIGHT_COPY = {
-  ariaLabel: 'Built-In Desktop Camera & Teleprompter Studio',
-  badge: 'Built-In Desktop Studio · Podcasts & Hybrid Creators',
-  noCapBadge: 'No 15s Cap · $0 Visual Compute',
-  headlineLead: 'Record Live Podcast & Host A-Roll Inside SceneFlow —',
+  ariaLabel: 'Built-In Desktop Camera, Teleprompter & 2K Host Studio',
+  badge: 'Built-In Desktop Recording & 2K Host Studio',
+  noCapBadge: '1080p GPU WebGL · No 15s Cap · Zero Retakes',
+  headlineLead: 'Record Live Studio A-Roll or Animate 2K Host Plates —',
   headlineAccent: 'Zero External Tool Stack.',
   subtitle:
-    'Built for video podcast hosts, commentary channels, educators, and hybrid showrunners. Film uncut live camera, screen, or Screen + Cam PiP segments directly into your script beats with live filming direction, Continuity Location backdrops, appearance filters, and Broadcast Voice EQ—then blend seamlessly with SceneFlow 4K stills and AI motion B-roll on one timeline.',
+    'Built for video podcasts, commentary channels, educators, and hybrid showrunners. Film sharp 1080p/30fps Camera, Screen, or Floating PiP takes right into your script beats with off-thread AI segmentation, 48 kHz Broadcast Voice DSP, and lens-aligned teleprompter—or skip camera retakes altogether with our 2K Host Presenter (any AI, Cloned, Dubbed, or Voice-Only Mic track driving Kling Avatar & 10s Bookend F2V).',
   workflowStrip:
-    'Script Live Shot Direction → Record Uncut Desktop Takes (500 MB Direct) → Auto-Suppress Duplicate TTS & Mix With 4K Stills + Motion B-Roll → Master & Dub in 70+ Languages',
+    'Script Live Shot Direction → Record 1080p WebGL / Floating PiP OR 2K Host Plate (AI · Cloned · Dubbed · 48 kHz Mic) → Rough-Cut Polish & 3-Cam Virtual Angles → Mix, Master & Ship Globally',
   cards: [
     {
       id: 'capture',
-      title: 'Uncapped Camera, Screen & Cam PiP',
+      title: '1080p GPU WebGL & Floating PiP Dock',
       description:
-        'Record 1080p talking-head A-roll, live screen walkthroughs, or circular Screen + Cam PiP straight into any shot take vault—zero 15-second AI clip cap and 500 MB direct uploads.',
+        'Zero-lag 1080p/30fps camera, screen, and circular PiP capture with an always-on-top Document PiP control dock—switch Screen + Cam, Screen Only, or Full Cam live without touching OBS or Riverside.',
     },
     {
       id: 'backgrounds',
-      title: 'Continuity Location Sets & AI Backdrops',
+      title: 'Sharp Continuity Sets & Close-Up Clarity',
       description:
-        'Match your live host background to your project’s Continuity Locations, generate a 2K studio set, upload a custom backdrop, or use optical f/1.8 Bokeh Blur and Green Screen chroma key.',
+        'Off-thread AI segmentation composites you sharply (0px default) into your Continuity Locations or 2K AI studio sets, paired with GPU Adaptive Unsharp-Mask close-up clarity, f/1.8 Bokeh, or Chroma Key.',
     },
     {
       id: 'teleprompter',
-      title: 'Lens-Aligned Teleprompter & Live Direction',
+      title: '2K Host Studio (All 4 Voice Modes · Zero Retakes)',
       description:
-        'Auto-loads each beat’s dialogue right below your webcam lens with WPM auto-scroll, 3-2-1 countdown, camera/lighting/performance notes, and preview-only Rule-of-Thirds eye-line guides.',
+        'Upload one crisp 2K photo, optionally relight it in your Continuity Studio Set, and drive Kling Avatar (2s–300s) or 10s Bookend F2V + Lip-Sync with AI Voice, Cloned Voice, Dubbed Track, or 48 kHz Voice-Only Mic.',
     },
     {
       id: 'filters',
-      title: 'Broadcast Appearance Filters & Live Voice DSP',
+      title: '48 kHz Broadcast Voice DSP & Teleprompter',
       description:
-        'Bake 6 broadcast color looks, Pro-Mist skin softening, virtual key light, digital zoom, and live Web Audio Broadcast Voice EQ (85 Hz rumble cut + leveling) straight into every take.',
+        'Studio 48 kHz mono capture with toggleable noise filter, 85 Hz rumble cut, vocal EQ/leveling, 6 cinema color grades, Pro-Mist skin softening, and a lens-aligned auto-scroll teleprompter with speaker-only chimes.',
     },
   ],
   ctaCreators: 'Explore Podcast & Creator Workflow',
+  ctaAutomation: 'See 8-Pillar Creator Automation Suite',
   ctaStart: 'Launch Studio ($9)',
+  ctaPrelaunch: 'Request Pre-Launch Access',
+} as const
+
+export const CREATOR_AUTOMATION_SPOTLIGHT_COPY = {
+  ariaLabel: '8-Pillar Creator Automation Suite',
+  badge: '8-Pillar Creator Automation Suite',
+  antiSlopBadge: 'Broadcast Editorial Craft · Zero Cartoon AI Slop',
+  headlineLead: 'Automate the 80% of Creator Work After Filming —',
+  headlineAccent: 'Without Looking Like AI.',
+  subtitle:
+    'Filming is only 15% of shipping a hit channel. SceneFlow automates thumbnails, multi-cam switching, retention pacing, rough-cut audio cleanup, kinetic captions, -14/-16 LUFS mastering, 9:16 viral Shorts, global dubs, and show notes—engineered to look like a real human production team.',
+  workflowStrip:
+    '1 Real 2K Photo or Live Take → Text Rough-Cut & 3-Cam Virtual Angles → Retention Punch-Ins & Kinetic Captions → Anti-Slop 2K Packaging, 9:16 Shorts & 10-Language Autopilot',
+  filters: {
+    all: 'All 8 Pillars',
+    capture: 'Studio & Capture',
+    edit: 'Edit & Mastering',
+    growth: 'Packaging & Growth',
+  },
+  pillars: [
+    {
+      id: 'packaging',
+      number: '01',
+      category: 'growth',
+      title: 'Anti-Slop 2K Editorial Packaging Lab',
+      tag: 'Zero AI Text Artifacts',
+      description:
+        'Separates real-camera 2K photography (anchored on your actual face across 3 editorial archetypes) from razor-sharp vector typography, paired with a real YouTube Desktop + 148px Mobile Glance Simulator and Gemini Vision CTR & First-15s Hook Audit.',
+    },
+    {
+      id: 'multicam',
+      number: '02',
+      category: 'capture',
+      title: 'Multi-Cam Virtual Studio (3 Angles)',
+      tag: '1 Photo → 3 Cameras',
+      description:
+        'Shoot matched Cam A (Wide Desk 35mm), Cam B (Tight Close-Up 85mm), and Cam C (45° Documentary Side 50mm) locked inside the exact same Continuity Studio Set—giving solo creators a 3-camera podcast look with zero gear.',
+    },
+    {
+      id: 'retention',
+      number: '03',
+      category: 'edit',
+      title: 'Retention Pacing & Pattern-Interrupt Director',
+      tag: '0-Credit FFmpeg Punch-Ins',
+      description:
+        'Audits every beat for static talking-head fatigue and automatically schedules zero-credit 112% FFmpeg zoom punch-ins, virtual angle switches, animated stat/quote callouts, and targeted B-roll cutaways.',
+    },
+    {
+      id: 'roughCut',
+      number: '04',
+      category: 'edit',
+      title: 'Text-Based Rough-Cut Editor',
+      tag: '1-Click Broadcast Polish',
+      description:
+        'Transcribe voice takes with Gemini audio timestamps, click words to cut, or run 1-Click Broadcast Polish to strip dead pauses, “um/uh” fillers, and repeated false starts with lossless 12ms crossfaded 48 kHz WAV export.',
+    },
+    {
+      id: 'captionsMastering',
+      number: '05',
+      category: 'edit',
+      title: 'Viral Kinetic Captions & -14 / -16 LUFS Mastering',
+      tag: 'Sidechain Music Ducking',
+      description:
+        'Burn crisp word-timed captions in 5 safe-zone styles (.SRT & karaoke .ASS export) alongside YouTube -14 LUFS, Podcast -16 LUFS, or Cinema -24 LKFS loudness leveling and real-time FFmpeg sidechain music ducking.',
+    },
+    {
+      id: 'shortsEngine',
+      number: '06',
+      category: 'growth',
+      title: '1-Click Long-Form → 9:16 Viral Shorts Engine',
+      tag: 'Every Shot Reframed',
+      description:
+        'Gemini Viral Clip Hunter mines 25–60s high-retention hooks and renders real 1080×1920 vertical MP4s on Cloud Run GPU FFmpeg with Smart Vertical Crop, Split-Screen (Demo + Host), or Cinema Blur-Pillar + kinetic captions.',
+    },
+    {
+      id: 'globalAutopilot',
+      number: '07',
+      category: 'growth',
+      title: 'Global Channel Autopilot (10+ Languages)',
+      tag: 'Native-Script Thumbnails',
+      description:
+        'Batch-transcreate titles, timestamped chapters, tags, and native-script vector thumbnails (Spanish, Japanese, Hindi, Arabic, French & more with zero garbled AI letters) paired with lip-synced Kling Avatar host dubs.',
+    },
+    {
+      id: 'brandKit',
+      number: '08',
+      category: 'capture',
+      title: 'Show Brand Kit & 1-Click Release Pack',
+      tag: 'Episode 2 in 10 Mins',
+      description:
+        'Lock your 3-angle host plates, Continuity set, voice, loudness & caption presets across every episode—then generate YouTube Chapters, Show Notes, LinkedIn posts, X threads, and Newsletter drafts in one click.',
+    },
+  ],
+  ctaCreators: 'Explore Creator Studio',
+  ctaStart: 'Launch Creator Suite ($9)',
   ctaPrelaunch: 'Request Pre-Launch Access',
 } as const

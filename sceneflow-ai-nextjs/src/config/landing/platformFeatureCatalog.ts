@@ -69,18 +69,18 @@ export const PLATFORM_SUITE_PILLARS: readonly PlatformSuitePillar[] = [
   },
   {
     id: 'production',
-    title: 'Production Stage',
-    tagline: 'Desktop Camera Studio, Clip Director, Draft Fast → 4K, 0-credit Mixer fixes & Unified Agent',
-    badge: 'Direct & Build',
+    title: 'Production Stage & Creator Studio',
+    tagline: '1080p WebGL Recording, 2K Host Studio (3-Cam), Retention Director, Rough-Cut Polish & Clip Director',
+    badge: 'Direct & Record',
     accentClass: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400/60',
     targetRoomId: 'production-stage',
     targetFeatureIcon: 'continuity',
   },
   {
     id: 'screening',
-    title: 'Screening, Dubs & 14-Lang UI',
-    tagline: '6-track Broadcast Mixer, 14-language native Studio UI, 70+ audio dubs & zero-login review',
-    badge: 'Global & Ship',
+    title: 'Creator Growth, Packaging & Global Dubs',
+    tagline: 'Anti-Slop 2K Packaging Lab, 9:16 Viral Shorts, Kinetic Captions, -16 LUFS & 10-Lang Autopilot',
+    badge: 'Grow & Ship',
     accentClass: 'border-amber-500/35 bg-amber-500/10 text-amber-200 hover:border-amber-400/60',
     targetRoomId: 'screening-room',
     targetFeatureIcon: 'multilanguageUi',
@@ -293,32 +293,64 @@ export const PRODUCER_OPS_ACADEMY_ROOM: PlatformRoomEntry = {
 export const PRODUCTION_STAGE_EXTRA_FEATURES: readonly PlatformFeatureEntry[] = [
   {
     icon: 'desktopCameraStudio',
-    title: 'Desktop Camera & Teleprompter Studio (Hybrid Live + AI)',
+    title: 'Desktop Camera, Floating PiP & 2K Host Studio',
     description:
-      'Built for podcast hosts, commentators, educators, and hybrid showrunners who blend real on-camera presence with SceneFlow AI visuals—without touching OBS, Riverside, or a separate editor. Record uncapped live Camera, Screen, or Screen + Cam PiP takes straight into any script beat (no 15s cap, $0 AI visual compute) with Continuity Location virtual studio sets, AI 2K backdrop generation, lens-aligned teleprompter, Pro-Mist appearance filters, and live Broadcast Voice EQ.',
+      'Built for podcast hosts, commentators, educators, and hybrid showrunners. Record zero-lag 1080p/30fps GPU WebGL Camera, Screen, or Floating PiP takes with off-thread AI segmentation, sharp Continuity Location sets, Adaptive Close-Up Unsharp Clarity, and 48 kHz Broadcast Voice DSP—or skip camera retakes altogether by animating 1 real 2K host photo across 3 Virtual Studio Camera Angles using Kling Avatar (2s–300s) or 10s Bookend F2V + Lip-Sync with any AI, Cloned, Dubbed, or Voice-Only Mic track.',
     screenshot:
-      'Desktop Camera & Teleprompter Studio — Uncapped Camera/Screen/PiP capture, Continuity Location backdrops, Pro-Mist appearance filters, lens-aligned teleprompter, and live Broadcast Voice DSP',
+      'Desktop Camera, Floating PiP & 2K Host Studio — 1080p GPU WebGL capture, Always-On-Top Floating PiP Dock, 3-Cam Virtual Studio, All 4 Voice Modes & Kling Avatar',
     learnMore: {
       items: [
         {
-          title: 'Uncapped Live Shots & Hybrid Script Direction (No 15s Cap)',
+          title: 'GPU WebGL 1080p/30fps, Off-Thread AI Segmentation & Floating PiP Dock',
           description:
-            'Select Live Studio Hybrid in Series or Blueprint so Script Generation writes practical camera, lighting, audio, and performance notes for uncut host segments alongside 4K stills and AI motion cutaways—safeguarded from Autonomous Production Agent overwrites.',
+            'Single-pass GPU WebGL compositor with dedicated off-thread MediaPipe AI segmentation, sharp 0px Continuity backdrops, Adaptive Unsharp-Mask close-up clarity, and an Always-On-Top Document PiP control dock to switch Screen + Cam, Screen Only, or Full Cam live while presenting other apps.',
         },
         {
-          title: 'Continuity Location Sets, AI 2K Backdrops, Bokeh & Green Screen',
+          title: 'Zero-Retake 2K Host Studio & Multi-Cam Virtual Studio (3 Angles)',
           description:
-            'Step directly into any project Continuity Location, generate a 2K studio backdrop and pin it to Continuity Vault, upload a custom set, or apply optical f/1.8 Bokeh Blur and Green/Blue Screen chroma keying—auto-saved per project for episode-to-episode consistency.',
+            'Upload one real 2K photo, relight it cleanly inside any Continuity Studio Set via Nano Banana 3, or shoot a matched 3-Angle Virtual Studio Pack (Cam A Wide Desk 35mm, Cam B Tight Close-Up 85mm, Cam C 45° Side 50mm)—locked to identical lighting and wardrobe.',
         },
         {
-          title: 'Lens-Aligned Teleprompter, Multi-Take Vault & Direct 500 MB Upload',
+          title: 'All 4 Voice Modes (AI · Cloned · Dubbed · 48 kHz Voice-Only Mic)',
           description:
-            'Reads each beat’s script directly beneath your webcam lens with WPM auto-scroll, 3-2-1 countdown, preview-only Rule-of-Thirds eye-line guides, Wardrobe Continuity reminders, instant take playback, and direct upload into the segment’s take vault.',
+            'Drive Kling Avatar (720p/1080p, 2s–300s), 10s Bookend F2V + Lip-Sync, or Existing Clip Re-Sync from Gemini AI Studio Voices, ElevenLabs/Google Cloned Voices, translated scene dubs, or a zero-camera 48 kHz Broadcast Mic recorder.',
         },
         {
-          title: 'Broadcast Appearance Filters & Live Web Audio Voice DSP',
+          title: 'Text-Based Rough-Cut Editor (1-Click Broadcast Polish)',
           description:
-            'Bake 6 broadcast color looks, Pro-Mist skin softening, virtual key light, warmth, framing zoom, and real-time Broadcast Voice EQ (85 Hz rumble cut, vocal clarity & radio leveling) directly into your take—while the Broadcast Mixer automatically suppresses duplicate AI TTS over live mic audio.',
+            'Transcribe recorded voice takes with Gemini timestamps, click words to cut, or run 1-Click Broadcast Polish to remove dead pauses, “um/uh” fillers, and repeated false starts—splicing lossless 12ms crossfaded 48 kHz WAV audio straight into your shot.',
+        },
+      ],
+    },
+  },
+  {
+    icon: 'creatorAutomationSuite',
+    title: '8-Pillar Creator Automation Suite (Packaging · Retention · Shorts · Global)',
+    description:
+      'Automates the 80% of creator work that happens after filming—without cartoonish AI slop. Includes our Anti-Slop 2K Editorial Packaging Lab (text-free 2K real-face photography + crisp vector typography + YouTube mobile glance simulator + Gemini Vision CTR Audit), Retention Pacing Director (0-credit 112% FFmpeg punch-ins), Viral Kinetic Captions + -14/-16 LUFS Sidechain Mastering, 1-Click 9:16 Viral Shorts Engine, Global Channel Autopilot across 10+ languages, and persistent Show Brand Kits with 1-click Show Notes & social release packs.',
+    screenshot:
+      '8-Pillar Creator Automation Suite — Anti-Slop 2K Editorial Packaging Lab, Retention Director, Kinetic Captions, -16 LUFS Sidechain Mastering, 9:16 Viral Shorts & Global Channel Autopilot',
+    learnMore: {
+      items: [
+        {
+          title: 'Anti-Slop 2K Packaging Lab & Real YouTube Feed Simulator',
+          description:
+            'Separates Nano Banana 3 real-camera 2K photography (zero AI text, zero cartoon glow) from razor-sharp vector typography, complete with live Desktop & 148px Mobile YouTube Feed glance previews and Gemini Vision CTR + First-15s Hook grading.',
+        },
+        {
+          title: 'Retention Pacing Director, Kinetic Captions & -14 / -16 LUFS Mastering',
+          description:
+            'Flags static talking-head stretches and schedules zero-credit 112% FFmpeg punch-ins, angle switches, and callouts—paired with 5 safe-zone kinetic caption presets (.SRT/.ASS), YouTube -14 LUFS / Podcast -16 LUFS leveling, and real-time FFmpeg sidechain music ducking.',
+        },
+        {
+          title: '1-Click Long-Form → 9:16 Viral Shorts, Reels & TikTok Engine',
+          description:
+            'Gemini Viral Clip Hunter extracts 25–60s hooks and renders real 1080×1920 vertical MP4s on Cloud Run GPU FFmpeg using Smart Vertical Crop, Split-Screen (Demo + Host), or Cinema Blur-Pillar—so every shot works vertically with zero black bars.',
+        },
+        {
+          title: 'Global Channel Autopilot & Show Brand Kit Automation',
+          description:
+            'Batch-transcreate titles, chapters, tags, and native-script vector thumbnails across 10+ languages alongside lip-synced host dubs—and persist 3-angle plates, voice, loudness, captions, and 1-click Show Notes/LinkedIn/X/Newsletter packs across every episode.',
         },
       ],
     },

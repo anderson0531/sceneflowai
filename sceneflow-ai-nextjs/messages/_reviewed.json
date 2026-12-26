@@ -28,37 +28,37 @@
     "th": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "es": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "pt": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "fr": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "de": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "it": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "nl": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "pl": {
       "tier": "B-mt",
@@ -68,7 +68,7 @@
     "ru": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "uk": {
       "tier": "B-mt",
@@ -123,7 +123,7 @@
     "zh-CN": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "zh-TW": {
       "tier": "B-mt",
@@ -133,17 +133,17 @@
     "ja": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "ko": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "hi": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "bn": {
       "tier": "B-mt",
@@ -178,7 +178,7 @@
     "ar": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "he": {
       "tier": "B-mt",
@@ -227,14 +227,12 @@
     "provider": "vertex",
     "scope": "landing",
     "namespaces": [
-      "audienceSolutions",
-      "solutionPages",
-      "productionExamplesExtras",
-      "pricingExtras"
+      "desktopStudioSpotlight",
+      "creatorAutomationSpotlight"
     ],
     "batchSize": null,
     "batchNumber": null,
-    "syncedAt": "2026-12-25T07:18:08.254Z"
+    "syncedAt": "2026-12-26T03:47:37.550Z"
   },
   "landingFill": {
     "provider": "vertex",

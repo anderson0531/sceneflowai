@@ -6633,37 +6633,122 @@
     "expandVideo": "Video vergrößern"
   },
   "desktopStudioSpotlight": {
-    "ariaLabel": "Integriertes Desktop-Kamera- & Teleprompter-Studio",
-    "badge": "Integriertes Desktop-Studio · Podcasts & Hybrid-Creator",
-    "noCapBadge": "Kein 15-s-Limit · $0 Visuell-Compute",
-    "headlineLead": "Live-Podcasts & Host-A-Roll direkt in SceneFlow aufnehmen —",
-    "headlineAccent": "Ohne externes Tool-Stack.",
-    "subtitle": "Entwickelt für Video-Podcaster, Kommentar-Kanäle, Lehrende und Hybrid-Showrunner. Filmen Sie ungeschnittene Kamera-, Bildschirm- oder Screen+Cam-PiP-Aufnahmen direkt in Ihre Skript-Beats mit Live-Regiehinweisen, Continuity-Location-Sets, Look-Filtern und Broadcast-Voice-EQ — nahtlos gemischt mit SceneFlow 4K-Stills und KI-B-Roll.",
-    "workflowStrip": "Live-Shot-Regie im Skript → Ungeschnittene Desktop-Takes (500 MB direkt) → Auto-Unterdrückung von doppeltem TTS & Mix mit 4K-Stills + Motion-B-Roll → Mastering & Dubbing in 70+ Sprachen",
+    "ariaLabel": "Integrierte Desktop-Kamera, Teleprompter & 2K-Moderationsstudio",
+    "badge": "Integrierte Desktop-Aufnahme & 2K-Host-Studio",
+    "noCapBadge": "1080p GPU WebGL · Kein 15-Sekunden-Limit · Keine Wiederholungen",
+    "headlineLead": "Live-Studio-A-Roll aufnehmen oder 2K-Moderator-Plates animieren —",
+    "headlineAccent": "Kein Stack aus externen Tools.",
+    "subtitle": "Entwickelt für Video-Podcasts, Kommentar-Kanäle, Bildungsangebote und hybride Show-Produktionen. Erstellen Sie gestochen scharfe Aufnahmen (1080p/30fps) – ob Kamera, Bildschirm oder schwebendes PiP – passgenau zu Ihren Skript-Abschnitten, unterstützt durch KI-Segmentierung im Hintergrund, 48-kHz-Broadcast-Audio-DSP und einen auf das Objektiv ausgerichteten Teleprompter. Alternativ sparen Sie sich Kamera-Neuaufnahmen komplett mit unserem 2K-Host-Presenter (hierbei steuert jede beliebige Tonspur – ob KI-generiert, geklont, synchronisiert oder reines Mikrofon-Audio – einen Kling-Avatar sowie ein 10-sekündiges F2V-Intro/Outro).",
+    "workflowStrip": "Regie für Live-Aufnahme → Aufzeichnung (1080p WebGL / schwebendes PiP oder 2K-Host-Plate mit KI-Stimme/Klon/Synchronisation/48-kHz-Mikrofon) → Feinschliff des Rohschnitts & virtuelle 3-Kamera-Perspektiven → Mix, Mastering & weltweite Auslieferung",
     "cards": [
       {
         "id": "capture",
-        "title": "Kamera, Bildschirm & PiP ohne Zeitlimit",
-        "description": "Nehmen Sie 1080p-Talking-Head-A-Roll, Bildschirm-Demos oder kreisrundes Screen+Cam-PiP direkt im Take-Tresor jedes Shots auf — ohne 15-Sekunden-Limit und mit 500-MB-Direktupload."
+        "title": "1080p-GPU-WebGL & schwebendes PiP-Dock",
+        "description": "Verzögerungsfreie Aufnahme von Kamera, Bildschirm und kreisförmigem PiP (Bild-im-Bild) in 1080p/30 fps, ergänzt durch ein stets im Vordergrund bleibendes Steuerungs-Dock – wechseln Sie live zwischen „Bildschirm + Kamera“, „Nur Bildschirm“ oder „Volle Kamera“, ohne OBS oder Riverside bedienen zu müssen."
       },
       {
         "id": "backgrounds",
-        "title": "Continuity-Location-Sets & KI-Hintergründe",
-        "description": "Platzieren Sie sich direkt in jeder Projekt-Continuity-Location, generieren Sie ein 2K-Studio-Set, laden Sie eigene Hintergründe hoch oder nutzen Sie optisches f/1.8-Bokeh und Greenscreen-Chroma-Key."
+        "title": "Scharfe Anschlussaufnahmen & Klarheit bei Nahaufnahmen",
+        "description": "Dank KI-Segmentierung in einem separaten Thread werden Sie scharf (Standard: 0 px) in Ihre „Continuity Locations“ oder 2K-KI-Studio-Sets integriert – kombiniert mit GPU-gestützter, adaptiver Scharfzeichnung für klare Nahaufnahmen, f/1.8-Bokeh oder Chroma-Keying."
       },
       {
         "id": "teleprompter",
-        "title": "Objektivnaher Teleprompter & Live-Regie",
-        "description": "Lädt den Dialog jedes Beats automatisch direkt unter die Webcam-Linse mit WPM-Auto-Scroll, 3-2-1-Countdown, Kamera-/Licht-Notizen und Drittelregel-Hilfslinien."
+        "title": "2K-Moderationsstudio (Alle 4 Sprachmodi · Keine Wiederholungen)",
+        "description": "Laden Sie ein scharfes 2K-Foto hoch, passen Sie dessen Beleuchtung optional in Ihrem Continuity Studio Set an und steuern Sie den Kling-Avatar (2–300 s) oder das 10-sekündige Bookend-F2V-Video inklusive Lippensynchronisation – wahlweise mit KI-Stimme, geklonter Stimme, Synchronspur oder einer reinen 48-kHz-Mikrofonaufnahme."
       },
       {
         "id": "filters",
-        "title": "Broadcast-Look-Filter & Live-Voice-DSP",
-        "description": "6 Broadcast-Farblooks, Pro-Mist-Hautglättung, virtuelles Führungslicht, digitaler Zoom und Live-Web-Audio-Broadcast-Voice-EQ (85-Hz-Trittschallfilter & Pegelung) direkt in jedem Take."
+        "title": "48-kHz-Broadcast-Sprach-DSP & Teleprompter",
+        "description": "Studio-Mono-Aufnahme (48 kHz) mit zuschaltbarem Rauschfilter, 85-Hz-Low-Cut, Vocal-EQ und Pegelanpassung, 6 Kino-Farbstilen, Pro-Mist-Hautweichzeichnung sowie einem auf das Objektiv ausgerichteten Auto-Scroll-Teleprompter mit Signaltönen, die nur für den Sprecher hörbar sind."
       }
     ],
-    "ctaCreators": "Podcast- & Creator-Workflow entdecken",
-    "ctaStart": "Studio starten ($9)",
-    "ctaPrelaunch": "Vorabzugang anfordern"
+    "ctaCreators": "Entdecken Sie den Workflow für Podcasts und Creator",
+    "ctaStart": "Launch Studio (9 $)",
+    "ctaPrelaunch": "Zugang vor dem Start anfordern",
+    "ctaAutomation": "Zur 8-Säulen-Creator-Automatisierungssuite"
+  },
+  "creatorAutomationSpotlight": {
+    "ariaLabel": "Creator-Automatisierungs-Suite auf 8 Säulen",
+    "badge": "Creator-Automatisierungs-Suite auf 8 Säulen",
+    "antiSlopBadge": "Redaktionelle Broadcast-Qualität · Kein KI-Cartoon-Schrott",
+    "headlineLead": "Automatisiere 80 % der Arbeit von Creatorn nach dem Dreh —",
+    "headlineAccent": "Ohne wie KI auszusehen.",
+    "subtitle": "Die eigentliche Aufnahme macht nur 15 % des Aufbaus eines erfolgreichen Kanals aus. SceneFlow automatisiert Thumbnails, Multi-Cam-Schnitte, die Steuerung der Zuschauerbindung, die Audio-Bereinigung im Rohschnitt, dynamische Untertitel, das Mastering auf -14/-16 LUFS, virale 9:16-Shorts, internationale Synchronisationen sowie Show-Notes – und das alles so konzipiert, dass das Ergebnis wie von einem echten menschlichen Produktionsteam wirkt.",
+    "workflowStrip": "1 echtes 2K-Foto oder Live-Aufnahme → Textbasierter Rohschnitt & virtuelle 3-Kamera-Perspektiven → Dynamische Zoom-Ins & kinetische Untertitel → Hochwertiges 2K-Packaging, 9:16-Shorts & Autopilot für 10 Sprachen",
+    "filters": {
+      "all": "Alle 8 Säulen",
+      "capture": "Studio & Aufnahme",
+      "edit": "Bearbeitung & Mastering",
+      "growth": "Verpackung & Wachstum"
+    },
+    "pillars": [
+      {
+        "id": "packaging",
+        "number": "01",
+        "category": "Wachstum",
+        "title": "Anti-Slop 2K Editorial-Packaging-Labor",
+        "tag": "Keinerlei KI-Textartefakte",
+        "description": "Kombiniert 2K-Aufnahmen (basierend auf deinem echten Gesicht in drei redaktionellen Archetypen) mit gestochen scharfer Vektor-Typografie – ergänzt durch einen realistischen Simulator für YouTube-Desktop- und 148-px-Mobile-Ansichten sowie ein Gemini-Vision-Audit für CTR und die Hook-Phase der ersten 15 Sekunden."
+      },
+      {
+        "id": "multicam",
+        "number": "02",
+        "category": "erfassen",
+        "title": "Virtuelles Multi-Kamera-Studio (3 Kameraperspektiven)",
+        "tag": "1 Foto → 3 Kameras",
+        "description": "Erstelle perfekt aufeinander abgestimmte Aufnahmen mit Kamera A (Totale/Schreibtisch, 35 mm), Kamera B (enge Nahaufnahme, 85 mm) und Kamera C (45°-Seitenansicht im Dokumentarstil, 50 mm) – alles innerhalb desselben, konsistenten Studio-Sets. So erhalten Solo-Creator den Look einer Podcast-Produktion mit drei Kameras, ganz ohne zusätzliche Ausrüstung."
+      },
+      {
+        "id": "retention",
+        "number": "03",
+        "category": "bearbeiten",
+        "title": "Leiter für Retention-Taktung und Musterunterbrechung",
+        "tag": "FFmpeg-Punch-Ins ohne Credit-Verbrauch",
+        "description": "Analysiert jeden Abschnitt auf Ermüdungserscheinungen durch statische „Talking-Head“-Aufnahmen und plant automatisch Zoom-Punch-ins (112 % via FFmpeg), virtuelle Kamerawechsel, animierte Einblendungen von Statistiken oder Zitaten sowie gezielte B-Roll-Schnittbilder ein."
+      },
+      {
+        "id": "roughCut",
+        "number": "04",
+        "category": "bearbeiten",
+        "title": "Textbasierter Rohschnitt-Editor",
+        "tag": "Broadcast-Optimierung mit einem Klick",
+        "description": "Transkribieren Sie Sprachaufnahmen mit Gemini-Audio-Zeitstempeln, schneiden Sie durch Anklicken einzelner Wörter oder nutzen Sie die „1-Click Broadcast Polish“-Funktion, um Stillephasen, Füllwörter („äh/hm“) und wiederholte Fehlstarts zu entfernen – inklusive verlustfreiem Export als 48-kHz-WAV-Datei mit 12-ms-Überblendungen."
+      },
+      {
+        "id": "captionsMastering",
+        "number": "05",
+        "category": "bearbeiten",
+        "title": "Virale kinetische Untertitel & -14 / -16 LUFS-Mastering",
+        "tag": "Sidechain-Ducking für Musik",
+        "description": "Brennen Sie präzise, wortgenau getimte Untertitel in fünf Stilen für den sicheren Bildbereich ein (inkl. Export als .SRT und Karaoke-.ASS) – kombiniert mit Lautstärkeanpassung (YouTube -14 LUFS, Podcast -16 LUFS oder Kino -24 LKFS) und Musik-Ducking per FFmpeg-Sidechain in Echtzeit."
+      },
+      {
+        "id": "shortsEngine",
+        "number": "06",
+        "category": "Wachstum",
+        "title": "1-Klick-Engine für virale 9:16-Shorts aus Langformat-Videos",
+        "tag": "Jede Einstellung neu gerahmt",
+        "description": "Gemini Viral Clip Hunter extrahiert 25- bis 60-sekündige Hooks mit hoher Zuschauerbindung und rendert echte vertikale MP4-Videos (1080×1920) mittels Cloud Run GPU und FFmpeg – wahlweise mit Smart Vertical Crop, Split-Screen (Demo + Host) oder Cinema-Blur-Pillar-Effekt sowie kinetischen Untertiteln."
+      },
+      {
+        "id": "globalAutopilot",
+        "number": "07",
+        "category": "Wachstum",
+        "title": "Globaler Channel-Autopilot (über 10 Sprachen)",
+        "tag": "NativeScript-Thumbnails",
+        "description": "Transkreation von Titeln, zeitgestempelten Kapiteln, Tags und Vektor-Thumbnails in Originalschrift (Spanisch, Japanisch, Hindi, Arabisch, Französisch u. a. – ohne fehlerhafte KI-Zeichen) im Paket mit lippensynchronen Synchronisationen durch Kling-Avatare."
+      },
+      {
+        "id": "brandKit",
+        "number": "08",
+        "category": "erfassen",
+        "title": "Show-Brand-Kit & 1-Klick-Release-Paket",
+        "tag": "Folge 2 in 10 Minuten",
+        "description": "Fixiere deine Einstellungen für die 3-Kammer-Perspektive, das Continuity-Setup, Audio, Lautstärke und Untertitel für alle Episoden – und generiere anschließend mit nur einem Klick YouTube-Kapitel, Shownotes, LinkedIn-Beiträge, X-Threads sowie Newsletter-Entwürfe."
+      }
+    ],
+    "ctaCreators": "Creator Studio entdecken",
+    "ctaStart": "Creator Suite starten (9 $)",
+    "ctaPrelaunch": "Zugang vor dem Start anfordern"
   }
 }

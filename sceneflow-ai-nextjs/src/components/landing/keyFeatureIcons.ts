@@ -83,6 +83,7 @@ export const FEATURE_ICONS: Record<string, LucideIcon> = {
   videoAgent: Film,
   clipsWorkbench: Layers,
   desktopCameraStudio: Video,
+  creatorAutomationSuite: Sparkles,
   clipDirector: Wand2,
   draftFastUpscale: Zap,
   zeroCreditMixerEdits: Scissors,

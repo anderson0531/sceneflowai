@@ -6,9 +6,9 @@ import {
   ArrowRight,
   Image as ImageIcon,
   Mic,
-  ScrollText,
   SlidersHorizontal,
   Sparkles,
+  UserCheck,
   Video,
 } from 'lucide-react'
 import { DESKTOP_STUDIO_SPOTLIGHT_COPY } from '@/config/landing/landingSectionsI18nCopy'
@@ -22,7 +22,7 @@ export const DESKTOP_STUDIO_SPOTLIGHT_ID = 'desktop-camera-studio'
 const CARD_ICONS = {
   capture: Video,
   backgrounds: ImageIcon,
-  teleprompter: ScrollText,
+  teleprompter: UserCheck,
   filters: SlidersHorizontal,
 } as const
 

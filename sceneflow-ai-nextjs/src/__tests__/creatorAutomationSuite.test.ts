@@ -295,4 +295,22 @@ describe('8-Pillar SceneFlow Creator Automation Suite', () => {
     expect(readRepoFile('src/components/vision/scene-production/StudioHostPresenterModal.tsx')).toContain('TextBasedRoughCutModal')
     expect(readRepoFile('src/components/vision/scene-production/StudioHostPresenterModal.tsx')).toContain('3-Cam Virtual Studio Pack')
   })
+
+  it('spotlights the 8-Pillar Creator Automation Suite and upgraded Recording & 2K Host Studio on Landing Page, /for/creators, and #key-features', () => {
+    const landingSrc = readRepoFile('src/app/LandingPageClient.tsx')
+    const creatorsSrc = readRepoFile('src/components/marketing/SocialCreatorsSolutionPage.tsx')
+    const catalogSrc = readRepoFile('src/config/landing/platformFeatureCatalog.ts')
+    const iconsSrc = readRepoFile('src/components/landing/keyFeatureIcons.ts')
+    const shotsSrc = readRepoFile('src/config/landing/keyFeatureScreenshots.ts')
+    const enJson = JSON.parse(readRepoFile('messages/en.json')) as Record<string, any>
+
+    expect(landingSrc).toContain('CreatorAutomationSuiteSpotlight')
+    expect(landingSrc).toContain('DesktopCameraStudioSpotlightStrip')
+    expect(creatorsSrc).toContain('CreatorAutomationSuiteSpotlight')
+    expect(catalogSrc).toContain("icon: 'creatorAutomationSuite'")
+    expect(iconsSrc).toContain('creatorAutomationSuite:')
+    expect(shotsSrc).toContain('creatorAutomationSuite:')
+    expect(enJson.creatorAutomationSpotlight?.pillars?.length).toBe(8)
+    expect(enJson.desktopStudioSpotlight?.cards?.length).toBe(4)
+  })
 })

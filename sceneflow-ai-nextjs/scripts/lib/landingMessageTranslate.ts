@@ -611,6 +611,8 @@ export const LANDING_NAMESPACES = [
   'pricingExtras',
   'trustExtras',
   'founderSection',
+  'desktopStudioSpotlight',
+  'creatorAutomationSpotlight',
 ] as const
 
 export const PRIORITY_LANDING_NAMESPACES = [

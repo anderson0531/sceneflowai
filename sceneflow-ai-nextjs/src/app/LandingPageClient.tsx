@@ -18,6 +18,7 @@ import type { ProductionStageId } from '@/config/landing/sceneProductionLine'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
 import { DesktopCameraStudioSpotlightStrip } from '@/components/landing/DesktopCameraStudioSpotlightStrip'
+import { CreatorAutomationSuiteSpotlight } from '@/components/landing/CreatorAutomationSuiteSpotlight'
 import { StudioAcademyGuaranteeStrip } from '@/components/landing/StudioAcademyGuaranteeStrip'
 import PricingCredits from '@/components/landing/PricingCredits'
 import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSection'
@@ -134,6 +135,8 @@ export default function LandingPageClient() {
         quickLinks={[
           { id: 'how-it-works-steps', label: trAct('howItWorks.quickLinks.threeSteps', '3-Step Workflow') },
           { id: 'full-walkthrough-proof', label: trAct('howItWorks.quickLinks.fullWalkthrough', 'Live Concept → Promo Proof') },
+          { id: 'desktop-camera-studio', label: 'Recording & 2K Host' },
+          { id: 'creator-automation-suite', label: 'Creator Automation' },
           { id: 'credit-pricing', label: 'Credit Pricing' },
         ]}
       />
@@ -158,8 +161,11 @@ export default function LandingPageClient() {
         </div>
       )}
 
-      {/* BUILT-IN DESKTOP CAMERA & TELEPROMPTER STUDIO — Uncapped Hybrid Recording for Podcasts & Creators */}
+      {/* BUILT-IN DESKTOP CAMERA, TELEPROMPTER & 2K HOST STUDIO — 1080p WebGL Recording + Zero-Retake Host Plates */}
       <DesktopCameraStudioSpotlightStrip />
+
+      {/* 8-PILLAR CREATOR AUTOMATION SUITE — Anti-Slop 2K Packaging Lab, 3-Cam Virtual Studio, Retention Director, Rough-Cut, Captions, 9:16 Shorts & Global Autopilot */}
+      <CreatorAutomationSuiteSpotlight />
 
       {/* SCENEFLOW STUDIO ACADEMY — AI Help Assistant, Visual Screen Maps, 6 Tutorials, VSP Playbooks & Credit Calculator */}
       <StudioAcademyGuaranteeStrip />
