@@ -135,9 +135,9 @@ export default function LandingPageClient() {
         quickLinks={[
           { id: 'how-it-works-steps', label: trAct('howItWorks.quickLinks.threeSteps', '3-Step Workflow') },
           { id: 'full-walkthrough-proof', label: trAct('howItWorks.quickLinks.fullWalkthrough', 'Live Concept → Promo Proof') },
-          { id: 'desktop-camera-studio', label: 'Recording & 2K Host' },
-          { id: 'creator-automation-suite', label: 'Creator Automation' },
-          { id: 'credit-pricing', label: 'Credit Pricing' },
+          { id: 'desktop-camera-studio', label: trAct('howItWorks.quickLinks.recordingStudio', 'Recording & 2K Host') },
+          { id: 'creator-automation-suite', label: trAct('howItWorks.quickLinks.creatorAutomation', 'Creator Automation') },
+          { id: 'credit-pricing', label: trAct('howItWorks.quickLinks.creditPricing', 'Credit Pricing') },
         ]}
       />
       <HowItWorksThreeStepSection

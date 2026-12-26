@@ -1,9 +1,14 @@
 'use client'
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
-import { ChevronDown, Loader2, Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, ChevronDown, Loader2, Maximize2, Pause, Play, Sparkles, Volume2, VolumeX } from 'lucide-react'
+import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
+import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
+import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
+import { formatLandingCurrency, localizeUsdText } from '@/lib/i18n/landingCurrency'
 import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
 import {
   openTwoModesOnPhoneOrTheater,
@@ -48,7 +53,24 @@ export function ImaginePossibilitiesHero() {
   const studioCopy = useStudioLandingCopy()
   const tPossibilities = useTranslations('imaginePossibilities')
   const tHero = useTranslations('hero')
+  const tDesktopStudio = useTranslations('desktopStudioSpotlight')
   const tCommon = useTranslations('common')
+  const tNav = useTranslations('nav')
+  const prelaunchOnly = isPrelaunchAccessModeEnabled()
+  const formattedStarterPrice = formatLandingCurrency(9, locale)
+  const primaryHeroCtaLabel = prelaunchOnly
+    ? tHero.has('requestPreLaunchAccess')
+      ? tHero('requestPreLaunchAccess')
+      : 'Request Pre-Launch Access'
+    : tDesktopStudio.has('ctaStart')
+      ? tDesktopStudio('ctaStart', { price: formattedStarterPrice })
+      : localizeUsdText(
+          tHero.has('ctaPrimaryLaunch') ? tHero('ctaPrimaryLaunch') : 'Launch Studio ($9)',
+          locale
+        )
+  const creatorsHeroCtaLabel = tNav.has('creatorsSolutionNav')
+    ? tNav('creatorsSolutionNav')
+    : 'Social Creators'
   const prefersReducedMotion = useReducedMotion()
   const sectionRef = useRef<HTMLElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -527,6 +549,51 @@ export function ImaginePossibilitiesHero() {
             >
               {heroTagline}
             </motion.p>
+
+            {/* Above-the-Fold Primary Conversion Action Row */}
+            <motion.div
+              data-testid="hero-primary-cta-row"
+              className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2.5"
+              initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.65, delay: prefersReducedMotion ? 0 : 0.24 }}
+            >
+              {prelaunchOnly ? (
+                <button
+                  type="button"
+                  data-hero-control
+                  onClick={() => {
+                    if (!openPrelaunchAccessModal({ tier: 'explorer', source: 'hero' })) {
+                      window.location.href = getSignupUrlForTier('explorer')
+                    }
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/30 transition-all hover:brightness-110 cursor-pointer"
+                >
+                  <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
+                  <span>{primaryHeroCtaLabel}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden />
+                </button>
+              ) : (
+                <Link
+                  href={getSignupUrlForTier('explorer')}
+                  data-hero-control
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/30 transition-all hover:brightness-110"
+                >
+                  <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
+                  <span>{primaryHeroCtaLabel}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden />
+                </Link>
+              )}
+
+              <Link
+                href="/for/creators"
+                data-hero-control
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-black/55 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-cyan-300/60 hover:bg-black/75"
+              >
+                <span>{creatorsHeroCtaLabel}</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-cyan-300 rtl:rotate-180" aria-hidden />
+              </Link>
+            </motion.div>
 
             <div className="relative mt-5 sm:mt-6">
               <motion.div
