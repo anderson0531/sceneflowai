@@ -70,7 +70,10 @@ import {
 } from '@/lib/video/serverVideoDuration'
 import { separateAudioStemsWithRetry, type StemSeparationResult } from '@/lib/audio/stemSeparation'
 import { computeSourceHash } from '@/lib/audio/stemJobs'
-import { buildSegmentEnhancedPrompt } from '@/lib/video/buildSegmentEnhancedPrompt'
+import {
+  buildSegmentEnhancedPrompt,
+  type I2VPromptMode,
+} from '@/lib/video/buildSegmentEnhancedPrompt'
 import { isAggregatorEnabled } from '@/lib/aggregator/config'
 import { generateVideoWithAggregator } from '@/lib/aggregator/generateVideoWithAggregator'
 import { getDefaultAggregatorModelId } from '@/lib/aggregator/modelRegistry'
@@ -150,6 +153,8 @@ export interface GenerateSegmentVideoInput {
     subjectOrdinal?: number
     wardrobeDescription?: string
     identityTraits?: string
+    /** Measured vocal matching cue from Acoustic Voice DNA */
+    veoVoiceCue?: string
   }>
   sceneImageUrl?: string
   segmentIndex?: number
@@ -171,12 +176,15 @@ export interface GenerateSegmentVideoInput {
   qualityTier?: 'fast' | 'premium'
   guidePrompt?: string
   isEstablishingShot?: boolean
+  /** Start-Frame I2V prompt mode (`'presenter_lock'` strips unseen objects/props while keeping Voice DNA). */
+  i2vPromptMode?: I2VPromptMode
   audioContext?: {
     hasNarration?: boolean
     narrationText?: string
     emotionalTone?: string
     dialogueBeat?: string
     suggestedAtmosphere?: string
+    speakerVoiceCues?: Array<{ characterName: string; cue: string }>
   }
   existingStemSourceAudioUrl?: string
   existingStemSourceHash?: string
@@ -353,6 +361,7 @@ export async function generateSegmentVideoCore(
     qualityTier,
     guidePrompt,
     isEstablishingShot = false,
+    i2vPromptMode,
     audioContext,
     existingStemSourceAudioUrl,
     existingStemSourceHash,
@@ -575,6 +584,30 @@ export async function generateSegmentVideoCore(
     videoOptions.requiredReferenceCount = labeledRefUrls.length
   }
 
+  // Preserve Acoustic Voice DNA cues from character references even when
+  // Frame-only conditioning (`I2V`/`FTV`) omits visual reference image slots.
+  const harvestedVoiceCues: Array<{ characterName: string; cue: string }> = [
+    ...(audioContext?.speakerVoiceCues ?? []),
+  ]
+  const seenVoiceNames = new Set(
+    harvestedVoiceCues.map((entry) => entry.characterName.trim().toLowerCase())
+  )
+  for (const ref of rawReferenceImages ?? []) {
+    const cue = ref.veoVoiceCue?.trim()
+    const name = (ref.characterName || ref.name || '').trim()
+    if (cue && name && !seenVoiceNames.has(name.toLowerCase())) {
+      seenVoiceNames.add(name.toLowerCase())
+      harvestedVoiceCues.push({ characterName: name, cue })
+    }
+  }
+  const effectiveAudioContext =
+    audioContext || harvestedVoiceCues.length > 0
+      ? {
+          ...(audioContext ?? {}),
+          ...(harvestedVoiceCues.length > 0 ? { speakerVoiceCues: harvestedVoiceCues } : {}),
+        }
+      : undefined
+
   const built = buildSegmentEnhancedPrompt({
     prompt,
     guidePrompt,
@@ -582,7 +615,8 @@ export async function generateSegmentVideoCore(
     referenceImages: usesFrameConditioningOnly ? undefined : referenceImages,
     segmentIndex,
     hasEndFrame: Boolean(method === 'FTV' && endFrameUrl),
-    audioContext,
+    i2vPromptMode,
+    audioContext: effectiveAudioContext,
   })
   referenceFallbackPrompt = built.referenceFallbackPrompt
   let enhancedPrompt = built.enhancedPrompt

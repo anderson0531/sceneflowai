@@ -9,6 +9,22 @@ import type { SceneSegment } from '@/components/vision/scene-production/types'
 import { formatPerformanceClause, parsePerformanceCue } from '@/lib/scene/performanceCues'
 
 /**
+ * Prompt compilation strategy for Start-Frame-Only Image-to-Video (`I2V`) clips:
+ * - `'presenter_lock'`: Minimal Presenter / Headshot Lock — locks static studio camera &
+ *   existing Start Frame objects, strips unseen prop/blocking/mood prose, and preserves only
+ *   spoken dialogue + Acoustic Voice DNA.
+ * - `'directed'`: Full Directed Action — preserves directed blocking, camera motion, and
+ *   action progression while still neutralizing leaked REF/scene-direction blocks.
+ */
+export type I2VPromptMode = 'presenter_lock' | 'directed'
+
+export const PRESENTER_LOCK_I2V_DIALOGUE_HEADER =
+  'Static locked-off studio camera, single uninterrupted take with zero camera cuts, zero zoom, and zero pan. Preserve the exact Start Frame setting, lighting, wardrobe, and existing objects—do not introduce any new objects or props into the frame. The seated subject remains facing the camera lens with subtle natural head nods, authentic micro-expressions, and restrained hand gestures while speaking.'
+
+export const PRESENTER_LOCK_I2V_SILENT_HEADER =
+  'Static locked-off studio camera, single uninterrupted take with zero camera cuts, zero zoom, and zero pan. Preserve the exact Start Frame setting, lighting, wardrobe, and existing objects—do not introduce any new objects or props into the frame. Subtle natural breathing, steady eye contact, and authentic micro-expressions only; mouths remain closed with no spoken dialogue.'
+
+/**
  * Normalize ellipsis and repeated-dot patterns before sending text to Vertex Veo.
  *
  * Ellipsis (`...`), unicode …, and runs like `..` are ordinary in prose but occasionally
@@ -103,7 +119,7 @@ export function neutralizeFtvGuidePrompt(guide: string): string {
       return `Deliver with natural lip sync${deliveryHint}:`
     }
   )
-  g = g.replace(/\n\[Scene Direction\][\s\S]*?(?=\n\[|$)/gi, '\n')
+  g = g.replace(/(?:^|\n)\[Scene Direction\][\s\S]*?(?=\n\[|$)/gi, '\n')
   g = stripFtvDelimitedSections(g)
   g = stripFtvLabeledParagraphs(g)
 
@@ -219,7 +235,7 @@ export function compileFtvTransitionPrompt(
         : 'Settle naturally into the closing state: '
     )
     .replace(
-      /\b(?:Coverage|Lens|Space|Shot|Angle|Gaze|Prop interaction|Props?|Lighting):\s*[^.!?]+[.!?]\s*/gi,
+      /\b(?:Coverage|Lens|Space|Shot|Angle|Gaze|Prop\s+interaction|Key\s+props?|Props?\s+in\s+scene|Props?|Background\s+objects?|Set\s+dressing|Lighting):\s*[^.!?]+[.!?]\s*/gi,
       ''
     )
     .replace(
@@ -266,4 +282,89 @@ export function compileFtvTransitionPrompt(
     return normalizeVeoSuspiciousPunctuation(`${narrowed} ${performCue}`.trim())
   }
   return normalizeVeoSuspiciousPunctuation(narrowed)
+}
+
+/**
+ * Strip leaked unseen-object / static set-dressing clauses that frequently trigger object
+ * hallucinations in Start-Frame-Only `I2V` generations while keeping directed action intact.
+ */
+export function stripI2VUnseenObjectClutter(raw: string): string {
+  if (!raw?.trim()) return ''
+  let s = raw.replace(/\r\n/g, '\n')
+  s = s.replace(/\n?\[Scene Direction\][\s\S]*?(?=\n\[|$)/gi, '\n')
+  s = s.replace(
+    /\b(?:Key\s+props?|Props?\s+in\s+scene|Background\s+objects?|Set\s+dressing|Objects?\s+visible|Environment\s+details?):\s*[^\n.!?]+[.!?]?\s*/gi,
+    ''
+  )
+  s = stripFtvDelimitedSections(s)
+  s = stripFtvLabeledParagraphs(s)
+  return normalizeVeoSuspiciousPunctuation(s.replace(/\n{3,}/g, '\n\n').trim())
+}
+
+/**
+ * Extract all spoken dialogue perform cues (with optional Delivery / Voice direction clauses)
+ * from a segment prompt or guide prompt for Minimal Presenter Lock `I2V`.
+ */
+export function extractSpokenDialogueCuesForPresenter(text?: string | null): string[] {
+  if (!text?.trim()) return []
+  const normalized = text
+    .replace(/\r\n/g, '\n')
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+
+  const cues: string[] = []
+  const seenNormalizedLines = new Set<string>()
+
+  const pushCue = (speaker: string, spoken: string, trailing?: string) => {
+    const cleanSpoken = normalizeVeoSuspiciousPunctuation(spoken.trim().replace(/\s+/g, ' '))
+    if (!cleanSpoken) return
+    const dedupeKey = cleanSpoken.toLowerCase()
+    if (seenNormalizedLines.has(dedupeKey)) return
+    seenNormalizedLines.add(dedupeKey)
+    const cleanSpeaker = speaker.trim() || 'Speaker'
+    const cleanTrailing = trailing?.trim() ? ` ${normalizeVeoSuspiciousPunctuation(trailing.trim())}` : ''
+    cues.push(`${cleanSpeaker} speaks, "${escapeDialogueForDoubleQuotes(cleanSpoken)}".${cleanTrailing}`)
+  }
+
+  // Pattern 1: `Name speaks, "..."` (+ optional Delivery: ... / Voice direction: ...)
+  const speaksRe =
+    /\b([A-Z][a-zA-Z0-9'-]*(?:\s+[A-Z][a-zA-Z0-9'-]*){0,3})\s+(?:speaks(?:\s+(?:naturally|with\s+natural\s+lip\s+sync))?|says)\s*,?\s*(?::\s*)?(?:"((?:[^"\\]|\\.)+)"|'((?:[^'\\]|\\.)+)')\.?((?:\s+(?:Delivery|Voice direction):\s*[^.\n]+\.?)*)/g
+  let m: RegExpExecArray | null
+  while ((m = speaksRe.exec(normalized)) !== null) {
+    pushCue(m[1], m[2] ?? m[3] ?? '', m[4])
+  }
+
+  // Pattern 2: `Name speaks the following line (tone): "..."` or `Deliver with natural lip sync: "..."`
+  const guideLineRe =
+    /(?:^|\n)\s*([A-Z][a-zA-Z0-9'-]*(?:\s+[A-Z][a-zA-Z0-9'-]*){0,3})?\s*(?:speaks the following line|Deliver with natural lip sync|The only spoken line is)(?:\s*\(([^)]+)\))?\s*:\s*(?:"((?:[^"\\]|\\.)+)"|'((?:[^'\\]|\\.)+)')/gi
+  while ((m = guideLineRe.exec(normalized)) !== null) {
+    const speaker = (m[1] || 'Subject').trim()
+    const tone = m[2]?.trim() ? `Delivery: ${m[2].trim()}.` : undefined
+    pushCue(speaker, m[3] ?? m[4] ?? '', tone)
+  }
+
+  return cues
+}
+
+/**
+ * Compile a Minimal Presenter Lock prompt for Start-Frame-Only `I2V` (podcast host / headshot).
+ * Strips all unseen object, prop, wardrobe, blocking, and dynamic camera prose—sending ONLY
+ * the locked-tripod frame-preservation lock + extracted spoken dialogue cues (or silent lock).
+ */
+export function compileMinimalPresenterI2VPrompt(
+  raw: string,
+  options?: { guidePrompt?: string | null }
+): string {
+  const fromPrompt = extractSpokenDialogueCuesForPresenter(raw)
+  const fromGuide =
+    fromPrompt.length > 0 ? [] : extractSpokenDialogueCuesForPresenter(options?.guidePrompt)
+  const dialogueCues = [...fromPrompt, ...fromGuide]
+
+  if (dialogueCues.length > 0) {
+    return normalizeVeoSuspiciousPunctuation(
+      `${PRESENTER_LOCK_I2V_DIALOGUE_HEADER}\n\n${dialogueCues.join('\n')}`
+    )
+  }
+
+  return PRESENTER_LOCK_I2V_SILENT_HEADER
 }

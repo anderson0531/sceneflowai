@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { buildSegmentEnhancedPrompt } from '@/lib/video/buildSegmentEnhancedPrompt'
+import {
+  buildSegmentEnhancedPrompt,
+  type I2VPromptMode,
+} from '@/lib/video/buildSegmentEnhancedPrompt'
 import {
   normalizeReferenceImages,
   prioritizeAndCapOmniVideoReferences,
@@ -29,17 +32,20 @@ interface PreviewApiPromptRequest {
         subjectOrdinal?: number
         wardrobeDescription?: string
         identityTraits?: string
+        veoVoiceCue?: string
       }>
     | string[]
   startFrameUrl?: string
   endFrameUrl?: string
   segmentIndex?: number
+  i2vPromptMode?: I2VPromptMode
   audioContext?: {
     hasNarration?: boolean
     narrationText?: string
     emotionalTone?: string
     dialogueBeat?: string
     suggestedAtmosphere?: string
+    speakerVoiceCues?: Array<{ characterName: string; cue: string }>
   }
 }
 
@@ -72,6 +78,26 @@ export async function POST(
     }
 
     const method = resolvePreviewMethod(body)
+    const rawRefObjects = Array.isArray(body.referenceImages)
+      ? body.referenceImages.filter((r): r is Exclude<typeof r, string> => typeof r !== 'string')
+      : []
+    const voiceCueByUrl = new Map<string, string>()
+    const harvestedVoiceCues: Array<{ characterName: string; cue: string }> = [
+      ...(body.audioContext?.speakerVoiceCues ?? []),
+    ]
+    const seenVoiceNames = new Set(
+      harvestedVoiceCues.map((entry) => entry.characterName.trim().toLowerCase())
+    )
+    for (const ref of rawRefObjects) {
+      const cue = ref.veoVoiceCue?.trim()
+      if (cue && ref.url) voiceCueByUrl.set(ref.url, cue)
+      const name = (ref.characterName || ref.name || '').trim()
+      if (cue && name && !seenVoiceNames.has(name.toLowerCase())) {
+        seenVoiceNames.add(name.toLowerCase())
+        harvestedVoiceCues.push({ characterName: name, cue })
+      }
+    }
+
     const referenceImages = prioritizeAndCapOmniVideoReferences(
       normalizeReferenceImages(body.referenceImages)
     )?.map((ref) => ({
@@ -87,16 +113,26 @@ export async function POST(
       subjectOrdinal: ref.subjectOrdinal,
       wardrobeDescription: ref.wardrobeDescription,
       identityTraits: ref.identityTraits,
+      veoVoiceCue: voiceCueByUrl.get(ref.url),
     }))
+
+    const effectiveAudioContext =
+      body.audioContext || harvestedVoiceCues.length > 0
+        ? {
+            ...(body.audioContext ?? {}),
+            ...(harvestedVoiceCues.length > 0 ? { speakerVoiceCues: harvestedVoiceCues } : {}),
+          }
+        : undefined
 
     const { enhancedPrompt } = buildSegmentEnhancedPrompt({
       prompt: body.prompt,
       guidePrompt: body.guidePrompt,
       method,
-      referenceImages,
+      referenceImages: method === 'FTV' || method === 'I2V' ? undefined : referenceImages,
       segmentIndex: body.segmentIndex ?? 0,
       hasEndFrame: Boolean(method === 'FTV' && body.endFrameUrl?.trim()),
-      audioContext: body.audioContext,
+      i2vPromptMode: body.i2vPromptMode,
+      audioContext: effectiveAudioContext,
     })
 
     return NextResponse.json({ apiPrompt: enhancedPrompt })

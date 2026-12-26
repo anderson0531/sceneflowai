@@ -150,6 +150,7 @@ export function useVideoQueue(
       useBeatFrameAsStart?: boolean
       clipLanguage?: string
       includeCaptions?: boolean
+      i2vPromptMode?: import('@/lib/vision/ftvPromptNormalize').I2VPromptMode
     }
   ) => Promise<void>,
   segmentGuideContext?: SegmentGuideContext,
@@ -991,6 +992,7 @@ export function useVideoQueue(
               ...(config.includeCaptions !== undefined
                 ? { includeCaptions: config.includeCaptions === true }
                 : {}),
+              ...(config.i2vPromptMode ? { i2vPromptMode: config.i2vPromptMode } : {}),
             }
           )
           

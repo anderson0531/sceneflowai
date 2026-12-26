@@ -195,6 +195,8 @@ interface GenerateAssetRequest {
   clipLanguage?: string
   /** When true, intentionally include burned-in captions in the clip prompt (default false). */
   includeCaptions?: boolean
+  /** Start-Frame I2V prompt mode (`'presenter_lock'` strips unseen objects/props while keeping Voice DNA). */
+  i2vPromptMode?: import('@/lib/video/buildSegmentEnhancedPrompt').I2VPromptMode
   /** When true, verify aggregator routing without generating video or charging credits. */
   routeProbe?: boolean
   /** True only when this request ran on the user's own provider key. */
@@ -281,6 +283,7 @@ export async function POST(
       useBeatFrameAsStart,
       clipLanguage,
       includeCaptions,
+      i2vPromptMode,
       routeProbe,
     } = body
     const clientRequestedCaptions = /\bInclude clear on-screen captions\b/i.test(clientPrompt)
@@ -1269,6 +1272,46 @@ export async function POST(
         meta: { segmentId, sceneId, genType },
       })
 
+      // Auto-enrich Acoustic Voice DNA cues from project cast matching speakers in prompt/guide
+      // so Start-Frame-Only `I2V` (including Minimal Presenter Lock) always retains Omni voice match.
+      const speakerVoiceCues: Array<{ characterName: string; cue: string }> = [
+        ...((audioContext as { speakerVoiceCues?: Array<{ characterName: string; cue: string }> } | undefined)
+          ?.speakerVoiceCues ?? []),
+      ]
+      const seenSpeakerVoiceKeys = new Set(
+        speakerVoiceCues.map((entry) => entry.characterName.trim().toLowerCase())
+      )
+      const cachedProjectMeta = (
+        cachedProject as unknown as { metadata?: Record<string, unknown> } | null
+      )?.metadata
+      const projectCharsForVoice = (
+        ((cachedProjectMeta?.visionPhase as Record<string, unknown> | undefined)?.characters as
+          | Array<{ name?: string; veoVoiceCue?: string }>
+          | undefined) ?? []
+      )
+      const promptAndGuideLower = `${effectivePrompt || ''}\n${guidePrompt || ''}`.toLowerCase()
+      for (const ch of projectCharsForVoice) {
+        const chName = ch?.name?.trim()
+        const chCue = ch?.veoVoiceCue?.trim()
+        if (!chName || !chCue) continue
+        if (seenSpeakerVoiceKeys.has(chName.toLowerCase())) continue
+        const firstWord = chName.split(/\s+/)[0]?.toLowerCase() || ''
+        if (
+          promptAndGuideLower.includes(chName.toLowerCase()) ||
+          (firstWord.length >= 3 && promptAndGuideLower.includes(firstWord))
+        ) {
+          seenSpeakerVoiceKeys.add(chName.toLowerCase())
+          speakerVoiceCues.push({ characterName: chName, cue: chCue })
+        }
+      }
+      const resolvedAudioContext =
+        audioContext || speakerVoiceCues.length > 0
+          ? {
+              ...(audioContext ?? {}),
+              ...(speakerVoiceCues.length > 0 ? { speakerVoiceCues } : {}),
+            }
+          : undefined
+
       const videoResult = await runInVideoGenerationGate(() => generateSegmentVideoCore({
         segmentId,
         projectId,
@@ -1299,7 +1342,8 @@ export async function POST(
         qualityTier,
         guidePrompt,
         isEstablishingShot,
-        audioContext,
+        i2vPromptMode,
+        audioContext: resolvedAudioContext,
         existingStemSourceAudioUrl,
         existingStemSourceHash,
         existingStemStatus,

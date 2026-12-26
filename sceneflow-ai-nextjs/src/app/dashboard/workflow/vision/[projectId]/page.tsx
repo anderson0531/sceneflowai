@@ -5497,6 +5497,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         clipLanguage?: string
         /** When true, intentionally include burned-in captions in the clip prompt (default false). */
         includeCaptions?: boolean
+        /** Start-Frame `I2V` prompt mode (`'presenter_lock'` vs `'directed'`). */
+        i2vPromptMode?: import('@/lib/vision/ftvPromptNormalize').I2VPromptMode
       }
     ) => {
       const activeProjectId = projectRef.current?.id || project?.id || projectId
@@ -5807,6 +5809,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             useBeatFrameAsStart: options?.useBeatFrameAsStart === true,
             clipLanguage: options?.clipLanguage,
             includeCaptions: options?.includeCaptions,
+            i2vPromptMode: options?.i2vPromptMode,
           }),
         })
 

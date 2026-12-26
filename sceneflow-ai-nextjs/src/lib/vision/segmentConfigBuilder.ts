@@ -1643,6 +1643,11 @@ export function buildConsolidatedTakeConfig(
         : undefined,
     approvalStatus:
       savedConfig?.approvalStatus === 'user-approved' ? 'user-approved' : 'auto-ready',
+    i2vPromptMode:
+      savedConfig?.i2vPromptMode ??
+      (effectiveMethod === 'I2V' && shotRoute.archetype === 'dialogue_closeup_f2v'
+        ? 'presenter_lock'
+        : 'directed'),
     ...(hasExplicitUserDuration ? { userDurationOverride: true } : {}),
   }
 

@@ -374,6 +374,7 @@ export interface VideoGenerationConfig {
         subjectOrdinal?: number
         wardrobeDescription?: string
         identityTraits?: string
+        veoVoiceCue?: string
       }>
   
   // Cinematic element settings (for CIN mode)
@@ -412,6 +413,12 @@ export interface VideoGenerationConfig {
   clipLanguage?: string
   /** When true, intentionally include burned-in captions in the video prompt (default false). */
   includeCaptions?: boolean
+  /**
+   * Start-Frame-Only `I2V` prompt mode:
+   * - `'presenter_lock'`: Minimal Presenter Lock (strips unseen props/objects, locks camera, keeps dialogue & Voice DNA)
+   * - `'directed'`: Full Directed Action (keeps full cinematic blocking & camera cues)
+   */
+  i2vPromptMode?: import('@/lib/vision/ftvPromptNormalize').I2VPromptMode
 }
 
 /**

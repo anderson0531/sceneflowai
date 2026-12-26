@@ -301,6 +301,8 @@ export interface DirectorConsoleProps {
       clipLanguage?: string
       /** When true, intentionally include burned-in captions in the clip prompt (default false). */
       includeCaptions?: boolean
+      /** Start-Frame `I2V` prompt mode (`'presenter_lock'` vs `'directed'`). */
+      i2vPromptMode?: import('@/lib/vision/ftvPromptNormalize').I2VPromptMode
     }
   ) => Promise<void>
   onSegmentUpload?: (

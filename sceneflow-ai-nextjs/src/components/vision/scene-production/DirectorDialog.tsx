@@ -67,7 +67,10 @@ import {
   Box,
   Shirt,
   Copy,
+  UserCheck,
+  Clapperboard,
 } from 'lucide-react'
+import type { I2VPromptMode } from '@/lib/vision/ftvPromptNormalize'
 import type { 
   SceneSegment, 
   VideoGenerationMethod, 
@@ -239,6 +242,7 @@ interface DirectorDialogProps {
     hairColor?: string
     defaultWardrobe?: string
     wardrobeAccessories?: string
+    veoVoiceCue?: string
     wardrobes?: Array<{
       id: string
       name: string
@@ -490,6 +494,9 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
   const [selectedPreset, setSelectedPreset] = useState<string | undefined>()
   const [takeMode, setTakeMode] = useState<'standard' | 'creative'>(variant)
   const [useBeatFrameAsStart, setUseBeatFrameAsStart] = useState(false)
+  const [i2vPromptMode, setI2vPromptMode] = useState<I2VPromptMode>(
+    savedConfig?.i2vPromptMode ?? autoConfig.i2vPromptMode ?? 'directed'
+  )
   const [aggregatorEnabled, setAggregatorEnabled] = useState(false)
   const [aggregatorDiagnostics, setAggregatorDiagnostics] =
     useState<AggregatorDiagnosticsState | null>(null)
@@ -1201,6 +1208,17 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
       }))
     )
     setSelectedPreset(savedConfig?.preset ?? autoConfig.preset)
+    const defaultPresenterLock =
+      initialMode === 'IMAGE_TO_VIDEO' &&
+      (autoConfig.i2vPromptMode === 'presenter_lock' ||
+        /\b(close[- ]?up|\bcu\b|medium\s+close[- ]?up|\bmcu\b|headshot|host|presenter|podcast)\b/i.test(
+          `${segment.shotType || ''} ${segment.action || ''} ${segment.generatedPrompt || ''}`
+        ))
+    setI2vPromptMode(
+      savedConfig?.i2vPromptMode ??
+        autoConfig.i2vPromptMode ??
+        (defaultPresenterLock ? 'presenter_lock' : 'directed')
+    )
     setUseBeatFrameAsStart(
       preferFrameMode ||
         (videoSourceMethod == null &&
@@ -1287,6 +1305,23 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
           }))
         : undefined
 
+    const previewSpeakerVoiceCues: Array<{ characterName: string; cue: string }> = []
+    const previewVoiceSeen = new Set<string>()
+    const previewPromptLower = `${visualPrompt || ''}\n${guidePrompt || ''}`.toLowerCase()
+    for (const ch of characterReferences ?? []) {
+      const chName = ch?.name?.trim()
+      const chCue = ch?.veoVoiceCue?.trim()
+      if (!chName || !chCue || previewVoiceSeen.has(chName.toLowerCase())) continue
+      const firstWord = chName.split(/\s+/)[0]?.toLowerCase() || ''
+      if (
+        previewPromptLower.includes(chName.toLowerCase()) ||
+        (firstWord.length >= 3 && previewPromptLower.includes(firstWord))
+      ) {
+        previewVoiceSeen.add(chName.toLowerCase())
+        previewSpeakerVoiceCues.push({ characterName: chName, cue: chCue })
+      }
+    }
+
     setApiPromptPreviewLoading(true)
     try {
       const res = await fetch(
@@ -1303,6 +1338,10 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
             endFrameUrl,
             segmentIndex: segment.sequenceIndex,
             referenceImages: refPayload,
+            ...(method === 'I2V' ? { i2vPromptMode } : {}),
+            ...(previewSpeakerVoiceCues.length > 0
+              ? { audioContext: { speakerVoiceCues: previewSpeakerVoiceCues } }
+              : {}),
           }),
         }
       )
@@ -1323,10 +1362,12 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
     visualPrompt,
     guidePrompt,
     referenceImages,
+    characterReferences,
     segment,
     effectiveStartFrameUrl,
     effectiveEndFrameUrl,
     useBeatFrameAsStart,
+    i2vPromptMode,
   ])
 
   useEffect(() => {
@@ -1411,6 +1452,7 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
         mode === 'IMAGE_TO_VIDEO' ||
         mode === 'FRAME_TO_VIDEO' ||
         mode === 'EXTEND',
+      i2vPromptMode: mode === 'IMAGE_TO_VIDEO' ? i2vPromptMode : undefined,
     }
   }
 
@@ -2496,6 +2538,73 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
                 </div>
               )}
             </div>
+
+            {mode === 'IMAGE_TO_VIDEO' && (
+              <div
+                data-testid="i2v-prompt-mode-toggle"
+                className="flex flex-col gap-2 rounded-lg border border-slate-700/80 bg-slate-900/70 p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-slate-200 text-xs font-semibold">
+                    Start-Frame I2V Prompt Mode
+                  </Label>
+                  <Badge
+                    variant="outline"
+                    className="border-cyan-500/40 bg-cyan-500/10 text-cyan-300 text-[10px] px-1.5 py-0"
+                  >
+                    Anti-Hallucination
+                  </Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="i2v-mode-presenter-lock"
+                    aria-pressed={i2vPromptMode === 'presenter_lock'}
+                    onClick={() => {
+                      markSettingsEdited()
+                      setI2vPromptMode('presenter_lock')
+                    }}
+                    className={cn(
+                      'flex flex-col items-start gap-1 rounded-md border p-2.5 text-left transition-all cursor-pointer',
+                      i2vPromptMode === 'presenter_lock'
+                        ? 'border-cyan-400/70 bg-cyan-500/15 text-white shadow-sm shadow-cyan-500/20'
+                        : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:border-slate-600 hover:text-white'
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                      <UserCheck className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                      Minimal Presenter Lock
+                    </span>
+                    <span className="text-[10px] leading-snug text-slate-400">
+                      Locked studio camera, strips unseen props &amp; keeps dialogue + Voice DNA.
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="i2v-mode-directed"
+                    aria-pressed={i2vPromptMode === 'directed'}
+                    onClick={() => {
+                      markSettingsEdited()
+                      setI2vPromptMode('directed')
+                    }}
+                    className={cn(
+                      'flex flex-col items-start gap-1 rounded-md border p-2.5 text-left transition-all cursor-pointer',
+                      i2vPromptMode === 'directed'
+                        ? 'border-indigo-400/70 bg-indigo-500/15 text-white shadow-sm shadow-indigo-500/20'
+                        : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:border-slate-600 hover:text-white'
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                      <Clapperboard className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
+                      Full Directed Action
+                    </span>
+                    <span className="text-[10px] leading-snug text-slate-400">
+                      Full blocking, camera movement &amp; action cues from Prompt Direction.
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
 
                 {isStandardTake && mode !== 'EXTEND' && (
                   <div className="flex flex-col gap-1">

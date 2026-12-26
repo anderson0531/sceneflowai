@@ -658,6 +658,9 @@ async function callSegmentClipStep(args: {
         startFrameUrl,
         endFrameUrl,
         duration: route.duration || args.segment.duration || 6,
+        ...(route.method === 'I2V' && route.archetype === 'dialogue_closeup_f2v'
+          ? { i2vPromptMode: 'presenter_lock' as const }
+          : {}),
         allowPolicyFallback: args.mode === 'creative',
       }),
     }
