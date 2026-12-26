@@ -364,11 +364,25 @@ describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Gua
       })
     ).toBe(true)
 
-    // Regression checks for GPU WebGL compositor, off-thread AI worker, crisp Studio Sets & smooth 30fps capture
+    expect(
+      needsStudioCanvasPipeline({
+        ...DEFAULT_STUDIO_LOOK_SETTINGS,
+        sharpness: 30,
+      })
+    ).toBe(true)
+
+    // Regression checks for GPU WebGL compositor, off-thread AI worker, crisp Studio Sets, 48kHz audio & Floating PiP Controls
     const modalSrc = fs.readFileSync(
       path.join(
         process.cwd(),
         'src/components/vision/scene-production/DesktopCameraStudioModal.tsx'
+      ),
+      'utf8'
+    )
+    const dockSrc = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/vision/scene-production/FloatingStudioControlDock.tsx'
       ),
       'utf8'
     )
@@ -384,6 +398,18 @@ describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Gua
     expect(modalSrc).not.toContain('<video ref={pipScreenVideoRef} className="hidden"')
     expect(modalSrc).not.toContain('video/mp4;codecs=avc1.42E01E')
     expect(modalSrc).not.toContain('canvas.captureStream(0)')
+    expect(modalSrc).toContain('echoCancellation: false')
+    expect(modalSrc).toContain('sampleRate: { ideal: 48000 }')
+    expect(modalSrc).toContain('FloatingStudioControlDock')
+    expect(modalSrc).toContain('documentPictureInPicture')
+    expect(modalSrc).toContain('handleSwitchSharedScreen')
+    expect(modalSrc).toContain('Close-Up Detail Clarity (Sharpness)')
+    expect(dockSrc).toContain('Screen + Cam')
+    expect(dockSrc).toContain('Full Cam')
+    expect(dockSrc).toContain('SceneFlow')
+    expect(engineSrc).toContain('uSharpness')
+    expect(engineSrc).toContain('inspectHardwareCapture')
+    expect(engineSrc).toContain('playStudioChime')
     expect(modalSrc).toContain('video/mp4;codecs=avc1.640028,mp4a.40.2')
     expect(modalSrc).toContain('createWorkerSelfieSegmenter')
     expect(modalSrc).toContain('createStudioWebGLCompositor')

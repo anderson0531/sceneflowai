@@ -57,6 +57,8 @@ export interface StudioLookSettings {
   colorPreset: StudioColorPresetId
   /** Real-time Pro-Mist soft-skin beauty diffusion (0..100). */
   skinSoftening: number
+  /** GPU adaptive close-up detail clarity / unsharp mask (0..100) to sharpen soft laptop webcams. */
+  sharpness: number
   /** Virtual key light brightness adjustment (-30..30). */
   exposure: number
   /** Color temperature white-balance warmth (-30 cool .. +30 warm). */
@@ -79,6 +81,8 @@ export interface StudioLookSettings {
   micGain: number
   /** 85 Hz high-pass filter cutting desk rumble, HVAC hum, and plosives. */
   voiceRumbleFilter: boolean
+  /** Browser room noise suppression (helpful for laptop fans; turn off in quiet rooms or with external studio mics for fuller warmth). */
+  voiceNoiseSuppression: boolean
 }
 
 export interface StudioColorPresetSpec {
@@ -304,6 +308,7 @@ export const DEFAULT_STUDIO_LOOK_SETTINGS: StudioLookSettings = {
   chromaKeyTolerance: 48,
   colorPreset: 'natural',
   skinSoftening: 0,
+  sharpness: 0,
   exposure: 0,
   warmth: 0,
   contrast: 0,
@@ -315,10 +320,11 @@ export const DEFAULT_STUDIO_LOOK_SETTINGS: StudioLookSettings = {
   voicePreset: 'broadcast',
   micGain: 1.0,
   voiceRumbleFilter: true,
+  voiceNoiseSuppression: true,
 }
 
 /**
- * Returns true if any visual processing (background, LUT, beauty, zoom, or vignette)
+ * Returns true if any visual processing (background, LUT, beauty, clarity, zoom, or vignette)
  * requires routing the live camera through our real-time Studio Compositor Canvas.
  */
 export function needsStudioCanvasPipeline(settings: StudioLookSettings): boolean {
@@ -326,6 +332,7 @@ export function needsStudioCanvasPipeline(settings: StudioLookSettings): boolean
     settings.backgroundMode !== 'none' ||
     settings.colorPreset !== 'natural' ||
     settings.skinSoftening > 0 ||
+    (settings.sharpness || 0) > 0 ||
     settings.exposure !== 0 ||
     settings.warmth !== 0 ||
     settings.contrast !== 0 ||
@@ -1454,6 +1461,7 @@ uniform float uSepia;
 uniform float uGrayscale;
 uniform float uWarmth;         // -1..+1 subtle color temp tint
 uniform float uSkinSoftening;  // 0..1 Pro-Mist optical bloom
+uniform float uSharpness;      // 0..1 adaptive close-up detail clarity (unsharp mask)
 uniform float uVignette;       // 0..1 cinema vignette
 
 float sampleMaskValue(vec2 uv) {
@@ -1533,6 +1541,22 @@ void main() {
 
   vec3 rawCam = texture2D(uVideoTex, clamp(vidUv, vidMin, vidMax)).rgb;
   vec3 fg = rawCam;
+
+  // Optional GPU Adaptive Unsharp-Mask Detail Clarity for soft close-up desktop webcams
+  if (uSharpness > 0.005) {
+    vec2 pxStep = (vec2(1.0) / uResolution) * uVideoCrop.zw;
+    vec3 neighbors = (
+      texture2D(uVideoTex, clamp(vidUv + vec2( pxStep.x,  0.0), vidMin, vidMax)).rgb +
+      texture2D(uVideoTex, clamp(vidUv + vec2(-pxStep.x,  0.0), vidMin, vidMax)).rgb +
+      texture2D(uVideoTex, clamp(vidUv + vec2( 0.0,  pxStep.y), vidMin, vidMax)).rgb +
+      texture2D(uVideoTex, clamp(vidUv + vec2( 0.0, -pxStep.y), vidMin, vidMax)).rgb
+    ) * 0.25;
+    vec3 detail = fg - neighbors;
+    // Noise-floor soft gate so sensor grain isn't amplified while eyes/hair/contours sharpen crisply
+    float detailMag = length(detail);
+    float gate = smoothstep(0.014, 0.055, detailMag);
+    fg = clamp(fg + clamp(detail, vec3(-0.14), vec3(0.14)) * (uSharpness * 1.45 * gate), 0.0, 1.0);
+  }
 
   // Optional Pro-Mist soft-skin optical diffusion on GPU
   if (uSkinSoftening > 0.005) {
@@ -1777,6 +1801,7 @@ export function createStudioWebGLCompositor(
   const uGrayscale = gl.getUniformLocation(program, 'uGrayscale')
   const uWarmth = gl.getUniformLocation(program, 'uWarmth')
   const uSkinSoftening = gl.getUniformLocation(program, 'uSkinSoftening')
+  const uSharpness = gl.getUniformLocation(program, 'uSharpness')
   const uVignette = gl.getUniformLocation(program, 'uVignette')
 
   gl.uniform1i(uVideoTex, 0)
@@ -1920,6 +1945,7 @@ export function createStudioWebGLCompositor(
       gl.uniform1f(uGrayscale, preset.grayscale)
       gl.uniform1f(uWarmth, netWarmth)
       gl.uniform1f(uSkinSoftening, Math.max(0, Math.min(1, (settings.skinSoftening || 0) / 100)))
+      gl.uniform1f(uSharpness, Math.max(0, Math.min(1, (settings.sharpness || 0) / 100)))
       gl.uniform1f(uVignette, Math.max(0, Math.min(1, (settings.vignette || 0) / 60)))
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
@@ -1939,5 +1965,150 @@ export function createStudioWebGLCompositor(
       }
       gl = null
     },
+  }
+}
+
+// ============================================================================
+// Hardware Camera & Mic Quality Inspector + Local Studio Chimes
+// ============================================================================
+
+export interface HardwareCaptureDiagnostics {
+  cameraLabel: string | null
+  cameraWidth: number
+  cameraHeight: number
+  cameraFps: number
+  isLowResHardware: boolean
+  micLabel: string | null
+  micSampleRate: number | null
+  isBuiltInMic: boolean
+  displayLabel: string | null
+  displaySurface: string | null
+}
+
+/**
+ * Inspect actual delivered hardware capabilities of active camera, mic, and screen tracks
+ * so creators can immediately distinguish webcam/mic hardware caps from software settings.
+ */
+export function inspectHardwareCapture(args: {
+  camStream?: MediaStream | null
+  displayStream?: MediaStream | null
+  micStream?: MediaStream | null
+}): HardwareCaptureDiagnostics {
+  const camTrack = args.camStream?.getVideoTracks()[0] ?? null
+  const audioTrack =
+    args.micStream?.getAudioTracks()[0] ??
+    args.camStream?.getAudioTracks()[0] ??
+    args.displayStream?.getAudioTracks()[0] ??
+    null
+  const displayTrack = args.displayStream?.getVideoTracks()[0] ?? null
+
+  const camSettings = camTrack && typeof camTrack.getSettings === 'function' ? camTrack.getSettings() : {}
+  const audSettings = audioTrack && typeof audioTrack.getSettings === 'function' ? audioTrack.getSettings() : {}
+  const dispSettings =
+    displayTrack && typeof displayTrack.getSettings === 'function'
+      ? (displayTrack.getSettings() as MediaTrackSettings & { displaySurface?: string })
+      : {}
+
+  const cameraWidth = Number(camSettings.width || 0)
+  const cameraHeight = Number(camSettings.height || 0)
+  const cameraFps = Math.round(Number(camSettings.frameRate || 0))
+  const cameraLabel = camTrack?.label?.trim() || null
+  const micLabel = audioTrack?.label?.trim() || null
+  const micSampleRate = typeof audSettings.sampleRate === 'number' ? audSettings.sampleRate : null
+
+  const isLowResHardware = cameraHeight > 0 && cameraHeight < 900
+  const isBuiltInMic = Boolean(
+    micLabel && /built-in|macbook|internal|integrated|realtek|default/i.test(micLabel)
+  )
+
+  return {
+    cameraLabel,
+    cameraWidth,
+    cameraHeight,
+    cameraFps,
+    isLowResHardware,
+    micLabel,
+    micSampleRate,
+    isBuiltInMic,
+    displayLabel: displayTrack?.label?.trim() || null,
+    displaySurface: typeof dispSettings.displaySurface === 'string' ? dispSettings.displaySurface : null,
+  }
+}
+
+/**
+ * Best-effort hardware autofocus, auto-exposure, and auto-white-balance lock for USB/laptop webcams.
+ */
+export async function applyOptimalWebcamConstraints(stream: MediaStream): Promise<void> {
+  const track = stream.getVideoTracks()[0]
+  if (!track || typeof track.applyConstraints !== 'function') return
+  try {
+    const caps =
+      typeof track.getCapabilities === 'function'
+        ? (track.getCapabilities() as Record<string, unknown>)
+        : {}
+    const advanced: Record<string, unknown> = {}
+    if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+      advanced.focusMode = 'continuous'
+    }
+    if (Array.isArray(caps.exposureMode) && caps.exposureMode.includes('continuous')) {
+      advanced.exposureMode = 'continuous'
+    }
+    if (Array.isArray(caps.whiteBalanceMode) && caps.whiteBalanceMode.includes('continuous')) {
+      advanced.whiteBalanceMode = 'continuous'
+    }
+    if (Object.keys(advanced).length > 0) {
+      await track.applyConstraints({ advanced: [advanced as MediaTrackConstraintSet] })
+    }
+  } catch {
+    // Hardware camera does not expose PTZ/focus controls — ignore silently
+  }
+}
+
+/**
+ * Subtle local speaker-only studio countdown / start / stop chime (never routed into recorded audio).
+ * Helps Screen & PiP creators switch windows cleanly during countdown and know the exact moment recording starts.
+ */
+export function playStudioChime(kind: 'tick' | 'go' | 'stop'): void {
+  if (typeof window === 'undefined') return
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+
+    const now = ctx.currentTime
+    if (kind === 'tick') {
+      osc.frequency.setValueAtTime(660, now)
+      gain.gain.setValueAtTime(0.06, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09)
+      osc.connect(gain).connect(ctx.destination)
+      osc.start(now)
+      osc.stop(now + 0.1)
+    } else if (kind === 'go') {
+      osc.frequency.setValueAtTime(880, now)
+      osc.frequency.setValueAtTime(1174.66, now + 0.08)
+      gain.gain.setValueAtTime(0.08, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24)
+      osc.connect(gain).connect(ctx.destination)
+      osc.start(now)
+      osc.stop(now + 0.25)
+    } else {
+      osc.frequency.setValueAtTime(523.25, now)
+      osc.frequency.setValueAtTime(392, now + 0.09)
+      gain.gain.setValueAtTime(0.07, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22)
+      osc.connect(gain).connect(ctx.destination)
+      osc.start(now)
+      osc.stop(now + 0.24)
+    }
+    window.setTimeout(() => {
+      void ctx.close().catch(() => {})
+    }, 350)
+  } catch {
+    // Ignore autoplay-blocked chime errors
   }
 }

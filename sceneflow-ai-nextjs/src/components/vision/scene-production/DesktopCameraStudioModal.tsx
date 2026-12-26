@@ -8,9 +8,13 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
+  ExternalLink,
+  Eye,
+  EyeOff,
   FlipHorizontal2,
   Grid,
   Image as ImageIcon,
+  Info,
   Loader2,
   MapPin,
   Mic,
@@ -19,6 +23,7 @@ import {
   Pause,
   PictureInPicture2,
   Play,
+  RefreshCw,
   RotateCcw,
   ScrollText,
   Shirt,
@@ -43,18 +48,22 @@ import {
   STUDIO_COLOR_PRESETS,
   STUDIO_COLOR_PRESET_LIST,
   STUDIO_VOICE_PRESET_LIST,
+  applyOptimalWebcamConstraints,
   buildBroadcastVoiceGraph,
   createSelfieSegmenter,
   createStudioCompositorBuffers,
   createStudioWebGLCompositor,
   createWorkerSelfieSegmenter,
+  inspectHardwareCapture,
   loadSavedStudioLook,
   needsStudioCanvasPipeline,
+  playStudioChime,
   prepareSegmentationInputCanvas,
   renderStudioVideoFrame,
   resolveCanvasSafeBackgroundUrl,
   saveStudioLook,
   type BroadcastVoiceGraph,
+  type HardwareCaptureDiagnostics,
   type SelfieSegmentationInstance,
   type StudioBackgroundMode,
   type StudioCompositorBuffers,
@@ -65,6 +74,14 @@ import {
   type StudioWebGLCompositor,
   type WorkerSelfieSegmenter,
 } from '@/lib/vision/desktopCameraStudioEngine'
+import {
+  FLOATING_DOCK_STYLES,
+  FloatingStudioControlDock,
+  type PipBubbleShape,
+  type PipBubbleSize,
+  type PipCorner,
+  type PipLayoutMode,
+} from './FloatingStudioControlDock'
 
 export type DesktopCaptureMode = 'desktop_camera' | 'desktop_screen' | 'desktop_pip'
 
@@ -294,9 +311,10 @@ export function DesktopCameraStudioModal({
   const [isUploadingBackdrop, setIsUploadingBackdrop] = useState<boolean>(false)
   const backdropUploadInputRef = useRef<HTMLInputElement | null>(null)
 
-  // Recording State
+  // Recording & Screen/PiP Navigation State
   const [countdownSec, setCountdownSec] = useState<number | null>(null)
-  const [useCountdown, setUseCountdown] = useState<boolean>(true)
+  const [countdownDuration, setCountdownDuration] = useState<0 | 3 | 5>(3)
+  const [chimesEnabled, setChimesEnabled] = useState<boolean>(true)
   const [isRecording, setIsRecording] = useState<boolean>(false)
   const [isPaused, setIsPaused] = useState<boolean>(false)
   const [recordingUsesCanvas, setRecordingUsesCanvas] = useState<boolean>(false)
@@ -304,6 +322,15 @@ export function DesktopCameraStudioModal({
   const [takes, setTakes] = useState<DesktopCameraRecordedTake[]>([])
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null)
   const [isSavingTake, setIsSavingTake] = useState<boolean>(false)
+
+  // Live Screen / PiP Switcher, Floating Always-On-Top Control Dock & Hardware Inspector
+  const [pipLayout, setPipLayout] = useState<PipLayoutMode>('screen_pip')
+  const [pipCorner, setPipCorner] = useState<PipCorner>('br')
+  const [pipSize, setPipSize] = useState<PipBubbleSize>('md')
+  const [pipShape, setPipShape] = useState<PipBubbleShape>('circle')
+  const [hideMirrorPreview, setHideMirrorPreview] = useState<boolean>(false)
+  const [floatingDockContainer, setFloatingDockContainer] = useState<HTMLElement | null>(null)
+  const [hardwareInfo, setHardwareInfo] = useState<HardwareCaptureDiagnostics | null>(null)
 
   // Teleprompter State
   const [prompterVisible, setPrompterVisible] = useState<boolean>(true)
@@ -329,6 +356,15 @@ export function DesktopCameraStudioModal({
   studioLookRef.current = studioLook
   const captureQualityRef = useRef<CaptureQuality>(captureQuality)
   captureQualityRef.current = captureQuality
+  const pipLayoutRef = useRef<PipLayoutMode>(pipLayout)
+  pipLayoutRef.current = pipLayout
+  const pipCornerRef = useRef<PipCorner>(pipCorner)
+  pipCornerRef.current = pipCorner
+  const pipSizeRef = useRef<PipBubbleSize>(pipSize)
+  pipSizeRef.current = pipSize
+  const pipShapeRef = useRef<PipBubbleShape>(pipShape)
+  pipShapeRef.current = pipShape
+  const floatingDockWindowRef = useRef<Window | null>(null)
 
   const isRecordingRef = useRef<boolean>(false)
   const isPausedRef = useRef<boolean>(false)
@@ -633,9 +669,94 @@ export function DesktopCameraStudioModal({
     setSelectedTakeId(null)
   }, [])
 
+  const closeFloatingDock = useCallback(() => {
+    const win = floatingDockWindowRef.current
+    if (win) {
+      try {
+        if (!win.closed) win.close()
+      } catch {
+        // Ignore
+      }
+      floatingDockWindowRef.current = null
+    }
+    setFloatingDockContainer(null)
+  }, [])
+
+  const openOrFocusFloatingDock = useCallback(async () => {
+    if (typeof window === 'undefined') return
+    const existing = floatingDockWindowRef.current
+    if (existing && !existing.closed) {
+      try {
+        existing.focus()
+      } catch {
+        // Ignore
+      }
+      return
+    }
+
+    const mountDockIntoWindow = (dockWin: Window) => {
+      dockWin.document.title = 'SceneFlow Studio Controls'
+      dockWin.document.head.innerHTML = ''
+      const style = dockWin.document.createElement('style')
+      style.textContent = FLOATING_DOCK_STYLES
+      dockWin.document.head.appendChild(style)
+      dockWin.document.body.innerHTML = ''
+      const root = dockWin.document.createElement('div')
+      root.style.width = '100%'
+      root.style.height = '100%'
+      dockWin.document.body.appendChild(root)
+
+      floatingDockWindowRef.current = dockWin
+      setFloatingDockContainer(root)
+
+      const onDockClosed = () => {
+        floatingDockWindowRef.current = null
+        setFloatingDockContainer(null)
+      }
+      dockWin.addEventListener('pagehide', onDockClosed)
+      dockWin.addEventListener('unload', onDockClosed)
+    }
+
+    // 1. Prefer native Always-On-Top Document Picture-in-Picture API (Chrome / Edge 116+)
+    const docPip = (
+      window as unknown as {
+        documentPictureInPicture?: {
+          requestWindow: (opts: { width: number; height: number }) => Promise<Window>
+        }
+      }
+    ).documentPictureInPicture
+
+    if (docPip && typeof docPip.requestWindow === 'function') {
+      try {
+        const pipWin = await docPip.requestWindow({ width: 390, height: 270 })
+        mountDockIntoWindow(pipWin)
+        return
+      } catch {
+        // Fall through to popup window fallback
+      }
+    }
+
+    // 2. Fallback compact popup studio remote for Safari / Firefox
+    try {
+      const popup = window.open(
+        '',
+        'sceneflow-studio-controls',
+        'popup=yes,width=390,height=275,resizable=yes'
+      )
+      if (!popup) {
+        toast.error('Allow pop-ups to open the Floating Studio Controls window.')
+        return
+      }
+      mountDockIntoWindow(popup)
+    } catch {
+      toast.error('Could not open Floating Studio Controls window in this browser.')
+    }
+  }, [])
+
   // Cleanup everything on unmount or modal close
   useEffect(() => {
     if (!open) {
+      closeFloatingDock()
       stopHardwareStreams()
       revokeAllTakes()
       if (workerSegmenterRef.current) {
@@ -655,12 +776,15 @@ export function DesktopCameraStudioModal({
         webglCompositorRef.current = null
       }
       webglInitAttemptedRef.current = false
+      setHardwareInfo(null)
+      setHideMirrorPreview(false)
       setSegmentationStatus('idle')
     }
-  }, [open, stopHardwareStreams, revokeAllTakes])
+  }, [open, closeFloatingDock, stopHardwareStreams, revokeAllTakes])
 
   useEffect(() => {
     return () => {
+      closeFloatingDock()
       stopHardwareStreams()
       if (workerSegmenterRef.current) {
         workerSegmenterRef.current.close()
@@ -687,7 +811,7 @@ export function DesktopCameraStudioModal({
         }
       }
     }
-  }, [stopHardwareStreams])
+  }, [closeFloatingDock, stopHardwareStreams])
 
   const refreshDevices = useCallback(async () => {
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) return
@@ -972,11 +1096,14 @@ export function DesktopCameraStudioModal({
       const idealW = activeQuality === '1080p' ? 1920 : 1280
       const idealH = activeQuality === '1080p' ? 1080 : 720
 
+      // Studio 48kHz vocal capture: disable phone-call AEC (`echoCancellation: false`) so vocals stay full-bandwidth & rich!
       const audioConstraints: MediaTrackConstraints = {
         ...(audioId ? { deviceId: { exact: audioId } } : {}),
-        echoCancellation: true,
-        noiseSuppression: true,
+        echoCancellation: false,
+        noiseSuppression: studioLookRef.current.voiceNoiseSuppression,
         autoGainControl: false, // Broadcast DSP handles smooth leveling cleanly
+        sampleRate: { ideal: 48000 },
+        channelCount: { ideal: 1 },
       }
 
       const videoConstraints: MediaTrackConstraints = {
@@ -994,6 +1121,7 @@ export function DesktopCameraStudioModal({
           })
           activeStreamsRef.current = [camStream]
           rawCamStreamRef.current = camStream
+          void applyOptimalWebcamConstraints(camStream)
 
           const processedAudioTrack = startVoiceDspAndVu(camStream)
           processedAudioTrackRef.current = processedAudioTrack
@@ -1003,6 +1131,7 @@ export function DesktopCameraStudioModal({
             liveVideoRef.current.srcObject = new MediaStream(camStream.getVideoTracks())
             await liveVideoRef.current.play().catch(() => {})
           }
+          setHardwareInfo(inspectHardwareCapture({ camStream }))
           setStreamReady(true)
           await refreshDevices()
           return
@@ -1041,12 +1170,13 @@ export function DesktopCameraStudioModal({
           if (perfBadgeRef.current) {
             perfBadgeRef.current.textContent = 'Direct Screen · 30 fps'
           }
+          setHardwareInfo(inspectHardwareCapture({ displayStream, micStream }))
           setStreamReady(true)
           await refreshDevices()
           return
         }
 
-        // desktop_pip: Screen + Circular Bottom-Right Webcam PiP (rendered directly onto pipCanvasRef — zero captureStream->video lag!)
+        // desktop_pip: Screen + Live Multi-Cam Webcam PiP (rendered directly onto pipCanvasRef — zero captureStream->video lag!)
         if (!navigator.mediaDevices.getDisplayMedia) {
           throw new Error('Screen + Camera PiP is not supported in this browser.')
         }
@@ -1068,6 +1198,7 @@ export function DesktopCameraStudioModal({
         activeStreamsRef.current = [displayStream, camStream]
         displayStreamRef.current = displayStream
         rawCamStreamRef.current = camStream
+        void applyOptimalWebcamConstraints(camStream)
 
         const screenVid = pipScreenVideoRef.current
         const rawVid = rawCamVideoRef.current
@@ -1081,9 +1212,9 @@ export function DesktopCameraStudioModal({
         rawVid.srcObject = new MediaStream(camStream.getVideoTracks())
         await Promise.all([screenVid.play().catch(() => {}), rawVid.play().catch(() => {})])
 
-        // Compact 640x360 studio stage for the 220px circular PiP bubble (GPU WebGL primary + 2D fallback)
-        studioCanvas.width = 640
-        studioCanvas.height = 360
+        // HD 1280x720 studio stage for PiP bubble & crisp Full-Cam live cuts (GPU WebGL <0.5ms!)
+        studioCanvas.width = 1280
+        studioCanvas.height = 720
         const studioWebGL = getStudioWebGL(studioCanvas)
         const studioFallbackCtx = studioWebGL ? null : studioCanvas.getContext('2d', { alpha: false })
         const buffers = getCompositorBuffers()
@@ -1113,95 +1244,177 @@ export function DesktopCameraStudioModal({
 
           if (!pipCtx || !pipWorkCtx) return
 
+          const activeLayout = pipLayoutRef.current
           pipWorkCtx.fillStyle = '#090d16'
           pipWorkCtx.fillRect(0, 0, pipWork.width, pipWork.height)
 
-          if (screenVid.readyState >= 2 && screenVid.videoWidth > 0) {
-            const scale = Math.min(
-              pipWork.width / screenVid.videoWidth,
-              pipWork.height / screenVid.videoHeight
-            )
-            const dw = screenVid.videoWidth * scale
-            const dh = screenVid.videoHeight * scale
-            const dx = (pipWork.width - dw) / 2
-            const dy = (pipWork.height - dh) / 2
-            pipWorkCtx.drawImage(screenVid, dx, dy, dw, dh)
-          }
-
-          // Only run Studio Compositor on the PiP bubble when backgrounds/filters are active; else draw raw webcam directly!
-          const currentLook = studioLookRef.current
+          // Prepare webcam source only when needed (screen_pip or full_cam)
           let camSource: HTMLVideoElement | HTMLCanvasElement | null = null
           let camSrcW = 0
           let camSrcH = 0
 
-          if (
-            needsStudioCanvasPipeline(currentLook) &&
-            (studioWebGL || studioFallbackCtx) &&
-            rawVid.readyState >= 2 &&
-            rawVid.videoWidth > 0
-          ) {
-            triggerAiSegmentationIfNeeded(
-              rawVid,
-              studioCanvas.width,
-              studioCanvas.height,
-              currentLook,
-              buffers,
-              now
-            )
-            if (studioWebGL) {
-              studioWebGL.render({
-                video: rawVid,
-                settings: currentLook,
-                bgImage: bgImageRef.current,
-                maskFrame: workerMaskRef.current,
-                legacyMask: segmentationMaskRef.current,
-              })
-            } else if (studioFallbackCtx) {
-              renderStudioVideoFrame({
-                ctx: studioFallbackCtx,
-                width: studioCanvas.width,
-                height: studioCanvas.height,
-                video: rawVid,
-                settings: currentLook,
+          if (activeLayout !== 'screen_only') {
+            const currentLook = studioLookRef.current
+            if (
+              needsStudioCanvasPipeline(currentLook) &&
+              (studioWebGL || studioFallbackCtx) &&
+              rawVid.readyState >= 2 &&
+              rawVid.videoWidth > 0
+            ) {
+              triggerAiSegmentationIfNeeded(
+                rawVid,
+                studioCanvas.width,
+                studioCanvas.height,
+                currentLook,
                 buffers,
-                bgImage: bgImageRef.current,
-                maskFrame: workerMaskRef.current,
-                segmentationMask: segmentationMaskRef.current,
-                maskAlreadyCropped: true,
-              })
+                now
+              )
+              if (studioWebGL) {
+                studioWebGL.render({
+                  video: rawVid,
+                  settings: currentLook,
+                  bgImage: bgImageRef.current,
+                  maskFrame: workerMaskRef.current,
+                  legacyMask: segmentationMaskRef.current,
+                })
+              } else if (studioFallbackCtx) {
+                renderStudioVideoFrame({
+                  ctx: studioFallbackCtx,
+                  width: studioCanvas.width,
+                  height: studioCanvas.height,
+                  video: rawVid,
+                  settings: currentLook,
+                  buffers,
+                  bgImage: bgImageRef.current,
+                  maskFrame: workerMaskRef.current,
+                  segmentationMask: segmentationMaskRef.current,
+                  maskAlreadyCropped: true,
+                })
+              }
+              camSource = studioCanvas
+              camSrcW = studioCanvas.width
+              camSrcH = studioCanvas.height
+            } else if (rawVid.readyState >= 2 && rawVid.videoWidth > 0) {
+              camSource = rawVid
+              camSrcW = rawVid.videoWidth
+              camSrcH = rawVid.videoHeight
             }
-            camSource = studioCanvas
-            camSrcW = studioCanvas.width
-            camSrcH = studioCanvas.height
-          } else if (rawVid.readyState >= 2 && rawVid.videoWidth > 0) {
-            camSource = rawVid
-            camSrcW = rawVid.videoWidth
-            camSrcH = rawVid.videoHeight
           }
 
-          if (camSource && camSrcW > 0 && camSrcH > 0) {
-            const pipDiameter = Math.round(pipWork.height * 0.305)
-            const margin = Math.round(pipWork.height * 0.038)
-            const cx = pipWork.width - margin - pipDiameter / 2
-            const cy = pipWork.height - margin - pipDiameter / 2
-            const radius = pipDiameter / 2
-            pipWorkCtx.save()
-            pipWorkCtx.beginPath()
-            pipWorkCtx.arc(cx, cy, radius, 0, Math.PI * 2)
-            pipWorkCtx.closePath()
-            pipWorkCtx.clip()
+          if (activeLayout === 'full_cam' && camSource && camSrcW > 0 && camSrcH > 0) {
+            // Live Full-Screen Presenter Cut (aspect-cover fill)
+            const coverScale = Math.max(pipWork.width / camSrcW, pipWork.height / camSrcH)
+            const dw = camSrcW * coverScale
+            const dh = camSrcH * coverScale
+            pipWorkCtx.drawImage(
+              camSource,
+              (pipWork.width - dw) / 2,
+              (pipWork.height - dh) / 2,
+              dw,
+              dh
+            )
+          } else {
+            // Draw Shared Screen Full-Frame (letterboxed cleanly)
+            if (screenVid.readyState >= 2 && screenVid.videoWidth > 0) {
+              const scale = Math.min(
+                pipWork.width / screenVid.videoWidth,
+                pipWork.height / screenVid.videoHeight
+              )
+              const dw = screenVid.videoWidth * scale
+              const dh = screenVid.videoHeight * scale
+              const dx = (pipWork.width - dw) / 2
+              const dy = (pipWork.height - dh) / 2
+              pipWorkCtx.drawImage(screenVid, dx, dy, dw, dh)
+            }
 
-            const camAspect = camSrcW / camSrcH
-            const drawW = camAspect > 1 ? pipDiameter * camAspect : pipDiameter
-            const drawH = camAspect > 1 ? pipDiameter : pipDiameter / camAspect
-            pipWorkCtx.drawImage(camSource, cx - drawW / 2, cy - drawH / 2, drawW, drawH)
-            pipWorkCtx.restore()
+            // Draw Camera PiP Overlay (configurable Corner, Size, and Circle / 16:9 Card Shape)
+            if (activeLayout === 'screen_pip' && camSource && camSrcW > 0 && camSrcH > 0) {
+              const sizeFactor =
+                pipSizeRef.current === 'sm' ? 0.22 : pipSizeRef.current === 'lg' ? 0.38 : 0.3
+              const margin = Math.round(pipWork.height * 0.036)
+              const corner = pipCornerRef.current
+              const strokeW = Math.max(4, Math.round(pipWork.height * 0.005))
 
-            pipWorkCtx.beginPath()
-            pipWorkCtx.arc(cx, cy, radius, 0, Math.PI * 2)
-            pipWorkCtx.lineWidth = Math.max(4, Math.round(pipWork.height * 0.0055))
-            pipWorkCtx.strokeStyle = '#10b981'
-            pipWorkCtx.stroke()
+              if (pipShapeRef.current === 'rect') {
+                const boxH = Math.round(pipWork.height * sizeFactor)
+                const boxW = Math.round(boxH * (16 / 9))
+                const rx =
+                  corner === 'bl' || corner === 'tl' ? margin : pipWork.width - margin - boxW
+                const ry =
+                  corner === 'tl' || corner === 'tr' ? margin : pipWork.height - margin - boxH
+                const cornerR = Math.round(boxH * 0.08)
+
+                pipWorkCtx.save()
+                pipWorkCtx.beginPath()
+                pipWorkCtx.moveTo(rx + cornerR, ry)
+                pipWorkCtx.lineTo(rx + boxW - cornerR, ry)
+                pipWorkCtx.quadraticCurveTo(rx + boxW, ry, rx + boxW, ry + cornerR)
+                pipWorkCtx.lineTo(rx + boxW, ry + boxH - cornerR)
+                pipWorkCtx.quadraticCurveTo(rx + boxW, ry + boxH, rx + boxW - cornerR, ry + boxH)
+                pipWorkCtx.lineTo(rx + cornerR, ry + boxH)
+                pipWorkCtx.quadraticCurveTo(rx, ry + boxH, rx, ry + boxH - cornerR)
+                pipWorkCtx.lineTo(rx, ry + cornerR)
+                pipWorkCtx.quadraticCurveTo(rx, ry, rx + cornerR, ry)
+                pipWorkCtx.closePath()
+                pipWorkCtx.clip()
+
+                const coverScale = Math.max(boxW / camSrcW, boxH / camSrcH)
+                const dw = camSrcW * coverScale
+                const dh = camSrcH * coverScale
+                pipWorkCtx.drawImage(
+                  camSource,
+                  rx + (boxW - dw) / 2,
+                  ry + (boxH - dh) / 2,
+                  dw,
+                  dh
+                )
+                pipWorkCtx.restore()
+
+                pipWorkCtx.beginPath()
+                pipWorkCtx.moveTo(rx + cornerR, ry)
+                pipWorkCtx.lineTo(rx + boxW - cornerR, ry)
+                pipWorkCtx.quadraticCurveTo(rx + boxW, ry, rx + boxW, ry + cornerR)
+                pipWorkCtx.lineTo(rx + boxW, ry + boxH - cornerR)
+                pipWorkCtx.quadraticCurveTo(rx + boxW, ry + boxH, rx + boxW - cornerR, ry + boxH)
+                pipWorkCtx.lineTo(rx + cornerR, ry + boxH)
+                pipWorkCtx.quadraticCurveTo(rx, ry + boxH, rx, ry + boxH - cornerR)
+                pipWorkCtx.lineTo(rx, ry + cornerR)
+                pipWorkCtx.quadraticCurveTo(rx, ry, rx + cornerR, ry)
+                pipWorkCtx.closePath()
+                pipWorkCtx.lineWidth = strokeW
+                pipWorkCtx.strokeStyle = '#10b981'
+                pipWorkCtx.stroke()
+              } else {
+                const pipDiameter = Math.round(pipWork.height * sizeFactor)
+                const radius = pipDiameter / 2
+                const cx =
+                  corner === 'bl' || corner === 'tl'
+                    ? margin + radius
+                    : pipWork.width - margin - radius
+                const cy =
+                  corner === 'tl' || corner === 'tr'
+                    ? margin + radius
+                    : pipWork.height - margin - radius
+
+                pipWorkCtx.save()
+                pipWorkCtx.beginPath()
+                pipWorkCtx.arc(cx, cy, radius, 0, Math.PI * 2)
+                pipWorkCtx.closePath()
+                pipWorkCtx.clip()
+
+                const camAspect = camSrcW / camSrcH
+                const drawW = camAspect > 1 ? pipDiameter * camAspect : pipDiameter
+                const drawH = camAspect > 1 ? pipDiameter : pipDiameter / camAspect
+                pipWorkCtx.drawImage(camSource, cx - drawW / 2, cy - drawH / 2, drawW, drawH)
+                pipWorkCtx.restore()
+
+                pipWorkCtx.beginPath()
+                pipWorkCtx.arc(cx, cy, radius, 0, Math.PI * 2)
+                pipWorkCtx.lineWidth = strokeW
+                pipWorkCtx.strokeStyle = '#10b981'
+                pipWorkCtx.stroke()
+              }
+            }
           }
 
           // Atomic blit to visible/recorded pipCanvas (never cleared mid-frame!)
@@ -1231,6 +1444,7 @@ export function DesktopCameraStudioModal({
         const processedAudioTrack = startVoiceDspAndVu(camStream)
         processedAudioTrackRef.current = processedAudioTrack
 
+        setHardwareInfo(inspectHardwareCapture({ camStream, displayStream }))
         setStreamReady(true)
         await refreshDevices()
       } catch (err) {
@@ -1605,12 +1819,14 @@ export function DesktopCameraStudioModal({
       void initCaptureStream(captureMode, selectedVideoId || undefined, selectedAudioId || undefined)
       return
     }
-    if (!useCountdown) {
+    if (countdownDuration <= 0) {
+      if (chimesEnabled) playStudioChime('go')
       beginActualRecording()
       return
     }
-    setCountdownSec(3)
-    let remaining = 3
+    setCountdownSec(countdownDuration)
+    if (chimesEnabled) playStudioChime('tick')
+    let remaining = countdownDuration
     countdownIntervalRef.current = setInterval(() => {
       remaining -= 1
       if (remaining <= 0) {
@@ -1619,21 +1835,24 @@ export function DesktopCameraStudioModal({
           countdownIntervalRef.current = null
         }
         setCountdownSec(null)
+        if (chimesEnabled) playStudioChime('go')
         beginActualRecording()
       } else {
         setCountdownSec(remaining)
+        if (chimesEnabled) playStudioChime('tick')
       }
     }, 1000)
   }, [
     beginActualRecording,
     captureMode,
+    chimesEnabled,
+    countdownDuration,
     countdownSec,
     initCaptureStream,
     isRecording,
     selectedAudioId,
     selectedVideoId,
     streamReady,
-    useCountdown,
   ])
 
   const handlePauseResume = useCallback(() => {
@@ -1663,7 +1882,74 @@ export function DesktopCameraStudioModal({
       if (rec.state === 'paused') {
         recordingSegmentStartMsRef.current = 0
       }
+      if (chimesEnabled) playStudioChime('stop')
       rec.stop()
+    }
+  }, [chimesEnabled])
+
+  /** Replace ONLY the shared screen/window/tab track without resetting mic, webcam, or Studio Filters. */
+  const handleSwitchSharedScreen = useCallback(async () => {
+    if (isRecording) return
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getDisplayMedia) {
+      toast.error('Screen sharing is not supported in this browser.')
+      return
+    }
+    try {
+      const nextDisplay = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 30, max: 30 } },
+        audio: true,
+      })
+      const prevDisplay = displayStreamRef.current
+      displayStreamRef.current = nextDisplay
+
+      if (captureMode === 'desktop_pip' && pipScreenVideoRef.current) {
+        pipScreenVideoRef.current.srcObject = new MediaStream(nextDisplay.getVideoTracks())
+        await pipScreenVideoRef.current.play().catch(() => {})
+      } else if (captureMode === 'desktop_screen' && liveVideoRef.current) {
+        liveVideoRef.current.srcObject = new MediaStream(nextDisplay.getVideoTracks())
+        await liveVideoRef.current.play().catch(() => {})
+      }
+
+      activeStreamsRef.current = [
+        ...activeStreamsRef.current.filter((s) => s !== prevDisplay),
+        nextDisplay,
+      ]
+      if (prevDisplay) {
+        prevDisplay.getTracks().forEach((t) => {
+          try {
+            t.stop()
+          } catch {
+            // Ignore
+          }
+        })
+      }
+      setHardwareInfo(
+        inspectHardwareCapture({
+          camStream: rawCamStreamRef.current,
+          displayStream: nextDisplay,
+        })
+      )
+      toast.success('Shared screen updated')
+    } catch (err) {
+      if (err instanceof Error && err.name === 'NotAllowedError') {
+        return // User cancelled picker
+      }
+      toast.error(err instanceof Error ? err.message : 'Could not switch shared screen')
+    }
+  }, [captureMode, isRecording])
+
+  const cyclePipCorner = useCallback(() => {
+    const order: PipCorner[] = ['br', 'bl', 'tl', 'tr']
+    setPipCorner((prev) => order[(order.indexOf(prev) + 1) % order.length])
+  }, [])
+
+  const focusSceneFlowWindow = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.focus()
+      } catch {
+        // Ignore
+      }
     }
   }, [])
 
@@ -1710,6 +1996,12 @@ export function DesktopCameraStudioModal({
   const handleModeSwitch = (nextMode: DesktopCaptureMode) => {
     if (isRecording) return
     setCaptureMode(nextMode)
+    setHideMirrorPreview(false)
+    if (nextMode === 'desktop_screen' || nextMode === 'desktop_pip') {
+      setCountdownDuration((prev) => (prev === 3 ? 5 : prev))
+    } else {
+      setCountdownDuration((prev) => (prev === 5 ? 3 : prev))
+    }
     void initCaptureStream(nextMode, selectedVideoId || undefined, selectedAudioId || undefined)
   }
 
@@ -2185,6 +2477,42 @@ export function DesktopCameraStudioModal({
                   </div>
                 )}
 
+                {/* Mirror-Shield Overlay for Screen / PiP when sharing the active monitor */}
+                {!selectedTake && hideMirrorPreview && captureMode !== 'desktop_camera' && (
+                  <div className="absolute inset-0 z-[15] flex flex-col items-center justify-center gap-3 bg-slate-950/95 p-6 text-center">
+                    <Monitor className="w-8 h-8 text-emerald-400" />
+                    <div className="space-y-1 max-w-md">
+                      <p className="text-sm font-semibold text-white">
+                        Preview Hidden to Avoid Screen Mirror Loop
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Your shared screen{captureMode === 'desktop_pip' ? ' and webcam PiP are' : ' is'} still recording at full quality. Pop out the Always-on-Top Floating Controls and switch to your target window.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void openOrFocusFloatingDock()}
+                        className="bg-cyan-600 hover:bg-cyan-500 text-white"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+                        {floatingDockContainer ? 'Focus Floating Controls' : 'Pop Out Floating Controls'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setHideMirrorPreview(false)}
+                        className="border-slate-700 text-slate-200"
+                      >
+                        <Eye className="w-3.5 h-3.5 mr-1.5" />
+                        Show Preview
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Error / Permission Prompt Overlay */}
                 {!selectedTake && streamError && (
                   <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-slate-950/90 p-6 text-center">
@@ -2207,6 +2535,190 @@ export function DesktopCameraStudioModal({
                   </div>
                 )}
               </div>
+
+              {/* Screen & PiP Navigation, Always-On-Top Floating Dock & Live Multi-Cam Layout Bar */}
+              {(captureMode === 'desktop_screen' || captureMode === 'desktop_pip') && (
+                <div className="rounded-xl border border-cyan-500/25 bg-cyan-950/15 p-2.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void openOrFocusFloatingDock()}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                          floatingDockContainer
+                            ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-200'
+                            : 'border-cyan-500/50 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/30'
+                        )}
+                        title="Open an Always-On-Top floating control dock so you can record, cut layouts, and jump back to SceneFlow while presenting another app"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>
+                          {floatingDockContainer
+                            ? 'Floating Controls Open · Focus'
+                            : 'Pop Out Floating Controls'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isRecording}
+                        onClick={() => void handleSwitchSharedScreen()}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-500',
+                          isRecording && 'opacity-45 cursor-not-allowed'
+                        )}
+                        title="Pick a different screen, window, or browser tab without losing mic/camera"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Switch Screen / Window</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setHideMirrorPreview((v) => !v)}
+                        className={cn(
+                          'inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition-colors',
+                          hideMirrorPreview
+                            ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+                            : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-600'
+                        )}
+                        title="Hide live preview to avoid infinite mirror effect when sharing this screen"
+                      >
+                        {hideMirrorPreview ? (
+                          <>
+                            <Eye className="w-3.5 h-3.5" /> Show Preview
+                          </>
+                        ) : (
+                          <>
+                            <EyeOff className="w-3.5 h-3.5" /> Hide Mirror
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {hardwareInfo?.displayLabel && (
+                      <span
+                        className="max-w-[200px] truncate rounded-md bg-slate-950/80 border border-slate-800 px-2 py-1 text-[10px] text-slate-300"
+                        title={hardwareInfo.displayLabel}
+                      >
+                        Sharing: {hardwareInfo.displayLabel}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Live PiP Multi-Cam Scene Switcher, Corner, Size & Shape (usable live during recording!) */}
+                  {captureMode === 'desktop_pip' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-cyan-500/15 text-[11px]">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          Live Layout
+                        </span>
+                        <div className="inline-flex rounded-lg border border-slate-800 bg-slate-950 p-0.5">
+                          {(
+                            [
+                              { id: 'screen_pip', label: 'Screen + Cam' },
+                              { id: 'screen_only', label: 'Screen Only' },
+                              { id: 'full_cam', label: 'Full Cam' },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setPipLayout(opt.id)}
+                              className={cn(
+                                'rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors',
+                                pipLayout === opt.id
+                                  ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-500/40'
+                                  : 'text-slate-400 hover:text-slate-200'
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {pipLayout === 'screen_pip' && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="inline-flex rounded-md border border-slate-800 bg-slate-950 p-0.5">
+                            {(
+                              [
+                                { id: 'tl', label: 'TL' },
+                                { id: 'tr', label: 'TR' },
+                                { id: 'bl', label: 'BL' },
+                                { id: 'br', label: 'BR' },
+                              ] as const
+                            ).map((c) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => setPipCorner(c.id)}
+                                className={cn(
+                                  'rounded px-1.5 py-0.5 text-[10px] font-semibold',
+                                  pipCorner === c.id
+                                    ? 'bg-cyan-500/25 text-cyan-200'
+                                    : 'text-slate-400 hover:text-slate-200'
+                                )}
+                                title={`Position camera in ${c.label.toUpperCase()} corner`}
+                              >
+                                {c.label}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="inline-flex rounded-md border border-slate-800 bg-slate-950 p-0.5">
+                            {(
+                              [
+                                { id: 'sm', label: 'S' },
+                                { id: 'md', label: 'M' },
+                                { id: 'lg', label: 'L' },
+                              ] as const
+                            ).map((sz) => (
+                              <button
+                                key={sz.id}
+                                type="button"
+                                onClick={() => setPipSize(sz.id)}
+                                className={cn(
+                                  'rounded px-1.5 py-0.5 text-[10px] font-semibold',
+                                  pipSize === sz.id
+                                    ? 'bg-cyan-500/25 text-cyan-200'
+                                    : 'text-slate-400 hover:text-slate-200'
+                                )}
+                              >
+                                {sz.label}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="inline-flex rounded-md border border-slate-800 bg-slate-950 p-0.5">
+                            {(
+                              [
+                                { id: 'circle', label: 'Circle' },
+                                { id: 'rect', label: '16:9' },
+                              ] as const
+                            ).map((sh) => (
+                              <button
+                                key={sh.id}
+                                type="button"
+                                onClick={() => setPipShape(sh.id)}
+                                className={cn(
+                                  'rounded px-1.5 py-0.5 text-[10px] font-semibold',
+                                  pipShape === sh.id
+                                    ? 'bg-cyan-500/25 text-cyan-200'
+                                    : 'text-slate-400 hover:text-slate-200'
+                                )}
+                              >
+                                {sh.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Device Controls + Live Post-DSP VU Meter + Transport */}
               <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-3">
@@ -2319,16 +2831,40 @@ export function DesktopCameraStudioModal({
 
                 {/* Record Transport Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
-                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={useCountdown}
-                      disabled={isRecording}
-                      onChange={(e) => setUseCountdown(e.target.checked)}
-                      className="rounded border-slate-700 bg-slate-950 accent-emerald-500"
-                    />
-                    3-2-1 Countdown
-                  </label>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                    <span className="text-[11px] text-slate-400">Countdown:</span>
+                    <div className="inline-flex rounded-md border border-slate-800 bg-slate-950 p-0.5">
+                      {([0, 3, 5] as const).map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          disabled={isRecording}
+                          onClick={() => setCountdownDuration(sec)}
+                          className={cn(
+                            'rounded px-1.5 py-0.5 text-[10px] font-semibold',
+                            countdownDuration === sec
+                              ? 'bg-emerald-500/25 text-emerald-200'
+                              : 'text-slate-400 hover:text-slate-200',
+                            isRecording && 'opacity-45 cursor-not-allowed'
+                          )}
+                        >
+                          {sec === 0 ? 'Off' : `${sec}s`}
+                        </button>
+                      ))}
+                    </div>
+                    <label
+                      className="inline-flex items-center gap-1 text-[11px] text-slate-400 cursor-pointer select-none"
+                      title="Play subtle local start/stop chimes (never recorded) so you know when recording begins after switching windows"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={chimesEnabled}
+                        onChange={(e) => setChimesEnabled(e.target.checked)}
+                        className="rounded border-slate-700 bg-slate-950 accent-emerald-500"
+                      />
+                      Chimes
+                    </label>
+                  </div>
 
                   <div className="flex items-center gap-2">
                     {!isRecording ? (
@@ -2865,6 +3401,14 @@ export function DesktopCameraStudioModal({
                         </div>
                         {[
                           {
+                            label: 'Close-Up Detail Clarity (Sharpness)',
+                            value: studioLook.sharpness || 0,
+                            min: 0,
+                            max: 100,
+                            suffix: '%',
+                            key: 'sharpness' as const,
+                          },
+                          {
                             label: 'Skin Softening (Pro-Mist)',
                             value: studioLook.skinSoftening,
                             min: 0,
@@ -2981,6 +3525,44 @@ export function DesktopCameraStudioModal({
                         )}
                       </div>
 
+                      {/* Hardware Camera Quality Inspector (actual delivered resolution + close-up tip) */}
+                      {hardwareInfo && hardwareInfo.cameraHeight > 0 && (
+                        <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 space-y-1">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
+                              <Info className="w-3.5 h-3.5 text-cyan-400" />
+                              Camera Hardware
+                            </span>
+                            <span
+                              className={cn(
+                                'font-mono text-[10px] font-semibold',
+                                hardwareInfo.isLowResHardware ? 'text-amber-300' : 'text-emerald-300'
+                              )}
+                            >
+                              {hardwareInfo.cameraWidth}×{hardwareInfo.cameraHeight}
+                              {hardwareInfo.cameraFps > 0 ? ` @ ${hardwareInfo.cameraFps}fps` : ''}
+                            </span>
+                          </div>
+                          {hardwareInfo.cameraLabel && (
+                            <p className="text-[10px] text-slate-400 truncate">
+                              {hardwareInfo.cameraLabel}
+                            </p>
+                          )}
+                          {hardwareInfo.isLowResHardware ? (
+                            <p className="text-[10px] text-amber-200/90 leading-snug pt-0.5">
+                              Your active camera maxes out at {hardwareInfo.cameraHeight}p. Boost{' '}
+                              <span className="font-semibold text-white">Close-Up Detail Clarity</span>{' '}
+                              above, add front key light, or select an iPhone (Continuity Camera) / 1080p USB webcam for razor-sharp close-ups.
+                            </p>
+                          ) : (
+                            <p className="text-[10px] text-slate-400 leading-snug pt-0.5">
+                              Full HD sensor active. For sharpest close-ups, add soft front lighting and dial{' '}
+                              <span className="text-slate-200">Close-Up Detail Clarity</span> to 20–35%.
+                            </p>
+                          )}
+                        </div>
+                      )}
+
                       {/* Wardrobe Continuity Reference Card */}
                       {hostWardrobes.length > 0 && (
                         <div className="rounded-lg border border-amber-500/25 bg-amber-950/15 p-2.5 space-y-1.5">
@@ -3070,6 +3652,61 @@ export function DesktopCameraStudioModal({
                             </div>
                           </div>
                         </label>
+
+                        <label className="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            disabled={isRecording}
+                            checked={studioLook.voiceNoiseSuppression}
+                            onChange={(e) => {
+                              const nextVal = e.target.checked
+                              updateStudioLook({ voiceNoiseSuppression: nextVal })
+                              studioLookRef.current = {
+                                ...studioLookRef.current,
+                                voiceNoiseSuppression: nextVal,
+                              }
+                              if (streamReady && !isRecording) {
+                                void initCaptureStream(
+                                  captureMode,
+                                  selectedVideoId || undefined,
+                                  selectedAudioId || undefined
+                                )
+                              }
+                            }}
+                            className="mt-0.5 rounded border-slate-700 bg-slate-950 accent-purple-500"
+                          />
+                          <div>
+                            <div className="text-[11px] font-semibold text-slate-200">
+                              Room Noise Suppression
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              Keep ON for laptop fans. Turn OFF in quiet rooms or with USB/XLR studio mics for richer vocal warmth.
+                            </div>
+                          </div>
+                        </label>
+
+                        {/* Studio Audio Hardware Diagnostics */}
+                        <div className="rounded-lg border border-purple-500/20 bg-purple-950/15 p-2.5 space-y-1">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-semibold text-purple-200">Studio Audio Chain</span>
+                            <span className="font-mono text-[10px] text-emerald-300">
+                              {hardwareInfo?.micSampleRate
+                                ? `${Math.round(hardwareInfo.micSampleRate / 1000)} kHz`
+                                : '48 kHz'}{' '}
+                              · AEC Off
+                            </span>
+                          </div>
+                          {hardwareInfo?.micLabel && (
+                            <p className="text-[10px] text-slate-400 truncate">
+                              {hardwareInfo.micLabel}
+                            </p>
+                          )}
+                          <p className="text-[10px] text-slate-400 leading-snug">
+                            {hardwareInfo?.isBuiltInMic
+                              ? 'Phone-call echo cancellation is disabled for full vocal bandwidth. For podcast-grade close-ups, a USB mic or lavalier eliminates room reverb.'
+                              : 'Full-bandwidth 48 kHz studio mono capture with Broadcast Voice EQ & compressor.'}
+                          </p>
+                        </div>
                       </div>
                     </>
                   )}
@@ -3099,6 +3736,28 @@ export function DesktopCameraStudioModal({
             )}
           </div>
         </div>
+
+        {/* Always-On-Top Floating Studio Control Dock Portal (Document PiP / Popup Remote) */}
+        <FloatingStudioControlDock
+          container={floatingDockContainer}
+          captureMode={captureMode}
+          isRecording={isRecording}
+          isPaused={isPaused}
+          countdownSec={countdownSec}
+          elapsedFormatted={formatTimer(elapsedSec)}
+          pipLayout={pipLayout}
+          pipCorner={pipCorner}
+          displayLabel={hardwareInfo?.displayLabel ?? null}
+          prompterText={prompterText}
+          onStartRecording={handleStartRecordingClick}
+          onPauseResume={handlePauseResume}
+          onStopRecording={handleStopRecording}
+          onSetPipLayout={setPipLayout}
+          onCyclePipCorner={cyclePipCorner}
+          onSwitchSharedScreen={() => void handleSwitchSharedScreen()}
+          onFocusSceneFlow={focusSceneFlowWindow}
+          onCloseDock={closeFloatingDock}
+        />
       </DialogContent>
     </Dialog>
   )
