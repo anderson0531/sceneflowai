@@ -6355,7 +6355,7 @@
     },
     "creditTopUps": {
       "title": "Abonnee Pay-As-You-Produce Add-On-pakketten",
-      "subtitle": "Exclusief voor actieve maandleden. Koop $ 25, $ 100 of $ 250 add-ons zo vaak als je nodig hebt. Elke verpakking gaat 12 maanden mee.",
+      "subtitle": "Exclusief voor actieve maandleden. Koop $ 25, $ 100 of $ 250 add-ons zo vaak als je nodig hebt. Elk tegoedpakket blijft 12 maanden geldig.",
       "packs": [
         {
           "label": "Extra optie van $25",
@@ -6458,7 +6458,7 @@
           "features": [
             "Prepaidpakket — geen terugkerende maandelijkse rekening",
             "2.000 gebruikstegoeden inbegrepen (1,8× regulier computertarief)",
-            "Elke verpakking is 12 maanden houdbaar vanaf de aankoopdatum.",
+            "Elk tegoedpakket is 12 maanden geldig vanaf de aankoopdatum.",
             "Smart 4K Express Cinema – simlockvrij (levering op dezelfde dag binnen 2–4 uur)",
             "25 GB Active Continuity Vault (behoudt cast, kostuums en decors)",
             "1 aangepaste stemkloon & AI-nasynchronisatie in meer dan 70 talen",
@@ -6768,8 +6768,10 @@
     "visualProof": {
       "eyebrow": "Zie het verschil in 2 seconden",
       "badLabel": "Typische AI-tools voor thumbnails",
+      "badMockMeta": "Neongloed · Wasachtig gezicht · Rommel",
       "badCaption": "Plastic huid, een neonachtige gloed rondom uitgesneden figuren en verminkte AI-letters die het vertrouwen in YouTube ondermijnen.",
       "goodLabel": "SceneFlow 2K-redactielab",
+      "goodPhotoBadge": "2K ECHTE FOTO",
       "goodCaption": "Echte 2K-foto's van de host + haarscherpe vectortypografie + check van de weergave in de mobiele feed.",
       "goodThumbHeadline": "Geen enkele nieuwe opname.",
       "goodVideoTitle": "Waarom één echte foto beter is dan een studio-camera-opstelling",

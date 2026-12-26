@@ -182,7 +182,7 @@ export function CreatorAutomationSuiteSpotlight({
                         SH0CKING AI!! 😱
                       </span>
                       <div className="text-[10px] font-semibold text-white/80">
-                        Neon Glow · Waxy Face · Clutter
+                        {tr('visualProof.badMockMeta', fb.visualProof.badMockMeta)}
                       </div>
                     </div>
                   </div>
@@ -200,7 +200,7 @@ export function CreatorAutomationSuiteSpotlight({
                   <div className="relative aspect-video rounded-lg overflow-hidden border border-slate-700 bg-gradient-to-r from-[#070a12] via-[#0e1526] to-[#1a2234] flex items-center px-3.5">
                     <div className="relative z-10 max-w-[65%] space-y-0.5">
                       <div className="text-[8px] font-bold uppercase tracking-[0.18em] text-amber-400">
-                        2K REAL PHOTO
+                        {tr('visualProof.goodPhotoBadge', fb.visualProof.goodPhotoBadge)}
                       </div>
                       <div className="text-base sm:text-lg font-black leading-[1.05] tracking-tight text-white">
                         {tr('visualProof.goodThumbHeadline', fb.visualProof.goodThumbHeadline)}

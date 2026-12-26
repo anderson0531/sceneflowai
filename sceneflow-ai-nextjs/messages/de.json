@@ -6768,8 +6768,10 @@
     "visualProof": {
       "eyebrow": "Sehen Sie den Unterschied in 2 Sekunden",
       "badLabel": "Typische KI-Thumbnail-Tools",
+      "badMockMeta": "Neon-Glow · Wachsgesicht · Überladen",
       "badCaption": "Plastikartige Haut, Neon-Leuchten um freigestellte Motive und wirre KI-Schriftzeichen, die das Vertrauen in YouTube zerstören.",
       "goodLabel": "SceneFlow 2K-Schnittlabor",
+      "goodPhotoBadge": "2K-ECHTFOTO",
       "goodCaption": "Echte 2K-Aufnahmen der Hosts + messerscharfe Vektor-Typografie + Check der Feed-Ansicht auf Mobilgeräten.",
       "goodThumbHeadline": "Keine Wiederholungen.",
       "goodVideoTitle": "Warum ein echtes Foto besser ist als ein Kamera-Setup im Studio",

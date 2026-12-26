@@ -6768,8 +6768,10 @@
     "visualProof": {
       "eyebrow": "2秒で違いを実感",
       "badLabel": "代表的なAIサムネイル作成ツール",
+      "badMockMeta": "ネオン発光 · 蝋人形のような肌 · 雑多な装飾",
       "badCaption": "YouTubeへの信頼を損なう、プラスチックのような肌、ネオン調の切り抜き発光、そして判読不能なAI生成の文字。",
       "goodLabel": "SceneFlow 2K エディトリアル・ラボ",
+      "goodPhotoBadge": "2K リアル写真",
       "goodCaption": "ホストのリアルな2K写真 ＋ シャープなベクター・タイポグラフィ ＋ モバイルフィードでの視認性チェック。",
       "goodThumbHeadline": "撮り直しなし。",
       "goodVideoTitle": "本格的な撮影機材よりも「リアルな写真」が優れている理由",

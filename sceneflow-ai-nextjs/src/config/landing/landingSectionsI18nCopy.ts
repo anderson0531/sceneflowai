@@ -1580,8 +1580,10 @@ export const CREATOR_AUTOMATION_SPOTLIGHT_COPY = {
   visualProof: {
     eyebrow: 'See the Difference in 2 Seconds',
     badLabel: 'Typical AI Thumbnail Tools',
+    badMockMeta: 'Neon Glow · Waxy Face · Clutter',
     badCaption: 'Plastic skin, neon cutout glow & garbled AI letters that kill YouTube trust.',
     goodLabel: 'SceneFlow 2K Editorial Lab',
+    goodPhotoBadge: '2K REAL PHOTO',
     goodCaption: 'Real 2K host photography + razor-sharp vector typography + mobile feed glance check.',
     goodThumbHeadline: 'ZERO RETAKES.',
     goodVideoTitle: 'Why 1 Real Photo Beats a Studio Camera Rig',

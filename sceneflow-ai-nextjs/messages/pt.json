@@ -6770,8 +6770,10 @@
     "visualProof": {
       "eyebrow": "Veja a diferença em 2 segundos",
       "badLabel": "Ferramentas típicas de IA para miniaturas",
+      "badMockMeta": "Brilho neon · Pele de cera · Poluição visual",
       "badCaption": "Pele artificial, brilho de contorno em neon e letras distorcidas geradas por IA que destroem a credibilidade no YouTube.",
       "goodLabel": "Laboratório Editorial SceneFlow 2K",
+      "goodPhotoBadge": "FOTO REAL 2K",
       "goodCaption": "Fotos reais do anfitrião em 2K + tipografia vetorial de alta nitidez + verificação de visualização rápida no feed mobile.",
       "goodThumbHeadline": "Nenhuma regravação.",
       "goodVideoTitle": "Por que uma foto real supera um equipamento de câmera de estúdio",

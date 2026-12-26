@@ -6768,8 +6768,10 @@
     "visualProof": {
       "eyebrow": "2초 만에 차이를 확인하세요.",
       "badLabel": "일반적인 AI 썸네일 도구",
+      "badMockMeta": "네온 광채 · 밀랍 같은 얼굴 · 복잡한 배경",
       "badCaption": "유튜브에 대한 신뢰를 무너뜨리는 플라스틱 같은 피부, 네온 조명처럼 붕 뜬 윤곽선, 그리고 뒤죽박죽인 AI 생성 문자.",
       "goodLabel": "SceneFlow 2K 에디토리얼 랩",
+      "goodPhotoBadge": "2K 실제 사진",
       "goodCaption": "실제 2K 호스트 사진 + 선명한 벡터 타이포그래피 + 모바일 피드에서의 가독성 확인.",
       "goodThumbHeadline": "재촬영 없음.",
       "goodVideoTitle": "실제 사진 한 장이 스튜디오 카메라 장비보다 뛰어난 이유",

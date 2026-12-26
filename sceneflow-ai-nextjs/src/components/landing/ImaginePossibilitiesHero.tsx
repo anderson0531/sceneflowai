@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRight, ChevronDown, Loader2, Maximize2, Pause, Play, Sparkles, Volume2, VolumeX } from 'lucide-react'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
@@ -522,41 +521,23 @@ export function ImaginePossibilitiesHero() {
         <div className="relative z-10 flex min-h-[88dvh] sm:min-h-[92dvh] flex-col items-center justify-end px-4 pt-28 pb-7 text-center sm:pt-36 sm:pb-10 md:pt-44 xl:pt-36">
           <div className="mx-auto w-full max-w-4xl">
             {heroEyebrow ? (
-              <motion.p
-                className="mb-2 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
-                initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.6 }}
-              >
+              <p className="mb-2 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                 {heroEyebrow}
-              </motion.p>
+              </p>
             ) : null}
 
-            <motion.h1
-              className="bg-gradient-to-r from-white via-gray-100 to-cyan-200 bg-clip-text text-balance text-2xl font-bold leading-[1.12] tracking-tight text-transparent drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] min-[390px]:text-3xl sm:text-5xl md:text-6xl lg:text-7xl"
-              initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.8, delay: prefersReducedMotion ? 0 : 0.1 }}
-            >
+            <h1 className="bg-gradient-to-r from-white via-gray-100 to-cyan-200 bg-clip-text text-balance text-2xl font-bold leading-[1.12] tracking-tight text-transparent drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] min-[390px]:text-3xl sm:text-5xl md:text-6xl lg:text-7xl">
               {headline}
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              className="mx-auto mt-2.5 sm:mt-4 max-w-3xl text-xs leading-relaxed text-gray-100/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] line-clamp-3 sm:line-clamp-none sm:text-base md:text-lg"
-              initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.2 }}
-            >
+            <p className="mx-auto mt-2.5 sm:mt-4 max-w-3xl text-xs leading-relaxed text-gray-100/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] line-clamp-3 sm:line-clamp-none sm:text-base md:text-lg">
               {heroTagline}
-            </motion.p>
+            </p>
 
             {/* Above-the-Fold Primary Conversion Action Row */}
-            <motion.div
+            <div
               data-testid="hero-primary-cta-row"
               className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2.5"
-              initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.65, delay: prefersReducedMotion ? 0 : 0.24 }}
             >
               {prelaunchOnly ? (
                 <button
@@ -593,16 +574,13 @@ export function ImaginePossibilitiesHero() {
                 <span>{creatorsHeroCtaLabel}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0 text-cyan-300 rtl:rotate-180" aria-hidden />
               </Link>
-            </motion.div>
+            </div>
 
             <div className="relative mt-5 sm:mt-6">
-              <motion.div
+              <div
                 role="tablist"
                 aria-label={categoriesAriaLabel}
                 className="flex w-full max-w-full flex-nowrap items-center justify-start gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center sm:gap-2.5 sm:overflow-visible sm:px-0 sm:pb-0"
-                initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.28 }}
               >
                 {HERO_CATEGORIES.map((category) => {
                   const isSelected = category.id === activeCategory.id
@@ -628,20 +606,15 @@ export function ImaginePossibilitiesHero() {
                     </button>
                   )
                 })}
-              </motion.div>
+              </div>
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-gray-950/90 to-transparent sm:hidden"
+                className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l rtl:bg-gradient-to-r from-gray-950/90 to-transparent sm:hidden"
               />
             </div>
 
             {/* Quiet downward flow cue into the 3 Audience Focus cards */}
-            <motion.div
-              className="mt-5 sm:mt-6 flex justify-center"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.36 }}
-            >
+            <div className="mt-5 sm:mt-6 flex justify-center">
               <button
                 type="button"
                 data-testid="hero-scroll-to-solutions"
@@ -660,7 +633,7 @@ export function ImaginePossibilitiesHero() {
                 </span>
                 <ChevronDown className="h-4 w-4 text-cyan-300 animate-bounce" aria-hidden />
               </button>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>

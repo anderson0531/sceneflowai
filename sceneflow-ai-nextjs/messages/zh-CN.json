@@ -6770,8 +6770,10 @@
     "visualProof": {
       "eyebrow": "2秒见证不同",
       "badLabel": "典型的 AI 缩略图工具",
+      "badMockMeta": "霓虹描边 · 蜡像脸 · 画面杂乱",
       "badCaption": "塑料质感的皮肤、霓虹剪影般的发光效果，以及乱码般的AI字符——这些都在瓦解人们对YouTube的信任。",
       "goodLabel": "SceneFlow 2K 剪辑实验室",
+      "goodPhotoBadge": "2K 实拍照片",
       "goodCaption": "真实 2K 主播实拍 + 极致清晰的矢量排版 + 移动端信息流快速预览。",
       "goodThumbHeadline": "无需重拍。",
       "goodVideoTitle": "为何一张实拍照片胜过一套摄影棚拍摄系统",

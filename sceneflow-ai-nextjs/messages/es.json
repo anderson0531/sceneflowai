@@ -6770,8 +6770,10 @@
     "visualProof": {
       "eyebrow": "Vea la diferencia en 2 segundos",
       "badLabel": "Herramientas típicas de IA para miniaturas",
+      "badMockMeta": "Brillo neón · Piel de cera · Desorden",
       "badCaption": "Piel de plástico, resplandor de neón recortado y letras distorsionadas por IA que destruyen la confianza en YouTube.",
       "goodLabel": "Laboratorio Editorial SceneFlow 2K",
+      "goodPhotoBadge": "FOTO REAL 2K",
       "goodCaption": "Fotografía real de los anfitriones en 2K + tipografía vectorial de gran nitidez + verificación de visualización rápida en el feed móvil.",
       "goodThumbHeadline": "Cero repeticiones.",
       "goodVideoTitle": "Por qué una foto real supera a un equipo de cámara de estudio",
