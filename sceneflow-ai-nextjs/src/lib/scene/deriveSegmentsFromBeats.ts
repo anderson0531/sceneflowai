@@ -18,6 +18,10 @@ import {
   isStoryboardApproved,
 } from '@/lib/script/beatMigration'
 import {
+  parsePersistedMusicCues,
+  resolveBeatMusicCue,
+} from '@/lib/script/sceneMusicCues'
+import {
   isLiveStudioBeat,
   isUncappedDurationSegment,
 } from '@/lib/production/productionStrategy'
@@ -43,7 +47,7 @@ import {
   buildPreVisStartFrameEditInstruction,
   stripFrameEditPreamble,
 } from '@/lib/vision/framePromptBaseline'
-import type { SceneBeat } from '@/lib/script/segmentTypes'
+import type { SceneBeat, SceneMusicCue } from '@/lib/script/segmentTypes'
 import type { DetailedSceneDirection } from '@/types/scene-direction'
 import type { SceneSegment } from '@/components/vision/scene-production/types'
 import type { VideoGenerationMethod } from '@/components/vision/scene-production/types'
@@ -556,6 +560,15 @@ function buildVideoPrompt(beat: SceneBeat, spokenText?: string): string {
   return `${character} speaks with natural lip sync: "${line}".${deliverySuffix}${performance}${summarySuffix}`
 }
 
+function isBeatEstablishing(beat: SceneBeat, sequenceIndex: number): boolean {
+  if (beat.kind !== 'action') return false
+  if (beat.beatRole === 'establishing') return true
+  if (sequenceIndex === 0 && /\bestablishing\b/i.test(beat.beatDirection?.shotType || '')) {
+    return true
+  }
+  return false
+}
+
 function beatToSegment(
   beat: SceneBeat,
   sequenceIndex: number,
@@ -569,11 +582,13 @@ function beatToSegment(
     videoChain?: SceneSegment['videoChain']
     transitionType?: SceneSegment['transitionType']
     sceneDirection?: DetailedSceneDirection | null
+    musicCue?: SceneMusicCue
   } = {}
 ): { segment: SceneSegment; duration: number } {
   const fullSpoken = beat.line ?? ''
   const spokenText = opts.spokenExcerpt ?? fullSpoken
   const liveStudio = isLiveStudioBeat(beat)
+  const isEstablishing = isBeatEstablishing(beat, sequenceIndex)
   const duration =
     opts.duration ??
     (liveStudio
@@ -592,7 +607,17 @@ function beatToSegment(
           )
         )
       : beat.kind === 'action'
-        ? 15
+        ? isEstablishing
+          ? Math.min(
+              10,
+              Math.max(
+                4,
+                typeof beat.durationSeconds === 'number' && beat.durationSeconds > 0
+                  ? Math.round(beat.durationSeconds)
+                  : 6
+              )
+            )
+          : 15
         : snapToKlingDuration(
             typeof beat.durationSeconds === 'number' && beat.durationSeconds > 0
               ? beat.durationSeconds
@@ -665,6 +690,7 @@ function beatToSegment(
           ...(opts.spokenExcerpt ? { excerpt: opts.spokenExcerpt } : {}),
           continuesSameLine: opts.veoTimelineContinuation ?? false,
           durationSeconds: duration,
+          ...(opts.musicCue ? { musicCue: opts.musicCue } : {}),
         }).prompt
       : buildVideoPrompt(beat, spokenText)
 
@@ -736,6 +762,7 @@ function beatToSegment(
     generatedPrompt,
     action: beat.actionDescription ?? '',
     beatId: beat.beatId,
+    ...(isEstablishing ? { isEstablishingShot: true } : {}),
     ...(beat.captureMode ? { captureMode: beat.captureMode } : {}),
     ...(beat.liveDirection ? { liveDirection: beat.liveDirection } : {}),
     ...(beat.deliveryFormatHint ? { deliveryFormatHint: beat.deliveryFormatHint } : {}),
@@ -752,7 +779,8 @@ function appendSegmentsFromBeat(
   startTime: number,
   sequenceIndex: number,
   scene: Record<string, unknown>,
-  language: string
+  language: string,
+  musicCue?: SceneMusicCue
 ): { startTime: number; sequenceIndex: number } {
   const sceneDirection =
     scene.sceneDirection && typeof scene.sceneDirection === 'object'
@@ -782,6 +810,7 @@ function appendSegmentsFromBeat(
     const { segment, duration } = beatToSegment(beat, sequenceIndex, startTime, {
       duration: liveDuration,
       sceneDirection,
+      musicCue,
     })
     segments.push(segment)
     return { startTime: startTime + duration, sequenceIndex: sequenceIndex + 1 }
@@ -825,6 +854,7 @@ function appendSegmentsFromBeat(
             ? 'CONTINUE'
             : 'CUT',
         sceneDirection,
+        musicCue,
       })
       segments.push(segment)
       nextStart += duration
@@ -844,6 +874,7 @@ function appendSegmentsFromBeat(
   const { segment, duration } = beatToSegment(beat, sequenceIndex, startTime, {
     duration: durationOverride,
     sceneDirection,
+    musicCue,
   })
   segments.push(segment)
   return { startTime: startTime + duration, sequenceIndex: sequenceIndex + 1 }
@@ -1163,6 +1194,7 @@ export function mergeDerivedSegmentsWithExisting(
       takes,
       currentTakeId: preferredTakeId || liveTake?.id,
       isUserUpload: match.isUserUpload,
+      isEstablishingShot: seg.isEstablishingShot ?? match.isEstablishingShot,
       actualVideoDuration: match.actualVideoDuration ?? seg.actualVideoDuration,
       captureMode: match.captureMode ?? seg.captureMode,
       liveDirection: match.liveDirection ?? seg.liveDirection,
@@ -1278,18 +1310,22 @@ export function deriveSegmentsFromBeats(
   ]
 
   const language = options?.language ?? 'en'
+  const musicCues = parsePersistedMusicCues(scene.sceneMusicCues, activeBeats)
   const segments: SceneSegment[] = []
   let startTime = 0
   let sequenceIndex = 0
 
-  for (const beat of activeBeats) {
+  for (let beatIndex = 0; beatIndex < activeBeats.length; beatIndex++) {
+    const beat = activeBeats[beatIndex]
+    const musicCue = resolveBeatMusicCue(musicCues, beatIndex)
     const next = appendSegmentsFromBeat(
       beat,
       segments,
       startTime,
       sequenceIndex,
       scene,
-      language
+      language,
+      musicCue
     )
     startTime = next.startTime
     sequenceIndex = next.sequenceIndex

@@ -21,6 +21,11 @@ import {
 import { isRetryableError } from '../utils/retry'
 import { beatRequiresDistinctSfx } from '../audio/shotSfxTag'
 import { getSceneBeats } from '../script/beatMigration'
+import {
+  estimateProductionMusicCueDuration,
+  parsePersistedMusicCues,
+} from '../script/sceneMusicCues'
+import type { FilmScoreBible } from '../audio/scoreBible'
 import { getExpressAudioConcurrency, type ExpressTrafficCop } from './expressTrafficCop'
 import { resolveLineVoiceDirection } from '../../lib/tts/dialogueDirectorNotes'
 import { audioSourceFingerprintForSpoken } from '../audio/beatAudioStale'
@@ -59,6 +64,8 @@ export interface GenerateSceneAudioParams {
   trafficCop?: ExpressTrafficCop
   /** When true, keep existing non-empty narration/dialogue audio URLs for the target language instead of regenerating them. */
   skipExisting?: boolean
+  /** Optional project-level Film Score Bible anchoring sonic palette & leitmotifs. */
+  scoreBible?: FilmScoreBible | null
   /** Abort remaining audio requests when the parent run is cancelled. */
   signal?: AbortSignal
 }
@@ -510,10 +517,61 @@ export async function generateSceneAudio(
   }
   }
 
-  // 3. Music
+  // 3. Music (prefers spotted sceneMusicCues when present; falls back to legacy single scene.music)
   const runMusic = async () => {
-    if (signal?.aborted) return
-    if (includeMusic && scene?.music && !scene.musicAudio) {
+    if (signal?.aborted || !includeMusic) return
+
+    const beats = getSceneBeats(scene)
+    const persistedCues = parsePersistedMusicCues(scene?.sceneMusicCues, beats)
+    const unscoredCues = persistedCues.filter((cue) => !cue.url?.trim())
+
+    if (persistedCues.length > 0) {
+      if (unscoredCues.length === 0) return
+      const { generateMusicTrackServer } = await import('@/lib/audio/musicClient')
+      const segments = Array.isArray(scene?.segments) ? scene.segments : undefined
+      for (const cue of unscoredCues) {
+        if (signal?.aborted) return
+        const { totalSeconds, beatDurationsSec } = estimateProductionMusicCueDuration(
+          cue,
+          beats,
+          segments,
+          scene
+        )
+        const result = await generateMusicTrackServer(
+          baseUrl,
+          {
+            text: cue.description,
+            duration: totalSeconds,
+            saveToBlob: true,
+            projectId,
+            sceneId: `scene-${sceneIndex}`,
+            cueId: cue.cueId,
+            engine: cue.engine,
+            phases: cue.phases,
+            scoreBible: params.scoreBible ?? null,
+            intent: cue.intent,
+            motif: cue.motif,
+            entry: cue.entry,
+            exit: cue.exit,
+            beatDurationsSec,
+          },
+          authCookie
+        )
+        if (result?.url) {
+          assets.push({
+            audioType: 'music',
+            cueId: cue.cueId,
+            audioUrl: result.url,
+            durationSeconds: result.duration ?? null,
+            requestedDurationSeconds: result.requestedDuration ?? totalSeconds,
+          })
+          counts.music += 1
+        }
+      }
+      return
+    }
+
+    if (scene?.music && !scene.musicAudio) {
       const music = await generateMusicForScene(scene, projectId, sceneIndex, baseUrl, authCookie)
       if (music) {
         assets.push({
@@ -651,18 +709,36 @@ export function applyAudioAssetsToScene(
         audioStale: false,
       }
     } else if (asset.audioType === 'music') {
-      scene.musicAudio = asset.audioUrl
-      // Without the measured length, `resolveSceneMusicFileDuration` assumes
-      // 30s and the mixer loops a scene-length track at 30 seconds. Matches
-      // what `persistSceneAudioAtomic` writes on the single-scene path.
-      if (typeof asset.durationSeconds === 'number' && asset.durationSeconds > 0) {
-        scene.musicFileDuration = asset.durationSeconds
-      }
-      if (
-        typeof asset.requestedDurationSeconds === 'number' &&
-        asset.requestedDurationSeconds > 0
-      ) {
-        scene.musicDuration = asset.requestedDurationSeconds
+      if (asset.cueId && Array.isArray(scene.sceneMusicCues)) {
+        scene.sceneMusicCues = scene.sceneMusicCues.map((cue: any) => {
+          if (!cue || cue.cueId !== asset.cueId) return cue
+          return {
+            ...cue,
+            url: asset.audioUrl,
+            ...(typeof asset.durationSeconds === 'number' && asset.durationSeconds > 0
+              ? { fileDuration: asset.durationSeconds }
+              : {}),
+            ...(typeof asset.requestedDurationSeconds === 'number' &&
+            asset.requestedDurationSeconds > 0
+              ? { duration: asset.requestedDurationSeconds }
+              : {}),
+            updatedAt: new Date().toISOString(),
+          }
+        })
+      } else {
+        scene.musicAudio = asset.audioUrl
+        // Without the measured length, `resolveSceneMusicFileDuration` assumes
+        // 30s and the mixer loops a scene-length track at 30 seconds. Matches
+        // what `persistSceneAudioAtomic` writes on the single-scene path.
+        if (typeof asset.durationSeconds === 'number' && asset.durationSeconds > 0) {
+          scene.musicFileDuration = asset.durationSeconds
+        }
+        if (
+          typeof asset.requestedDurationSeconds === 'number' &&
+          asset.requestedDurationSeconds > 0
+        ) {
+          scene.musicDuration = asset.requestedDurationSeconds
+        }
       }
     } else if (asset.audioType === 'sfx') {
       const existing = Array.isArray(scene.sfxAudio) ? [...scene.sfxAudio] : []

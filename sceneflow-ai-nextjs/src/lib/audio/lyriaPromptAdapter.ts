@@ -1,3 +1,6 @@
+import type { FilmScoreBible, SpottedMusicPhase, SpottedPhaseRole } from '@/lib/audio/scoreBible'
+import type { MusicCueEntry, MusicCueExit } from '@/lib/script/segmentTypes'
+
 /**
  * Adapts scene music descriptions for Google Lyria 3.
  *
@@ -246,3 +249,134 @@ export const LYRIA_MUSIC_PROMPT_RULES = `LYRIA MUSIC RULES (for scene.music.desc
 - NO beat spotting — no "when X appears", "as the camera…", title cards, or narrative arcs
 - NO film titles, character names, or timestamps
 - Do NOT put a duration in the description; the generator adds that itself`
+
+const PHASE_MUSICAL_FALLBACK: Record<SpottedPhaseRole, string> = {
+  establish: 'spacious atmospheric opening bed',
+  tension_bed: 'restrained minimalist pulse and low sustained drone',
+  turn_swell: 'gradual harmonic crescendo with rising tension',
+  climax_hit: 'full dynamic orchestral surge and emphatic percussion hit',
+  silence_drop: 'abrupt stripped-back decay dropping into sparse near-silence',
+  release_tail: 'gentle decrescendo fading into warm lingering reverb',
+}
+
+function formatLyriaTimestamp(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.round(totalSeconds))
+  const minutes = Math.floor(clamped / 60)
+  const seconds = clamped % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
+}
+
+function sanitizeSpottedMusicalClause(raw: string): string {
+  const stripped = stripInlineVisualSync(stripVisualSyncNarrative(stripTitles(raw)))
+    .replace(/\[[^\]]+\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return truncateWords(stripped, 14)
+}
+
+export interface CompileLyriaSpottedPromptOptions {
+  description: string
+  durationSec: number
+  scoreBible?: FilmScoreBible | null
+  intent?: string
+  motif?: string
+  entry?: MusicCueEntry
+  exit?: MusicCueExit
+  phases?: SpottedMusicPhase[]
+  beatDurationsSec?: number[]
+}
+
+/**
+ * Compile a recitation-safe, pure-musical `[mm:ss-mm:ss]` timeline prompt for
+ * Lyria 3 Pro. Keeps visual-sync narrative and film/character titles completely
+ * out of the prompt while directing real musical arcs (tension bed -> crescendo
+ * -> climax hit -> silence drop) grounded in the film's Score Bible.
+ */
+export function compileLyriaSpottedPrompt(options: CompileLyriaSpottedPromptOptions): string {
+  const seconds = Math.min(184, Math.max(5, Math.round(options.durationSec || 30)))
+  const baseAdapted = adaptPromptForLyria(options.description)
+  const paletteParts: string[] = []
+  if (options.scoreBible?.sonicPalette) {
+    const cleanPalette = sanitizeSpottedMusicalClause(options.scoreBible.sonicPalette)
+    if (cleanPalette) paletteParts.push(`Palette: ${cleanPalette}`)
+  }
+  if (options.scoreBible?.keyAndTempo) {
+    const cleanKey = sanitizeSpottedMusicalClause(options.scoreBible.keyAndTempo)
+    if (cleanKey) paletteParts.push(cleanKey)
+  }
+
+  const entryArticulation =
+    options.entry === 'hard'
+      ? 'immediate sharp attack on beat one'
+      : options.entry === 'swell'
+        ? 'smooth rising crescendo entrance from silence'
+        : options.entry === 'fade'
+          ? 'gradual soft fade-in entrance'
+          : ''
+
+  const exitArticulation =
+    options.exit === 'hard'
+      ? 'abrupt hard stop into sudden silence at the end'
+      : options.exit === 'tail'
+        ? 'sustained final resonance ringing out into warm decay'
+        : options.exit === 'fade'
+          ? 'gentle fade-out resolution at the end'
+          : ''
+
+  const validPhases = Array.isArray(options.phases)
+    ? options.phases.filter((p) => p && typeof p.direction === 'string' && p.direction.trim().length > 0)
+    : []
+
+  const header = `Create a ${seconds}-second instrumental film underscore, no vocals, no lyrics.`
+  const paletteClause = paletteParts.length > 0 ? ` ${paletteParts.join(', ')}.` : ''
+
+  if (validPhases.length === 0) {
+    const span = `0:00-${formatLyriaTimestamp(seconds)}`
+    const articulation = [entryArticulation, exitArticulation].filter(Boolean).join('; ')
+    const articulationClause = articulation ? ` Articulation: ${articulation}.` : ''
+    return `${header}${paletteClause} [${span}] continuous instrumental underscore for the full ${seconds} seconds. ${baseAdapted}${articulationClause}`
+  }
+
+  // Compute timestamp windows across `seconds`
+  const weights = validPhases.map((phase, idx) => {
+    if (typeof phase.durationShare === 'number' && phase.durationShare > 0) {
+      return phase.durationShare
+    }
+    if (Array.isArray(options.beatDurationsSec) && options.beatDurationsSec.length > 0) {
+      const startBeat = Math.max(0, Math.min(options.beatDurationsSec.length - 1, phase.beatOffset))
+      const nextPhase = validPhases[idx + 1]
+      const endBeat = nextPhase
+        ? Math.max(startBeat + 1, Math.min(options.beatDurationsSec.length, nextPhase.beatOffset))
+        : options.beatDurationsSec.length
+      const sliceSum = options.beatDurationsSec
+        .slice(startBeat, endBeat)
+        .reduce((a, b) => a + (b > 0 ? b : 5), 0)
+      if (sliceSum > 0) return sliceSum
+    }
+    return 1
+  })
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || validPhases.length
+
+  let cursor = 0
+  const phaseLines: string[] = []
+  for (let i = 0; i < validPhases.length; i++) {
+    const phase = validPhases[i]
+    const isLast = i === validPhases.length - 1
+    const shareSec = isLast
+      ? Math.max(2, seconds - cursor)
+      : Math.max(2, Math.round((weights[i] / totalWeight) * seconds))
+    const endSec = isLast ? seconds : Math.min(seconds - 2, cursor + shareSec)
+    const span = `${formatLyriaTimestamp(cursor)}-${formatLyriaTimestamp(endSec)}`
+    const cleaned = sanitizeSpottedMusicalClause(phase.direction) || PHASE_MUSICAL_FALLBACK[phase.role]
+    const edgeNote =
+      i === 0 && entryArticulation
+        ? `, ${entryArticulation}`
+        : isLast && exitArticulation
+          ? `, ${exitArticulation}`
+          : ''
+    phaseLines.push(`[${span}] ${cleaned}${edgeNote}.`)
+    cursor = endSec
+  }
+
+  return `${header}${paletteClause} ${baseAdapted}. ${phaseLines.join(' ')}`
+}

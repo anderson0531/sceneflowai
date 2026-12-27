@@ -764,12 +764,12 @@ export function getFormatBlock(f: ProductionFormat) {
  */
 export function buildPacingPhilosophyBlock(intent: ContentIntent): string {
   if (intent === 'fiction') {
-    return `PACING PHILOSOPHY (BALANCE RETENTION WITH CRAFT):
-- Open with intrigue, but EARN your payoffs — do not resolve or reveal everything early to chase a hook.
-- Allow deliberate establishment: give the audience time to meet characters, understand the world, and feel the stakes before escalation.
-- A retention hook and a quiet character/establishing beat are BOTH valuable; do not sacrifice setup, subtext, or the second act for speed.
-- Vary rhythm intentionally: tension and release, action and reflection. Do not make every beat a cliffhanger.
-- Let transformation land — reversals, low points, and resolutions need room to breathe.`
+    return `PACING PHILOSOPHY (DRAMATIC TENSION, SUBTEXT & EARNED PAYOFFS):
+- Open with immediate visual or dramatic intrigue — plant a question, power imbalance, or ticking clock early, while earning major payoffs through escalating consequences.
+- Every scene must carry active friction (objective colliding with obstacle) and visibly shift emotional or power polarity from opening to closing. Quiet character scenes are still taut with subtext, secrets, and unspoken stakes — never flat exposition or polite small talk.
+- Establish new locations cleanly with an opening wide establishing beat before cutting tighter, then let blocking, gaze, silence, and physical business tell what characters refuse to say out loud.
+- Vary rhythm through sharp contrast: dread against relief, stillness against kinetic urgency, scored swells against sudden hard silence drops.
+- Let reversals, sacrifices, and emotional turns land visually so the audience feels them instead of hearing characters explain them.`
   }
   return `PACING PHILOSOPHY (BALANCE A STRONG ENTRY WITH CLEAR ILLUSTRATION):
 - Open with a clear, engaging entry point, but do not sacrifice context, credibility, or completeness to front-load a hook.

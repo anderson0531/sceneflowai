@@ -44,12 +44,49 @@ function topFixes(scene: SceneAnalysis, limit = 2): string {
   return recs.map((rec) => `    - [${rec.priority}] ${rec.text}`).join('\n')
 }
 
-function formatSceneLine(scene: SceneAnalysis, durationSec?: number): string {
+function summarizeRawSceneEvidence(rawScene: any): string {
+  if (!rawScene || typeof rawScene !== 'object') return ''
+  const parts: string[] = []
+  const movements = Array.isArray(rawScene.sceneMovements) ? rawScene.sceneMovements : []
+  if (movements.length > 0) {
+    const firstM = String(movements[0]?.summary || '').trim().slice(0, 90)
+    const lastM =
+      movements.length > 1
+        ? String(movements[movements.length - 1]?.summary || '').trim().slice(0, 90)
+        : ''
+    if (firstM) {
+      parts.push(`arc: "${firstM}"${lastM && lastM !== firstM ? ` → "${lastM}"` : ''}`)
+    }
+  }
+  const beats = Array.isArray(rawScene.beats) ? rawScene.beats : []
+  const dialogueBeats = beats.filter((b: any) => b?.kind === 'dialogue' && typeof b?.line === 'string' && b.line.trim())
+  if (dialogueBeats.length > 0) {
+    const pivot = dialogueBeats[dialogueBeats.length - 1]
+    parts.push(`key line (${pivot.character || 'CHAR'}): "${String(pivot.line).trim().slice(0, 110)}"`)
+  }
+  const cues = Array.isArray(rawScene.sceneMusicCues) ? rawScene.sceneMusicCues : []
+  if (cues.length > 0) {
+    const cueSummary = cues
+      .slice(0, 3)
+      .map((c: any) => `B${(c?.beatStart ?? 0) + 1}-${(c?.beatEnd ?? 0) + 1} ${c?.intent || 'scored'}${c?.exit === 'hard' ? ' [hard-cut silence]' : ''}`)
+      .join('; ')
+    parts.push(`score: ${cueSummary}`)
+  } else {
+    parts.push('score: dry/unscored')
+  }
+  return parts.join(' | ')
+}
+
+function formatSceneLine(scene: SceneAnalysis, rawScene?: any): string {
   const recs = topFixes(scene)
+  const durationSec =
+    typeof rawScene?.duration === 'number' && rawScene.duration > 0 ? rawScene.duration : undefined
   const durTag = typeof durationSec === 'number' && durationSec > 0 ? `, ${Math.round(durationSec)}s` : ''
+  const evidence = summarizeRawSceneEvidence(rawScene)
   return [
     `  Scene ${scene.sceneNumber} (${scene.sceneHeading}${durTag}) score ${scene.score}, weight ${scene.storyWeight ?? 'n/a'}`,
     `    pacing ${scene.pacing}, tension ${scene.tension}, character ${scene.characterDevelopment}, visual ${scene.visualPotential}`,
+    evidence ? `    evidence: ${evidence}` : '',
     scene.notes ? `    notes: ${scene.notes}` : '',
     recs ? `    top fixes:\n${recs}` : '',
   ]
@@ -59,20 +96,19 @@ function formatSceneLine(scene: SceneAnalysis, durationSec?: number): string {
 
 /**
  * Deterministic summary of each analysis batch. Full per-scene recommendations
- * stay on the review; synthesis only needs the highest-priority fixes.
+ * stay on the review; synthesis receives scene evidence (arc turns, key lines,
+ * music spotting map) plus the highest-priority fixes so cross-script critique
+ * is grounded in actual story events.
  */
 export function buildBatchDigest(
   sceneAnalysis: SceneAnalysis[],
   chunks?: SceneChunk[],
-  rawScenes?: Array<{ duration?: number }>
+  rawScenes?: Array<Record<string, unknown>>
 ): string {
   if (!sceneAnalysis.length) return 'No scene analysis available.'
 
   const byNumber = new Map(sceneAnalysis.map((scene) => [scene.sceneNumber, scene]))
-  const durationOf = (sceneNum: number): number | undefined => {
-    const raw = rawScenes?.[sceneNum - 1]
-    return typeof raw?.duration === 'number' && raw.duration > 0 ? raw.duration : undefined
-  }
+  const rawSceneOf = (sceneNum: number): Record<string, unknown> | undefined => rawScenes?.[sceneNum - 1]
   const batches: Array<{ label: string; scenes: SceneAnalysis[] }> = []
 
   if (chunks?.length) {
@@ -96,7 +132,7 @@ export function buildBatchDigest(
 
   return batches
     .map((batch) =>
-      [batch.label, ...batch.scenes.map((s) => formatSceneLine(s, durationOf(s.sceneNumber)))].join(
+      [batch.label, ...batch.scenes.map((s) => formatSceneLine(s, rawSceneOf(s.sceneNumber)))].join(
         '\n'
       )
     )

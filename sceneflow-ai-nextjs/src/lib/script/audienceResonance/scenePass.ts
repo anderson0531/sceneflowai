@@ -42,24 +42,75 @@ function formatScene(scene: any, sceneNumber: number): string {
     .map((d: any) => `${d?.character || 'UNKNOWN'}: ${d?.line || ''}`)
     .join('\n  ')
   const beats = Array.isArray(scene?.beats) ? scene.beats : []
-  const shotTypes = Array.from(
-    new Set(
-      beats
-        .map((b: any) => b?.beatDirection?.shotType)
-        .filter((s: unknown): s is string => typeof s === 'string' && s.trim().length > 0)
-    )
-  ).slice(0, 6)
-  const visualSummary =
-    beats.length > 0
-      ? `Visual Coverage: ${beats.length} beats${shotTypes.length ? ` (${shotTypes.join(', ')})` : ''}`
+  const movements = Array.isArray(scene?.sceneMovements) ? scene.sceneMovements : []
+  const musicCues = Array.isArray(scene?.sceneMusicCues) ? scene.sceneMusicCues : []
+
+  const movementLines =
+    movements.length > 0
+      ? `Movements (${movements.length}):\n` +
+        movements
+          .slice(0, 6)
+          .map(
+            (m: any, idx: number) =>
+              `  M${idx + 1} [beats ${m?.beatStart ?? '?'}-${m?.beatEnd ?? '?'}]: ${m?.summary || ''}${m?.intent ? ` (Turn: ${m.intent})` : ''}`
+          )
+          .join('\n')
       : ''
+
+  const beatLines =
+    beats.length > 0
+      ? `Ordered Beats (${beats.length}):\n` +
+        beats
+          .slice(0, 18)
+          .map((b: any, idx: number) => {
+            const dir = b?.beatDirection || {}
+            const tags = [
+              b?.beatRole ? `role=${b.beatRole}` : '',
+              dir.shotType ? `shot=${dir.shotType}` : '',
+              dir.cameraMovement ? `cam=${dir.cameraMovement}` : '',
+              dir.emotion ? `emotion=${dir.emotion}` : '',
+              dir.gaze ? `gaze=${dir.gaze}` : '',
+            ]
+              .filter(Boolean)
+              .join(', ')
+            const body =
+              b?.kind === 'action'
+                ? b?.actionDescription || dir.frozenMoment || ''
+                : b?.kind === 'narration'
+                  ? `NARRATOR: ${b?.line || ''}`
+                  : `${b?.character || 'CHARACTER'}: ${b?.line || ''}${b?.voiceDirection ? ` [voice: ${String(b.voiceDirection).slice(0, 80)}]` : ''}`
+            const blockingNote = dir.blocking ? ` | blocking: ${String(dir.blocking).slice(0, 90)}` : ''
+            return `  B${idx + 1} (${b?.kind || 'beat'}${tags ? ` | ${tags}` : ''}): ${String(body).slice(0, 220)}${blockingNote}`
+          })
+          .join('\n')
+      : ''
+
+  const musicCueLines =
+    musicCues.length > 0
+      ? `Music Spotting (${musicCues.length} cue${musicCues.length === 1 ? '' : 's'}):\n` +
+        musicCues
+          .slice(0, 8)
+          .map((c: any) => {
+            const trans = [c?.entry ? `in=${c.entry}` : '', c?.exit ? `out=${c.exit}` : '']
+              .filter(Boolean)
+              .join(', ')
+            const motif = c?.motif ? ` | motif="${c.motif}"` : ''
+            const phaseCount = Array.isArray(c?.phases) && c.phases.length > 0 ? ` | ${c.phases.length} phases` : ''
+            return `  • Beats ${(c?.beatStart ?? 0) + 1}-${(c?.beatEnd ?? 0) + 1}: "${c?.intent || c?.description || ''}"${motif}${trans ? ` (${trans})` : ''}${phaseCount}`
+          })
+          .join('\n')
+      : scene?.music
+        ? `Music Spotting: Single legacy scene bed only (${typeof scene.music === 'string' ? scene.music.slice(0, 100) : String(scene.music?.description || '').slice(0, 100)}) — no shot-level spotting cues`
+        : 'Music Spotting: Unscored / dry (no music cues)'
 
   return [
     `Scene ${sceneNumber}: ${heading}${duration ? ` [${duration}]` : ''}`,
-    `Action: ${action}`,
-    narration ? `Narration: ${narration}` : '',
-    dialogue ? `Dialogue:\n  ${dialogue}` : '',
-    visualSummary,
+    beats.length > 0 ? '' : `Action: ${action}`,
+    beats.length > 0 ? '' : narration ? `Narration: ${narration}` : '',
+    beats.length > 0 ? '' : dialogue ? `Dialogue:\n  ${dialogue}` : '',
+    movementLines,
+    beatLines,
+    musicCueLines,
   ]
     .filter(Boolean)
     .join('\n')
@@ -225,7 +276,9 @@ For each scene provide:
 - characterDevelopment: minimal | moderate | strong — ${profile.sceneMetricSemantics.characterDevelopment}
 - visualPotential: low | medium | high — ${profile.sceneMetricSemantics.visualPotential}
 - notes: one sentence naming what works best for this ${profile.label} format, or the single most impactful fix.
-- recommendations: list ONLY genuine, concrete, format-appropriate fixes this scene needs — do not pad with filler, and NEVER ask to convert non-fiction/training/memoir/real-estate into fictional drama. Each recommendation must name the exact line, beat, or visual element to change, with priority (high | medium | low) and pointsDeducted (high 10-15, medium 5-9, low 1-4).
+- recommendations: list ONLY genuine, concrete, format-appropriate fixes this scene needs — do not pad with filler, and NEVER ask to convert non-fiction/training/memoir/real-estate into fictional drama. Each recommendation must name the exact Beat/Shot number, line, or visual/musical element to change, with priority (high | medium | low) and pointsDeducted (high 10-15, medium 5-9, low 1-4).
+  • DRAMATIC CRAFT CHECK (for narrative/fiction scenes): Audit whether the scene has (a) a real polarity turn (+ → − or − → +) rather than flat agreement/catch-up, (b) indirect subtext & playable physical business instead of on-the-nose exposition, and (c) escalating suspense/dramatic irony pulling into the next scene.
+  • MUSICAL SPOTTING CHECK ([Score]): Audit the scene's Music Spotting lines above! Flag flat wallpaper scoring or missed emotional turns — recommend specific beat ranges to start a cue on a turn, apply a hard silence drop ("exit: hard") before a reveal/betrayal, or swell in ("entry: swell") on an emotional beat. Prefix music spotting recommendations with "[Score]".
 
 Return ONLY valid JSON:
 {

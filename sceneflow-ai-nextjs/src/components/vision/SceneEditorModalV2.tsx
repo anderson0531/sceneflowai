@@ -146,6 +146,7 @@ export function SceneEditorModal({
   const [showComparison, setShowComparison] = useState(false)
 
   const [appliedRecommendationIds, setAppliedRecommendationIds] = useState<string[]>([])
+  const [selectedRecTexts, setSelectedRecTexts] = useState<string[]>([])
   const [revisionDepth, setRevisionDepth] = useState<RevisionDepth>('moderate')
   const [consolidateFor15s, setConsolidateFor15s] = useState(false)
   const [targetBeatCount, setTargetBeatCount] = useState<number | null>(() =>
@@ -192,6 +193,9 @@ export function SceneEditorModal({
     if (recommendationId || newText) {
       const idToTrack = recommendationId || `rec-${Date.now()}-${newText.substring(0, 20).replace(/\s+/g, '-')}`
       setAppliedRecommendationIds(prev => [...new Set([...prev, idToTrack])])
+      if (newText.trim()) {
+        setSelectedRecTexts(prev => (prev.includes(newText.trim()) ? prev : [...prev, newText.trim()]))
+      }
     }
 
     if (customInstruction.trim() === '') {
@@ -221,6 +225,7 @@ export function SceneEditorModal({
       setPreviewScene(null)
       setCustomInstruction(initialInstructions || '')
       setAppliedRecommendationIds([])
+      setSelectedRecTexts([])
       setPreserveDialogueBeats(false)
       setPreserveActionBeats(false)
       setPreserveMusic(false)
@@ -425,6 +430,20 @@ export function SceneEditorModal({
     }, 1000)
 
     try {
+      const activeSelectedRecs = selectedRecTexts.filter((rec) =>
+        effectiveInstruction.includes(rec)
+      )
+      const remainingManualText = activeSelectedRecs
+        .reduce((acc, rec) => acc.replace(rec, ''), effectiveInstruction)
+        .replace(/^\s*\d+\.\s*/gm, '')
+        .trim()
+      const resolvedRevisionMode: 'recommendations' | 'hybrid' | 'instruction' =
+        activeSelectedRecs.length > 0
+          ? remainingManualText.length > 0
+            ? 'hybrid'
+            : 'recommendations'
+          : 'instruction'
+
       const response = await fetch('/api/vision/revise-scene', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -433,9 +452,10 @@ export function SceneEditorModal({
           projectId,
           sceneIndex,
           currentScene: baseScene,
-          revisionMode: 'instruction',
-          selectedRecommendations: [],
-          customInstruction: effectiveInstruction,
+          revisionMode: resolvedRevisionMode,
+          selectedRecommendations: activeSelectedRecs,
+          customInstruction:
+            resolvedRevisionMode === 'recommendations' ? '' : effectiveInstruction,
           targetDemographic,
           preserveElements,
           revisionDepth: effectiveDepth,

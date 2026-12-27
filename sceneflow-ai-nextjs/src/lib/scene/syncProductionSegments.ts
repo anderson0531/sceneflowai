@@ -91,6 +91,8 @@ export function syncProductionSegmentsFromScript(
 
       const baseFromScript = {
         segmentId: scriptSeg.segmentId,
+        ...(scriptSeg.beatId ? { beatId: scriptSeg.beatId } : {}),
+        ...(scriptSeg.isEstablishingShot ? { isEstablishingShot: true } : {}),
         sequenceIndex: idx,
         startTime: scriptSeg.startTime,
         endTime: scriptSeg.endTime,

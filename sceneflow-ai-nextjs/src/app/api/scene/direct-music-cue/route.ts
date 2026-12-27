@@ -5,7 +5,11 @@ import Project from '../../../../models/Project'
 import { sequelize } from '../../../../config/database'
 import { getSceneBeats } from '@/lib/script/beatMigration'
 import { englishForModel, resolveRequestStoryLocale } from '@/i18n/server/requestLocale'
-import { estimateMusicCueDuration, parsePersistedMusicCues } from '@/lib/script/sceneMusicCues'
+import {
+  estimateProductionMusicCueDuration,
+  parsePersistedMusicCues,
+} from '@/lib/script/sceneMusicCues'
+import { resolveFilmScoreBible } from '@/lib/audio/scoreBible'
 import { directMusicCue } from '@/lib/intelligence/music-cue-director'
 import type { MusicCueDirectorMode } from '@/lib/intelligence/music-cue-director-fallback'
 
@@ -58,9 +62,9 @@ export async function POST(req: NextRequest) {
     }
 
     const beats = getSceneBeats(scene)
-    const cue = parsePersistedMusicCues(scene.sceneMusicCues, beats).find(
-      (entry) => entry.cueId === cueId
-    )
+    const allCues = parsePersistedMusicCues(scene.sceneMusicCues, beats)
+    const cueIdx = allCues.findIndex((entry) => entry.cueId === cueId)
+    const cue = cueIdx >= 0 ? allCues[cueIdx] : undefined
     if (!cue) {
       return NextResponse.json({ error: 'Music cue not found' }, { status: 404 })
     }
@@ -70,7 +74,37 @@ export async function POST(req: NextRequest) {
       ? await englishForModel(enteredUserDirection, storyLocale, properNouns)
       : undefined
 
-    const playSeconds = estimateMusicCueDuration(cue, beats, scene)
+    const segments = Array.isArray((scene as Record<string, unknown>).segments)
+      ? ((scene as Record<string, unknown>).segments as Array<{
+          beatId?: string
+          startTime?: number
+          endTime?: number
+          duration?: number
+        }>)
+      : undefined
+    const { totalSeconds: playSeconds } = estimateProductionMusicCueDuration(
+      cue,
+      beats,
+      segments,
+      scene
+    )
+
+    const visionPhase = (project.metadata?.visionPhase || {}) as Record<string, any>
+    const treatment =
+      visionPhase.treatment ||
+      project.metadata?.treatment ||
+      project.metadata?.selectedTreatment ||
+      {}
+    const scoreBible = resolveFilmScoreBible({
+      scoreBible: visionPhase.scoreBible ?? visionPhase.script?.scoreBible ?? treatment?.scoreBible,
+      genre: treatment?.genre,
+      tone: treatment?.tone,
+      characters: visionPhase.characters,
+    })
+    const adjacentCues = {
+      ...(cueIdx > 0 ? { previous: allCues[cueIdx - 1] } : {}),
+      ...(cueIdx >= 0 && cueIdx + 1 < allCues.length ? { next: allCues[cueIdx + 1] } : {}),
+    }
 
     try {
       const result = await directMusicCue({
@@ -80,6 +114,8 @@ export async function POST(req: NextRequest) {
         scene,
         userDirection,
         playSeconds,
+        scoreBible,
+        adjacentCues,
       })
       if (!result.patch) {
         return NextResponse.json(

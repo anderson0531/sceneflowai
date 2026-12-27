@@ -55,9 +55,18 @@ export function updateContinuityLedgerDeterministic(
 
   const lastBeats = Array.isArray(last?.beats) ? last.beats : []
   const finalBeat = lastBeats[lastBeats.length - 1]
+  const finalBeatSpoken =
+    finalBeat?.character && finalBeat?.line
+      ? `${String(finalBeat.character).trim()}: "${String(finalBeat.line).trim()}"`
+      : finalBeat?.line
+        ? String(finalBeat.line).trim()
+        : ''
   const closingText =
     String(
-      finalBeat?.text ||
+      finalBeat?.actionDescription ||
+        finalBeatSpoken ||
+        finalBeat?.beatDirection?.frozenMoment ||
+        finalBeat?.text ||
         finalBeat?.action ||
         finalBeat?.dialogue ||
         last?.action ||
@@ -69,20 +78,61 @@ export function updateContinuityLedgerDeterministic(
 
   const newSetups = [...prev.activeSetups]
   const newProps = [...prev.wardrobeAndPropState]
+  const seenProps = new Set(newProps.map((p) => p.toLowerCase()))
   const knowledge = { ...prev.characterKnowledge }
 
   for (const s of sorted) {
     const heading = String(s?.heading || '').trim()
-    const summary = String(s?.visualDescription || s?.action || '').trim().slice(0, 140)
+    const movements = Array.isArray(s?.movements) ? s.movements : []
+    const lastMovementSummary =
+      movements.length > 0
+        ? String(movements[movements.length - 1]?.summary || '').trim()
+        : ''
+    const turnNote =
+      typeof s?.dramaticTurn === 'string' && s.dramaticTurn.trim()
+        ? ` [Turn: ${s.dramaticTurn.trim()}]`
+        : ''
+    const summary = String(lastMovementSummary || s?.action || s?.visualDescription || '')
+      .trim()
+      .slice(0, 150)
     if (heading && summary) {
-      newSetups.push(`Scene ${s?.sceneNumber ?? '?'}: ${heading} — ${summary}`)
+      newSetups.push(`Scene ${s?.sceneNumber ?? '?'}: ${heading} — ${summary}${turnNote}`)
     }
-    if (Array.isArray(s?.dialogue)) {
-      for (const d of s.dialogue.slice(-2)) {
-        const speaker = String(d?.character || '').trim()
-        const line = String(d?.line || d?.dialogue || '').trim().slice(0, 90)
-        if (speaker && line) {
-          knowledge[speaker] = `Last stated in Scene ${s?.sceneNumber ?? '?'}: "${line}"`
+
+    // Read spoken lines from beat-first `beats[]` first (raw LLM chunks omit flat `s.dialogue`)
+    const beats = Array.isArray(s?.beats) ? s.beats : []
+    const spokenBeats = beats.filter(
+      (b: any) => b && (b.kind === 'dialogue' || (b.character && b.line)) && b.line
+    )
+    const dialogueEntries =
+      spokenBeats.length > 0
+        ? spokenBeats.slice(-3).map((b: any) => ({
+            character: String(b.character || '').trim(),
+            line: String(b.line || '').trim(),
+          }))
+        : Array.isArray(s?.dialogue)
+          ? s.dialogue.slice(-3).map((d: any) => ({
+              character: String(d?.character || '').trim(),
+              line: String(d?.line || d?.dialogue || '').trim(),
+            }))
+          : []
+
+    for (const d of dialogueEntries) {
+      const speaker = d.character
+      const line = d.line.slice(0, 100)
+      if (speaker && line) {
+        knowledge[speaker] = `Scene ${s?.sceneNumber ?? '?'}: "${line}"`
+      }
+    }
+
+    // Track visible keyProps & physical state from beats so Chekhov's guns survive across chunks
+    for (const b of beats) {
+      const keyProps = Array.isArray(b?.beatDirection?.keyProps) ? b.beatDirection.keyProps : []
+      for (const rawProp of keyProps) {
+        const prop = String(rawProp || '').trim()
+        if (prop && !seenProps.has(prop.toLowerCase())) {
+          seenProps.add(prop.toLowerCase())
+          newProps.push(`${prop} (Scene ${s?.sceneNumber ?? '?'})`)
         }
       }
     }

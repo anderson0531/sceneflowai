@@ -56,6 +56,7 @@ function getSceneDirection(scene: Record<string, unknown>): Record<string, any> 
 }
 
 export type BeatRole =
+  | 'establishing'
   | 'opening'
   | 'progression'
   | 'climax'
@@ -925,6 +926,7 @@ export function buildPlannerUserPrompt(request: BeatSequencePlanRequest): string
 }
 
 const BEAT_ROLES: readonly BeatRole[] = [
+  'establishing',
   'opening',
   'progression',
   'climax',
@@ -967,6 +969,13 @@ export function inferBeatRole(
 ): BeatRole {
   if (beat.kind === 'dialogue') return 'dialogue'
   if (beat.kind === 'narration') return 'narration_backdrop'
+  if (beat.beatRole === 'establishing') return 'establishing'
+  if (
+    beatIndex === 0 &&
+    /\bestablishing\b/i.test(beat.beatDirection?.shotType ?? '')
+  ) {
+    return 'establishing'
+  }
 
   const text = (beat.actionDescription ?? '').toLowerCase()
   const title = (filmTitle ?? '').toLowerCase()
@@ -1183,7 +1192,13 @@ export function buildFallbackBeatPlans(request: BeatSequencePlanRequest): BeatKe
     const prompt = joinPromptClauses(promptParts)
 
     const durationSeconds =
-      beatRole === 'climax' ? 6 : beatRole === 'title_reveal' ? 5 : beatRole === 'dissolve' ? 3 : 4
+      beatRole === 'climax' || beatRole === 'establishing'
+        ? 6
+        : beatRole === 'title_reveal'
+          ? 5
+          : beatRole === 'dissolve'
+            ? 3
+            : 4
 
     return {
       beatIndex,
@@ -1273,8 +1288,12 @@ export function applyBeatKeyframePlansToScene(
     const mergedDirection = mergePlannerDirectionIntoBeat(beat, plan)
     beats[plan.beatIndex] = {
       ...beat,
-      beatRole: plan.beatRole,
-      ...(plan.durationSeconds ? { durationSeconds: plan.durationSeconds } : {}),
+      beatRole: beat.beatRole === 'establishing' ? 'establishing' : plan.beatRole,
+      ...(beat.durationSeconds
+        ? { durationSeconds: beat.durationSeconds }
+        : plan.durationSeconds
+          ? { durationSeconds: plan.durationSeconds }
+          : {}),
       ...(mergedDirection ? { beatDirection: mergedDirection } : {}),
     }
   }

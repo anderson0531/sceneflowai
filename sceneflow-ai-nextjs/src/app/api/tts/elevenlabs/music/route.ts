@@ -5,6 +5,12 @@ import { authOptions } from '@/lib/auth'
 import { AUDIO_CREDITS } from '@/lib/credits/creditCosts'
 import { CreditService } from '@/services/CreditService'
 import { trackCost } from '@/lib/credits/costTracking'
+import {
+  buildElevenLabsCompositionPlan,
+  type ElevenLabsCompositionPlan,
+} from '@/lib/audio/elevenLabsCompositionPlan'
+import { normalizeFilmScoreBible, type SpottedMusicPhase } from '@/lib/audio/scoreBible'
+import type { MusicCueEntry, MusicCueExit } from '@/lib/script/segmentTypes'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -46,19 +52,57 @@ export async function POST(request: NextRequest) {
     const saveToBlob = !!body.saveToBlob
     const projectId = typeof body.projectId === 'string' ? body.projectId : undefined
     const sceneId = typeof body.sceneId === 'string' ? body.sceneId : undefined
+    const cueId = typeof body.cueId === 'string' && body.cueId.trim() ? body.cueId.trim() : undefined
     const forceInstrumental =
-      typeof body.forceInstrumental === 'boolean' ? body.forceInstrumental : false
+      typeof body.forceInstrumental === 'boolean' ? body.forceInstrumental : true
 
-    if (!text) {
-      return NextResponse.json({ error: 'Missing text parameter' }, { status: 400 })
+    const explicitPlan =
+      body.compositionPlan && typeof body.compositionPlan === 'object'
+        ? (body.compositionPlan as ElevenLabsCompositionPlan)
+        : null
+    const rawPhases = Array.isArray(body.phases) ? (body.phases as SpottedMusicPhase[]) : []
+    const scoreBible = normalizeFilmScoreBible(body.scoreBible)
+
+    if (!text && !explicitPlan) {
+      return NextResponse.json({ error: 'Missing text or compositionPlan parameter' }, { status: 400 })
     }
 
     const durationSec = Math.min(600, Math.max(3, durationSecRaw))
     const music_length_ms = Math.min(600_000, Math.max(3_000, Math.round(durationSec * 1000)))
 
+    const compositionPlan: ElevenLabsCompositionPlan | null =
+      explicitPlan ??
+      (rawPhases.length > 0 || scoreBible || body.entry || body.exit
+        ? buildElevenLabsCompositionPlan({
+            description: text,
+            durationSec,
+            scoreBible,
+            intent: typeof body.intent === 'string' ? body.intent : undefined,
+            motif: typeof body.motif === 'string' ? body.motif : undefined,
+            entry: body.entry as MusicCueEntry | undefined,
+            exit: body.exit as MusicCueExit | undefined,
+            phases: rawPhases,
+            beatDurationsSec: Array.isArray(body.beatDurationsSec)
+              ? (body.beatDurationsSec as number[])
+              : undefined,
+          })
+        : null)
+
     const apiKey = process.env.ELEVENLABS_API_KEY
     const url =
       'https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128'
+
+    const requestPayload = compositionPlan
+      ? {
+          composition_plan: compositionPlan,
+          model_id: 'music_v1',
+        }
+      : {
+          prompt: text,
+          music_length_ms,
+          model_id: 'music_v1',
+          force_instrumental: forceInstrumental,
+        }
 
     const response = await fetch(url, {
       method: 'POST',
@@ -67,12 +111,7 @@ export async function POST(request: NextRequest) {
         'Content-Type': 'application/json',
         Accept: 'audio/mpeg',
       },
-      body: JSON.stringify({
-        prompt: text,
-        music_length_ms,
-        model_id: 'music_v1',
-        force_instrumental: forceInstrumental,
-      }),
+      body: JSON.stringify(requestPayload),
     })
 
     if (!response.ok) {
@@ -106,7 +145,8 @@ export async function POST(request: NextRequest) {
 
     if (saveToBlob) {
       const timestamp = Date.now()
-      const filename = `audio/music/${projectId || 'default'}/${sceneId || 'music'}-${timestamp}.mp3`
+      const cueSuffix = cueId ? `-${cueId.replace(/[^a-zA-Z0-9_-]/g, '')}` : ''
+      const filename = `audio/music/${projectId || 'default'}/${sceneId || 'music'}${cueSuffix}-${timestamp}.mp3`
       const blob = await put(filename, buffer, {
         access: 'public',
         contentType: 'audio/mpeg',
@@ -115,7 +155,9 @@ export async function POST(request: NextRequest) {
         url: blob.url,
         size: buffer.byteLength,
         duration: durationSec,
+        requestedDuration: durationSec,
         format: 'mp3',
+        engine: 'elevenlabs_plan',
       })
     }
 

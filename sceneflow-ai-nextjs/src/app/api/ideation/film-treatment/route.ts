@@ -24,6 +24,7 @@ import {
   resolveVariantArtStyle,
 } from '@/lib/treatment/blueprintFoundation'
 import { generateText } from '@/lib/vertexai/gemini'
+import { resolveFilmScoreBible } from '@/lib/audio/scoreBible'
 import { resolveStoryLocale, resolveExistingContentStoryLocale } from '@/i18n/server/storyLocale'
 import { loadContinuityContextForProject } from '@/lib/series/continuityContext'
 import { bindTreatmentToLibrary, type SeriesLibraryLock } from '@/lib/series/bindLibraryAssets'
@@ -430,9 +431,9 @@ export async function POST(request: NextRequest) {
     const variantConfigs: Array<{ id: string; label: string; styleHint: string }> = (
       contentIntent === 'fiction'
         ? [
-            { id: 'A', label: 'A', styleHint: 'Contemporary, grounded, character-driven, clean visual language with room for scenes to breathe' },
-            { id: 'B', label: 'B', styleHint: 'Nostalgic, warm, human-centric tone, cinematic texture' },
-            { id: 'C', label: 'C', styleHint: 'Energetic, bold, high-contrast visuals, rhythmic editing' },
+            { id: 'A', label: 'A', styleHint: 'Cinematic, high-tension, subtext-driven character drama with escalating moral stakes, sharp polarity turns, and evocative visual-musical storytelling' },
+            { id: 'B', label: 'B', styleHint: 'Atmospheric, emotionally resonant, intimate human stakes with tactile period/world texture and quiet suspense' },
+            { id: 'C', label: 'C', styleHint: 'Bold, kinetic, high-contrast thriller rhythm with relentless dramatic irony and visceral set pieces' },
           ]
         : [
             { id: 'A', label: 'A', styleHint: 'Factual and concrete. Hosts and narrators present the stated subject, and illustrations depict those events. Do not invent a fictional plot.' },
@@ -570,12 +571,17 @@ export async function POST(request: NextRequest) {
 
     let creativeBriefBlock = ''
     let showrunnerMeta: Record<string, unknown> | undefined
+    // Only skip Showrunner Room when the creator pasted a full screenplay or detailed multi-beat sheet (>400 words with scene headings/acts).
+    // Clarified synopses (often 130-260 words) still benefit enormously from Showrunner cast/conflict forging.
+    const hasExplicitScreenplayOrBeatSheet =
+      /\b(?:INT\.|EXT\.|ACT\s+[I1]|SCENE\s+1|BEAT\s+1)\b/i.test(input) &&
+      input.trim().split(/\s+/).length >= 180
     const shouldRunShowrunnerRoom =
       contentIntent === 'fiction' &&
       !lockedLibrary &&
       rigor !== 'fast' &&
       body.firstTakeMode !== 'skip' &&
-      (Boolean(body.chosenTake) || isSparseSynopsis(input))
+      (Boolean(body.chosenTake) || isSparseSynopsis(input) || !hasExplicitScreenplayOrBeatSheet)
 
     if (shouldRunShowrunnerRoom) {
       try {
@@ -964,6 +970,20 @@ async function generateFilmTreatment(
       })),
       estimatedDurationMinutes: estimatedMinutes,
       total_duration_seconds: totalDurationSeconds,
+      ...((parsed as any).opening_hook ? { opening_hook: String((parsed as any).opening_hook) } : {}),
+      ...((parsed as any).audio_direction ? { audio_direction: String((parsed as any).audio_direction) } : {}),
+      scoreBible: resolveFilmScoreBible({
+        scoreBible: (parsed as any).scoreBible,
+        genre: parsed.genre || context?.genre,
+        tone: parsed.tone || context?.tone,
+        format: context?.format,
+        characters: Array.isArray((parsed as any).character_descriptions)
+          ? (parsed as any).character_descriptions
+          : undefined,
+      }),
+      ...(context?.contentIntent === 'fiction'
+        ? { scriptCraft: ['subtext', 'visualFirst', 'characterDepth'] }
+        : {}),
       
       // Narrative reasoning - now flattened at root level
       narrative_reasoning: {

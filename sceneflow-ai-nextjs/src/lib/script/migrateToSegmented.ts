@@ -324,7 +324,17 @@ function buildSegmentsForScene(scene: any, productionSegments: any[] | null): Sc
     .sort(([a], [b]) => a - b)
     .forEach(([, lines]) => allDialogue.push(...lines))
 
-  if (allDialogue.length === 0 && allSfx.length === 0) {
+  const rawBeats: any[] = Array.isArray(scene.beats) ? scene.beats : []
+  const openingEstablishingBeat =
+    rawBeats.length > 0 &&
+    rawBeats[0]?.kind === 'action' &&
+    !rawBeats[0]?.excluded &&
+    (rawBeats[0]?.beatRole === 'establishing' ||
+      /\bestablishing\b/i.test(String(rawBeats[0]?.beatDirection?.shotType || '')))
+      ? rawBeats[0]
+      : null
+
+  if (allDialogue.length === 0 && allSfx.length === 0 && !openingEstablishingBeat) {
     return {
       segments: [],
       dialogueIndexToLineId,
@@ -335,6 +345,46 @@ function buildSegmentsForScene(scene: any, productionSegments: any[] | null): Sc
 
   const builtSegments: ScriptSegment[] = []
   const sceneDirectionBase = typeof scene.action === 'string' ? scene.action : ''
+
+  // Beat-first preservation: when a scene already carries beats[] with an
+  // opening establishing shot, preserve Beat 0 so initial migration never strips it from Production.
+  if (openingEstablishingBeat) {
+    const estDesc =
+      String(
+        openingEstablishingBeat.actionDescription ||
+          openingEstablishingBeat.beatDirection?.frozenMoment ||
+          sceneDirectionBase ||
+          'Wide establishing shot'
+      ).trim()
+    const estDuration =
+      typeof openingEstablishingBeat.durationSeconds === 'number' &&
+      openingEstablishingBeat.durationSeconds >= 4
+        ? Math.min(10, Math.round(openingEstablishingBeat.durationSeconds))
+        : 6
+    builtSegments.push({
+      segmentId: mintSegmentId(),
+      ...(typeof openingEstablishingBeat.beatId === 'string'
+        ? { beatId: openingEstablishingBeat.beatId }
+        : {}),
+      isEstablishingShot: true,
+      sequenceIndex: 0,
+      startTime: 0,
+      endTime: estDuration,
+      segmentDirection: estDesc,
+      transitionType: 'CUT',
+      dialogue: [],
+      sfx: [],
+      references: {
+        startFrameDescription: estDesc,
+        endFrameDescription: null,
+        characterIds: [],
+      },
+      startFramePrompt: estDesc,
+      endFramePrompt: null,
+      videoPrompt: estDesc,
+    })
+  }
+
   for (let i = 0; i < allDialogue.length; i++) {
     const line = allDialogue[i]
     const promptBundleForLine = resolvePromptBundleForLine(scenePromptBundle, line, {

@@ -163,6 +163,16 @@ export interface StillDirectorPreviousBeatContinuity {
   keyProps?: string[]
 }
 
+export interface StillDirectorBeatMusicCue {
+  intent: string
+  motif?: string
+  entry?: string
+  exit?: string
+  isCueStart?: boolean
+  isCueEnd?: boolean
+  isSilenceDrop?: boolean
+}
+
 export interface StillDirectorBeatInput {
   beatIndex: number
   beat: SceneBeat
@@ -172,6 +182,8 @@ export interface StillDirectorBeatInput {
   previousBeatContinuity?: StillDirectorPreviousBeatContinuity
   /** Existing continuity references bound to this shot. */
   boundContinuity?: StillDirectorBoundContinuity
+  /** Active spotted music cue underscoring this beat (Score-Aware Cinematography). */
+  musicCue?: StillDirectorBeatMusicCue
 }
 
 export interface StillDirectorSceneContext {
@@ -692,7 +704,7 @@ HARD RULES:
 1. Stay faithful to the scene script and story beat. Do not invent people, props, or locations. Use EXACT labels from the REFERENCE LIBRARY.
 2. HERO STILL (frozenMoment) — DECISIVE PEAK INSTANT: Write ONE crisp 1/500s photographic instant that engagingly illustrates the shot's defining dramatic action, active prop engagement, emotional turn, and storytelling payoff at a glance. Do NOT stage a passive pre-action standing pose "before anything happens", and do NOT chain successive temporal stages ("walks over, grabs, then turns") that cause multi-limb ghosts. Capture the single high-tension apex configuration (e.g., leaning forward gripping the glowing cylinder while bracing against the console; leaning across the desk mid-confrontation with hand planted on the ledger; holding the smoking wrench beside cracked stone).
 3. Spatial: who is screen-left vs screen-right, who is nearer the camera, where each body plants weight (seated, kneeling, leaning, or standing), what each hand is doing, where each named prop sits or is held. Skip spatial body rules when castInFrame is empty.
-4. Distinct acting & 10s clip emotion: each visible person gets their own acting emotion conveyed through emotional state, posture, breath, and gaze — NEVER invent eye colors (e.g., "amber-hazel eyes", "blue eyes"), jaw/cheek/muscle anatomy (e.g., "tightly bunched jaw masseters", "clenched jawline"), eyebrow/nostril/eyelid geometry (e.g., "flattened eyebrows", "flared nostrils"), or bare-lip/chin contours that override the reference portrait or erase facial hair/beards. Omit emotion and gaze when castInFrame is empty; however, for 10s clips where castInFrame is empty and the shot has an environmental or dramatic arc, populate emotion with the atmospheric mood, tension, and pacing progression of the 10s clip. Never write "Gaze: No characters" or "Gaze: No people".
+4. Distinct acting & 15s clip emotion: each visible person gets their own acting emotion conveyed through emotional state, posture, breath, and gaze — NEVER invent eye colors (e.g., "amber-hazel eyes", "blue eyes"), jaw/cheek/muscle anatomy (e.g., "tightly bunched jaw masseters", "clenched jawline"), eyebrow/nostril/eyelid geometry (e.g., "flattened eyebrows", "flared nostrils"), or bare-lip/chin contours that override the reference portrait or erase facial hair/beards. Omit emotion and gaze when castInFrame is empty; however, for 15s clips where castInFrame is empty and the shot has an environmental or dramatic arc, populate emotion with the atmospheric mood, tension, and pacing progression of the 15s clip. Never write "Gaze: No characters" or "Gaze: No people".
 5. Two-shots and group shots must keep every directed person fully in frame unless the shot type is a close-up or insert. Every person visible anywhere in the frame — including an Over-the-Shoulder foreground shoulder or back-of-head — MUST be listed in castInFrame using their exact REFERENCE LIBRARY character name. Never use Over-the-Shoulder (OTS) or Two-Shot or place a listener's back/shoulder in frame when castInFrame has only one character. On a single-character shot (castInFrame length 1, even when speaking to someone), frame a clean single with the speaker's gaze angled slightly off-camera toward the unseen listener outside the frame — never write "at the listener", "into listener's eyes", or "listener at frame edge" on a single-cast shot. NEVER include a character in castInFrame merely because their name is spoken in dialogue, mentioned in a possessive prop name, or addressed off-camera outside the frame; castInFrame must ONLY list characters physically staged on camera.
 6. Insert/Extreme Close-Up of a limb: only the specified limb/hand. Insert/Extreme Close-Up of an object with nobody in frame: describe the instrument's settled state, not a limb, hand, or face.
 7. frozenMoment repeats locked facts from the action: any physical on-screen words/signage in quotes, and what a photograph or prop actually depicts. Do not replace them with a vague label such as "production credits." actionDescription is two to four concrete sentences of the motion, with those same quoted words and depicted subjects. NEVER quote or paste spoken dialogue lines (e.g. 'delivering the line: "..."') into frozenMoment, startFrame, clipAction, or endFrame — spoken dialogue belongs strictly to audio, not visual fields.
@@ -702,9 +714,10 @@ HARD RULES:
    - "clipAction": CLOSED ACTION BUDGET — direct ONE unhurried primary physical action (or anchored spoken delivery posture) plus subtle environmental life in 2 concrete sentences (Sentence 1: the initiating action; Sentence 2: the developing progression — how subjects, lighting, physics, and environment move and settle). NEVER chain 3+ unrelated actions to fill 15s, and FORBID open-ended improv verbs ("looks around", "interacts with things", "reacts naturally", "gestures expressively", "continues moving") — replace them with concrete micro-choreography (specific gaze target, hand contact, breath, posture shift). Do not prefix sentences with time labels — code adds the timed headers automatically.
    - "endFrame": The complete, self-contained terminal settled visual state during the closing seconds (e.g., 12s–15s, or the post-speech silent reaction hold on dialogue beats) after the clip's action and camera movement decelerate and settle, handing off cleanly into the next shot. NEVER write a bare one-clause delta stub that leaves the rest of the frame unspecified. Write 2 concrete visual sentences whenever two or more characters or rich environmental staging appear (1–2 dense concrete sentences for solo close-ups or inserts) explicitly restating EVERY visible character's settled screen-left/right placement, body weight/posture, hand/prop state, bound wardrobe drape, and lighting pool (for dialogue beats, explicitly describe the speaker's closed-mouth silent reaction stillness). Do not prefix with "End on:" or "At t=15s," — code adds the timed label. Describe ONLY the direct physical result of the motion performed in clipAction. Never describe new board writing, wall inscriptions, or background changes in endFrame unless clipAction explicitly directed the physical action that created them.
 9. Do NOT write style, lighting essays, exclusions, F2V, or appearance of library refs — code owns those. Never describe eye colors, hair/facial-hair/beard state, jaw muscles or bone structure changes (e.g., "bunched jaw masseters", "clenched jawline", "hollowed cheeks", "gaunt face", "sunken eyes"), eyebrow/nostril/lip sculpting, eye-obscuring shadows (e.g., "deep shadows masking his eyes"), or celebrity/actor lookalike comparisons in emotion, frozenMoment, startFrame, clipAction, endFrame, or lightingAccent, as attached character identity plates own all facial features, facial hair, and unique non-celebrity likeness.
-10. Include audioCue only for a distinct sound the score cannot carry (a slam, a mechanism, a creature, a specific device). Omit audioCue when music should carry the shot, and never use it for generic ambience. For dialogue and narration beats, include voiceDirection (1–2 sentences of vocal delivery direction matching the directed emotion, breath, and physical staging; omit voiceDirection for action beats). Always include cameraMovement (e.g., "slow push-in", "tracking left", "static") and transition (one of CUT, CONTINUE, DISSOLVE, FADE, MATCH_CUT) for the 10s clip. Omit a field to leave it unchanged.
+10. Include audioCue only for a distinct sound the score cannot carry (a slam, a mechanism, a creature, a specific device). Omit audioCue when music should carry the shot, and never use it for generic ambience. For dialogue and narration beats, include voiceDirection (1–2 sentences of vocal delivery direction matching the directed emotion, breath, and physical staging; omit voiceDirection for action beats). Always include cameraMovement (e.g., "slow push-in", "tracking left", "static") and transition (one of CUT, CONTINUE, DISSOLVE, FADE, MATCH_CUT) for the 15s clip. Omit a field to leave it unchanged.
 11. ${buildPolicySafePhrasingRules()}
 12. SCENE SHOT FLOW & CONTINUITY: When SCENE DIRECTION & SHOT FLOW CONTEXT or INCOMING CONTINUITY FROM PREVIOUS SHOT is provided, honor the full scene script, coverage philosophy, movement turns, and 180-degree camera axis. Maintain consistent screen-left / screen-right character geography, eyeline match, prop placement, and lighting state across consecutive beats — and when directing multiple consecutive beats in one request, choreograph them as a seamless edited sequence (avoid repeating the exact same shot scale back-to-back; vary establish geography → medium/OTS interaction → close-up or insert on emotional/action turns). When a beat is marked with Role: establishing (typically Beat 0 opening a new location), preserve its wide/establishing shotType ("Wide Establishing Shot" or "Establishing Shot") to orient the viewer spatially unless USER NOTES or VISUAL / TALENT OVERLAY explicitly ask for a different shot scale.
+13. SCORE-AWARE CINEMATOGRAPHY: When a beat includes SCORE / MUSIC CUE metadata, choreograph cameraMovement, shot scale, breath, and silent reaction holds to match the score's emotional curve (e.g., slow creeping push-in during a rising swell or tension bed; stark locked-off stillness or tight close-up when the cue ends on a HARD SILENCE DROP; omit competing non-essential audioCue when the score leads).
 
 Output JSON only:
 {
@@ -718,11 +731,11 @@ Output JSON only:
       "actionDescription": "two to four sentences naming the motion, what each object depicts, and on-screen words in quotes",
       "frozenMoment": "one crisp 1/500s decisive peak instant that engagingly illustrates the shot's defining action and repeats quoted words and depicted subjects",
       "startFrame": "1–2 concrete self-contained visual sentences anchoring t=0s opening state for EVERY visible character (screen-left/right geography, posture/weight, hands/props, wardrobe placement, lighting pool) carrying incoming continuity from the previous shot",
-      "clipAction": "2 concrete sentences of 2s–8s temporal motion progression from startFrame through escalation",
-      "endFrame": "1–2 concrete self-contained visual sentences anchoring the t=10s settled state for EVERY visible character (screen-left/right geography, settled hands/props, posture/weight, wardrobe placement, lighting pool) after clipAction completes, handing off cleanly to the next shot",
+      "clipAction": "2 concrete sentences of 2s–12s temporal motion progression from startFrame through escalation",
+      "endFrame": "1–2 concrete self-contained visual sentences anchoring the t=15s settled state for EVERY visible character (screen-left/right geography, settled hands/props, posture/weight, wardrobe placement, lighting pool) after clipAction completes, handing off cleanly to the next shot",
       "blocking": "body positions, screen-left/right geography, weight, contact — omit for empty-cast object inserts unless it names a settled instrument pose",
       "gaze": "who looks at whom or which off-camera direction — omit when castInFrame is empty",
-      "emotion": "Named: acting mood, breath, and posture cue (no eye colors or jaw/facial anatomy); Other: distinct cue — or atmospheric tension & pacing arc for 10s clips",
+      "emotion": "Named: acting mood, breath, and posture cue (no eye colors or jaw/facial anatomy); Other: distinct cue — or atmospheric tension & pacing arc for 15s clips",
       "propInteraction": "which hand or surface holds which named prop — omit hands when nobody is in frame",
       "castInFrame": ["Exact Character Name", "Second Character Name"],
       "keyProps": ["Exact Prop Name"],
@@ -740,15 +753,15 @@ export function buildStillDirectorUserPrompt(request: DirectBeatStillRequest): s
   const parts: string[] = []
   if (request.mode === 'suggest') {
     parts.push(
-      'Analyze each beat still and 10s clip direction and write suggestedNotes a director can paste into Direction. Also fill the structured fields as the rewrite you would make.'
+      'Analyze each beat still and 15s clip direction and write suggestedNotes a director can paste into Direction. Also fill the structured fields as the rewrite you would make.'
     )
   } else if (request.mode === 'rewrite') {
     parts.push(
-      'Rewrite each beat so the Hero Still (frozenMoment) vividly illustrates the shot\'s decisive peak dramatic instant in alignment with the scene script, AND the 10s Clip direction (startFrame → clipAction → endFrame, emotion, cameraMovement, blocking) flows seamlessly from the previous shot. Honor USER NOTES and overlays; they override conflicting framing but not the story beat or library labels.'
+      'Rewrite each beat so the Hero Still (frozenMoment) vividly illustrates the shot\'s decisive peak dramatic instant in alignment with the scene script, AND the 15s Clip direction (startFrame → clipAction → endFrame, emotion, cameraMovement, blocking) flows seamlessly from the previous shot. Honor USER NOTES and overlays; they override conflicting framing but not the story beat or library labels.'
     )
   } else {
     parts.push(
-      'Optimize each beat so the Hero Still (frozenMoment) engagingly illustrates the shot\'s peak dramatic moment in tight alignment with the scene script, AND the 10s Clip progression (startFrame at t=0s carrying incoming continuity, clipAction across 2s–8s, emotion/pacing arc, and endFrame at 8s–10s) cuts smoothly with adjacent scene shots. Keep the story beat. Thicken spatial blocking, screen-left/right geography, gaze, prop interaction, cameraMovement, and distinct reference-safe character acting.'
+      'Optimize each beat so the Hero Still (frozenMoment) engagingly illustrates the shot\'s peak dramatic moment in tight alignment with the scene script, AND the 15s Clip progression (startFrame at t=0s carrying incoming continuity, clipAction across 2s–12s, emotion/pacing arc, and endFrame at 12s–15s) cuts smoothly with adjacent scene shots. Keep the story beat. Thicken spatial blocking, screen-left/right geography, gaze, prop interaction, cameraMovement, and distinct reference-safe character acting.'
     )
   }
   if (request.policyCompliance) {
@@ -912,6 +925,19 @@ export function buildStillDirectorUserPrompt(request: DirectBeatStillRequest): s
     }
     if (beat.beatRole?.trim()) {
       parts.push(`Role: ${beat.beatRole.trim()}`)
+    }
+    if (entry.musicCue?.intent) {
+      const cueMeta = [
+        `intent="${entry.musicCue.intent}"`,
+        entry.musicCue.motif ? `motif="${entry.musicCue.motif}"` : '',
+        entry.musicCue.entry ? `entry=${entry.musicCue.entry}` : '',
+        entry.musicCue.exit ? `exit=${entry.musicCue.exit}` : '',
+        entry.musicCue.isCueStart ? 'CUE START' : '',
+        entry.musicCue.isSilenceDrop ? 'HARD SILENCE DROP AT CUT' : '',
+      ]
+        .filter(Boolean)
+        .join(' | ')
+      parts.push(`SCORE / MUSIC CUE (choreograph cameraMovement, breath, and hold to match): ${cueMeta}`)
     }
     if (beat.actionDescription?.trim()) {
       parts.push(`Action: ${beat.actionDescription.trim()}`)

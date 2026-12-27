@@ -15,6 +15,7 @@ import {
 import { getContainerAudioDurationSeconds } from '@/lib/audio/audioContainerDuration'
 import {
   buildLyria3Prompt,
+  buildLyria3SpottedPrompt,
   callLyria3,
   clampGenerationDuration,
   clampRequestedPlayDuration,
@@ -22,6 +23,8 @@ import {
   selectLyriaModel,
   type LyriaCallResult,
 } from '@/lib/audio/lyriaClient'
+import { normalizeFilmScoreBible, type SpottedMusicPhase } from '@/lib/audio/scoreBible'
+import type { MusicCueEntry, MusicCueExit } from '@/lib/script/segmentTypes'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -57,8 +60,20 @@ export async function POST(request: NextRequest) {
       }, { status: 402 })
     }
 
-    const { text, projectId, sceneId, cueId, duration: requestedDuration } =
-      await request.json()
+    const {
+      text,
+      projectId,
+      sceneId,
+      cueId,
+      duration: requestedDuration,
+      phases,
+      scoreBible: rawScoreBible,
+      entry,
+      exit,
+      motif,
+      intent,
+      beatDurationsSec,
+    } = await request.json()
 
     const requestedDurationSeconds = clampRequestedPlayDuration(requestedDuration)
     const generationDurationSeconds = clampGenerationDuration(requestedDurationSeconds)
@@ -81,11 +96,41 @@ export async function POST(request: NextRequest) {
       maxDuration * 1000 - (Date.now() - routeStartedAt) - ROUTE_RESERVE_MS
 
     const accessToken = await getVertexAIAuthToken()
-    const modelId = selectLyriaModel(generationDurationSeconds)
+    const validPhases = Array.isArray(phases)
+      ? (phases as SpottedMusicPhase[]).filter(
+          (p) => p && typeof p.direction === 'string' && p.direction.trim().length > 0
+        )
+      : []
+    const scoreBible = normalizeFilmScoreBible(rawScoreBible)
+    const hasSpottingMetadata =
+      validPhases.length > 0 || Boolean(scoreBible) || Boolean(entry) || Boolean(exit)
+    const modelId = selectLyriaModel(generationDurationSeconds, {
+      hasSpottedPhases: validPhases.length > 0,
+    })
 
     const adaptedPrompt = adaptPromptForLyria(text)
     const fallbackPrompts = buildLyriaFallbackPrompts(text)
     const promptAttempts: Array<{ variant: string; prompt: string }> = [
+      ...(hasSpottingMetadata
+        ? [
+            {
+              variant: 'spotted',
+              prompt: buildLyria3SpottedPrompt({
+                description: text,
+                generationSec: generationDurationSeconds,
+                scoreBible,
+                intent: typeof intent === 'string' ? intent : undefined,
+                motif: typeof motif === 'string' ? motif : undefined,
+                entry: entry as MusicCueEntry | undefined,
+                exit: exit as MusicCueExit | undefined,
+                phases: validPhases,
+                beatDurationsSec: Array.isArray(beatDurationsSec)
+                  ? (beatDurationsSec as number[])
+                  : undefined,
+              }),
+            },
+          ]
+        : []),
       { variant: 'adapted', prompt: buildLyria3Prompt(adaptedPrompt, generationDurationSeconds) },
       ...fallbackPrompts.map((prompt, i) => ({
         variant: `fallback_${i + 1}`,

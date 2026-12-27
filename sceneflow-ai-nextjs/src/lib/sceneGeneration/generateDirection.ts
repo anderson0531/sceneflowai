@@ -20,6 +20,7 @@ import {
 } from '@/lib/config/modelConfig'
 import { getSceneBeats } from '@/lib/script/beatMigration'
 import { getSceneMovements } from '@/lib/script/sceneMovements'
+import { parsePersistedMusicCues, resolveBeatMusicCue } from '@/lib/script/sceneMusicCues'
 import {
   buildFilmingStyleRevisionPromptBlock,
   type GlobalFilmingStyle,
@@ -366,6 +367,11 @@ function buildSceneArcBlock(scene: GenerateSceneDirectionParams['scene']): {
   const movements = getSceneMovements(scene as Record<string, unknown>, beats)
   if (movements.length === 0) return { block: '', movementCount: 0, beatCount: beats.length }
 
+  const musicCues = parsePersistedMusicCues(
+    (scene as Record<string, unknown>).sceneMusicCues,
+    beats
+  )
+
   const lines: string[] = [
     `SCENE ARC (${movements.length} movements across ${beats.length} beats — this is the story the beats tell, in order):`,
   ]
@@ -384,7 +390,13 @@ function buildSceneArcBlock(scene: GenerateSceneDirectionParams['scene']): {
         (i === 0 && beat.kind === 'action' && /\bestablishing\b/i.test(beat.beatDirection?.shotType || ''))
           ? ', ESTABLISHING SHOT'
           : ''
-      lines.push(`  Beat ${i + 1} (${beat.kind}${roleTag}): ${String(label).slice(0, 200)}`)
+      const cue = resolveBeatMusicCue(musicCues, i)
+      const scoreTag = cue?.intent
+        ? ` [SCORE: "${cue.intent}"${cue.entry && i === cue.beatStart ? `, in=${cue.entry}` : ''}${cue.exit && i === cue.beatEnd ? `, out=${cue.exit}` : ''}]`
+        : musicCues.length > 0
+          ? ' [UNSCORED/DRY]'
+          : ''
+      lines.push(`  Beat ${i + 1} (${beat.kind}${roleTag})${scoreTag}: ${String(label).slice(0, 200)}`)
     }
   }
 

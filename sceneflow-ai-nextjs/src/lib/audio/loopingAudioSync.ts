@@ -21,6 +21,50 @@ export function resolveMusicCueFadeSec(sec: unknown): number {
   return Math.max(0, Math.min(MUSIC_FADE_MAX_SEC, sec))
 }
 
+export interface CueTransitionDefaults {
+  fadeInSec: number
+  fadeOutSec: number
+  preLapSec: number
+  tailOverhangSec: number
+}
+
+/**
+ * Translate semantic composer spotting transitions (`entry` / `exit`) into real
+ * playback fade ramps and J-cut / L-cut overhang seconds.
+ *
+ * When both `entry` and `exit` are absent, returns zeros so legacy cues without
+ * transition metadata retain exact backward-compatible timing.
+ */
+export function resolveCueTransitionDefaults(
+  entry?: 'fade' | 'hard' | 'swell',
+  exit?: 'fade' | 'hard' | 'tail'
+): CueTransitionDefaults {
+  let fadeInSec = 0
+  let preLapSec = 0
+  if (entry === 'fade') {
+    fadeInSec = 2.0
+  } else if (entry === 'swell') {
+    fadeInSec = 2.5
+    preLapSec = 1.5
+  } else if (entry === 'hard') {
+    fadeInSec = 0
+  }
+
+  let fadeOutSec = 0
+  let tailOverhangSec = 0
+  if (exit === 'fade') {
+    fadeOutSec = 2.5
+  } else if (exit === 'hard') {
+    // 50ms micro-ramp prevents digital audio click while feeling like a razor-sharp silence drop
+    fadeOutSec = 0.05
+  } else if (exit === 'tail') {
+    fadeOutSec = 2.5
+    tailOverhangSec = 2.5
+  }
+
+  return { fadeInSec, fadeOutSec, preLapSec, tailOverhangSec }
+}
+
 /** Persist only non-default mix so existing cues stay loud with no fade. */
 export function musicCueMixFields(cue: {
   volume?: number

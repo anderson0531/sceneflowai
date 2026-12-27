@@ -10,6 +10,7 @@ import {
   type StillDirectorPatch,
 } from '@/lib/intelligence/beat-still-director-fallback'
 import { getSceneBeats, isBeatExcluded } from '@/lib/script/beatMigration'
+import { parsePersistedMusicCues, resolveBeatMusicCue } from '@/lib/script/sceneMusicCues'
 import type { GlobalFilmingStyle } from '@/lib/script/filmingStyle'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
 import { runWithConcurrencyLimit } from '@/lib/utils/concurrency'
@@ -394,6 +395,7 @@ export async function runShotDirectionChunks(args: {
   const targets = shotDirectionTargets(args.scene, { force: args.force, beatIds: args.beatIds })
   const chunks = chunkShotDirectionTargets(targets, args.chunkSize)
   const beats = getSceneBeats(args.scene)
+  const sceneMusicCues = parsePersistedMusicCues(args.scene.sceneMusicCues, beats)
   const workingBeats: SceneBeat[] = [...beats]
   const concurrency = Math.max(1, args.concurrency ?? getShotDirectionTextConcurrency())
   const now = args.now ?? Date.now
@@ -439,11 +441,24 @@ export async function runShotDirectionChunks(args: {
         const nextBeat = beatIndex + 1 < workingBeats.length ? workingBeats[beatIndex + 1] : undefined
         const previousBeatContinuity =
           beatIndex > 0 ? buildPreviousBeatContinuity(prevBeat, beatIndex - 1) : undefined
+        const activeCue = resolveBeatMusicCue(sceneMusicCues, beatIndex)
+        const musicCue = activeCue?.intent
+          ? {
+              intent: activeCue.intent,
+              ...(activeCue.motif ? { motif: activeCue.motif } : {}),
+              ...(activeCue.entry ? { entry: activeCue.entry } : {}),
+              ...(activeCue.exit ? { exit: activeCue.exit } : {}),
+              isCueStart: beatIndex === activeCue.beatStart,
+              isCueEnd: beatIndex === activeCue.beatEnd,
+              isSilenceDrop: activeCue.exit === 'hard' && beatIndex === activeCue.beatEnd,
+            }
+          : undefined
         return {
           beatIndex,
           beat: currentBeat,
           ...(boundContinuity ? { boundContinuity } : {}),
           ...(previousBeatContinuity ? { previousBeatContinuity } : {}),
+          ...(musicCue ? { musicCue } : {}),
           previousMoment: prevBeat ? composeBeatActionFraming(prevBeat) : undefined,
           nextMoment: nextBeat ? composeBeatActionFraming(nextBeat) : undefined,
         }

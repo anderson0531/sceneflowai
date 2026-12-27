@@ -364,29 +364,62 @@ export function buildBeatDirectionSchemaExample(opts?: {
         }`
 }
 
-/** Count narration words across legacy fields, dialogue, and beats (for Script AR). */
+/** Count narration words once per scene, deduplicating mirrored beat/narration/dialogue text to prevent 3x triple-counting. */
 export function countNarrationWordsInScene(scene: Record<string, unknown>): number {
+  const normalizeForDedupe = (text: string): string =>
+    text
+      .toLowerCase()
+      .replace(/\[[^\]]+\]/g, ' ')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  const countedNormalized: string[] = []
   let words = 0
 
-  const countText = (text: unknown) => {
-    if (typeof text !== 'string' || !text.trim()) return
-    words += text.trim().split(/\s+/).filter((w) => w.length > 0).length
+  const addIfUnique = (raw: unknown) => {
+    if (typeof raw !== 'string') return
+    const trimmed = raw.trim()
+    if (!trimmed) return
+    const norm = normalizeForDedupe(trimmed)
+    if (!norm) return
+    // Skip if already counted verbatim or as a substring of an already-counted block
+    // (e.g. `applyBeatsToScene` mirrors narration beats into both `scene.narration` and `scene.dialogue`).
+    if (
+      countedNormalized.some(
+        (existing) => existing === norm || existing.includes(norm) || norm.includes(existing)
+      )
+    ) {
+      return
+    }
+    countedNormalized.push(norm)
+    words += trimmed.split(/\s+/).filter((w) => w.length > 0).length
   }
 
-  countText(scene.narration)
-
-  if (Array.isArray(scene.dialogue)) {
-    for (const d of scene.dialogue as Array<Record<string, unknown>>) {
-      if (isNarratorDialogueEntry(d)) {
-        countText(d.line ?? d.text)
+  // 1. Canonical beat-first source (`scene.beats`)
+  if (Array.isArray(scene.beats) && scene.beats.length > 0) {
+    const beatLines: string[] = []
+    for (const beat of scene.beats as SceneBeat[]) {
+      if (isNarratorBeat(beat) && typeof beat.line === 'string' && beat.line.trim()) {
+        beatLines.push(beat.line.trim())
+        addIfUnique(beat.line)
       }
+    }
+    // Also record the joined beats string so mirrored `scene.narration = beatLines.join(' ')` is recognized as identical
+    if (beatLines.length > 1) {
+      const joinedNorm = normalizeForDedupe(beatLines.join(' '))
+      if (joinedNorm) countedNormalized.push(joinedNorm)
     }
   }
 
-  if (Array.isArray(scene.beats)) {
-    for (const beat of scene.beats as SceneBeat[]) {
-      if (isNarratorBeat(beat)) {
-        countText(beat.line)
+  // 2. Legacy `scene.narration` (only counted if distinct from beat lines)
+  addIfUnique(scene.narration)
+
+  // 3. Narrator entries in `scene.dialogue` (only counted if distinct from beat/narration text)
+  if (Array.isArray(scene.dialogue)) {
+    for (const d of scene.dialogue as Array<Record<string, unknown>>) {
+      if (isNarratorDialogueEntry(d)) {
+        addIfUnique(d.line ?? d.text)
       }
     }
   }
@@ -463,7 +496,7 @@ export function applyShowVsTellAutoCap(
   policy: NarrationPolicy,
   options?: { exemptFromCap?: boolean }
 ): { autoScoreCap: number; autoCapReason: string } {
-  if (options?.exemptFromCap || policy.mode === 'narrative-driven') {
+  if (options?.exemptFromCap || policy.mode === 'narrative-driven' || policy.blueprintHasNarrator) {
     return { autoScoreCap: 100, autoCapReason: '' }
   }
 

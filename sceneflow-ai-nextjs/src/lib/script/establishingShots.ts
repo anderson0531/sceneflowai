@@ -11,7 +11,9 @@
  */
 
 import { isCinematicBookendScene } from '@/lib/script/cinematicBookends'
+import type { EstablishingShotPolicy } from '@/lib/script/filmingStyle'
 import { MAX_BEATS_PER_SCENE } from '@/lib/script/sceneDecomposition'
+import { buildMusicCueId } from '@/lib/script/sceneMusicCues'
 import type { BeatDirection, SceneBeat, SceneMovement, SceneMusicCue } from '@/lib/script/segmentTypes'
 
 export interface ParsedSceneSlugline {
@@ -38,8 +40,11 @@ const ESTABLISHING_SHOT_TYPE_RE =
 const TIGHT_SHOT_TYPE_RE =
   /\b(extreme\s+close|close[-\s]?up|ecu|cu|mcu|medium\s+close|insert(?:\s+shot)?|over[-\s]?the[-\s]?shoulder|ots|macro)\b/i
 
+const MEDIUM_CHARACTER_SHOT_TYPE_RE =
+  /\b(medium\s+shot|medium\s+two[-\s]?shot|two[-\s]?shot|medium\s+full|cowboy\s+shot|shoulder\s+shot|bust\s+shot)\b/i
+
 const ESTABLISHING_PROSE_CUE_RE =
-  /\b(establishing|wide\s+shot|extreme\s+wide|aerial|overhead|panorama|panoramic|skyline|exterior\s+of|interior\s+of|sprawling|vast|cavernous|horizon|architecture|corridor|landscape|street\s+below|facility|courtyard|rooftop|hangar|cathedral|warehouse|laboratory|station|plaza|cityscape)\b/i
+  /\b(establishing|wide\s+shot|extreme\s+wide|aerial|overhead|panorama|panoramic|skyline|exterior\s+of|interior\s+of|sprawling|vast|cavernous|horizon|architecture|corridor|landscape|street\s+below|facility|courtyard|rooftop|hangar|cathedral|warehouse|laboratory|station|plaza|cityscape|nave|vault|pier|dock|harbor|observatory|bridge|alley|forest|desert|canyon|mountain|ocean|chamber|hallway|ballroom|atrium|amphitheater|marketplace|village|farmhouse|mansion|bunker|terminal|cockpit)\b/i
 
 const TIGHT_PROSE_START_RE =
   /^\s*(extreme\s+close[-\s]?up|close[-\s]?up|tight\s+on|insert\s+on|macro\s+shot\s+on)\b/i
@@ -200,10 +205,10 @@ export function doesSceneRequireEstablishingShot(
  * True when `beat` is already acting as an establishing / spatial-orientation
  * action beat.
  */
-export function isBeatEstablishingShot(beat: SceneBeat | null | undefined, isFirstBeat = false): boolean {
+export function isBeatEstablishingShot(beat: SceneBeat | null | undefined, _isFirstBeat = false): boolean {
   if (!beat || beat.kind !== 'action') return false
 
-  if (beat.beatRole === 'establishing' || beat.beatRole === 'opening') {
+  if (beat.beatRole === 'establishing') {
     return true
   }
 
@@ -212,11 +217,14 @@ export function isBeatEstablishingShot(beat: SceneBeat | null | undefined, isFir
     return true
   }
 
+  // Explicitly tight or medium character-blocking shots do not establish spatial geography.
+  if (shotType && (TIGHT_SHOT_TYPE_RE.test(shotType) || MEDIUM_CHARACTER_SHOT_TYPE_RE.test(shotType))) {
+    return false
+  }
+
   const purpose = beat.beatDirection?.coveragePurpose?.trim() || ''
   if (purpose && /\b(establish|orient|geography|spatial\s+geography|new\s+location)\b/i.test(purpose)) {
-    if (!shotType || !TIGHT_SHOT_TYPE_RE.test(shotType)) {
-      return true
-    }
+    return true
   }
 
   const desc = [beat.actionDescription || '', beat.beatDirection?.frozenMoment || '']
@@ -225,21 +233,11 @@ export function isBeatEstablishingShot(beat: SceneBeat | null | undefined, isFir
 
   if (!desc) return false
 
-  // If the beat is explicitly framed as a tight close-up or insert, it is not an establishing shot
-  if (shotType && TIGHT_SHOT_TYPE_RE.test(shotType)) {
-    return false
-  }
   if (TIGHT_PROSE_START_RE.test(desc)) {
     return false
   }
 
   if (ESTABLISHING_PROSE_CUE_RE.test(desc)) {
-    return true
-  }
-
-  // When Beat 0 is an action beat with no tight shotType, treat it as an opening
-  // establishing beat so we tag and preserve it rather than injecting a second action beat.
-  if (isFirstBeat && desc.length >= 20) {
     return true
   }
 
@@ -419,11 +417,16 @@ function shiftMovementsAndCuesForPrependedBeat(scene: Record<string, unknown>): 
   }
 
   if (Array.isArray(scene.sceneMusicCues) && scene.sceneMusicCues.length > 0) {
-    result.sceneMusicCues = (scene.sceneMusicCues as SceneMusicCue[]).map((cue) => ({
-      ...cue,
-      beatStart: typeof cue.beatStart === 'number' && cue.beatStart > 0 ? cue.beatStart + 1 : 0,
-      beatEnd: typeof cue.beatEnd === 'number' ? cue.beatEnd + 1 : 0,
-    }))
+    result.sceneMusicCues = (scene.sceneMusicCues as SceneMusicCue[]).map((cue) => {
+      const nextStart = typeof cue.beatStart === 'number' ? cue.beatStart + 1 : 1
+      const nextEnd = typeof cue.beatEnd === 'number' ? Math.max(nextStart, cue.beatEnd + 1) : nextStart
+      return {
+        ...cue,
+        cueId: buildMusicCueId(nextStart, nextEnd),
+        beatStart: nextStart,
+        beatEnd: nextEnd,
+      }
+    })
   }
 
   return result
@@ -450,9 +453,30 @@ export function ensureSceneHasEstablishingShot(
   scene: Record<string, unknown>,
   prevScene?: Record<string, unknown> | null,
   sceneIndex = 0,
-  options?: { allowExceedMaxBeats?: boolean }
+  options?: {
+    allowExceedMaxBeats?: boolean
+    policy?: EstablishingShotPolicy
+    seenLocations?: Set<string>
+  }
 ): EnsureSceneEstablishingResult {
-  if (!doesSceneRequireEstablishingShot(scene, prevScene, sceneIndex)) {
+  const policy: EstablishingShotPolicy = options?.policy ?? 'on_location_change'
+  if (policy === 'minimal_in_media_res') {
+    return { scene, injected: false, tagged: false }
+  }
+
+  const parsedCurrent = parseSceneSlugline(extractSceneHeadingText(scene))
+  const locationKey = parsedCurrent.location
+
+  if (policy === 'first_visit_only' && locationKey && options?.seenLocations?.has(locationKey)) {
+    return { scene, injected: false, tagged: false }
+  }
+
+  const requiresEstablishing = doesSceneRequireEstablishingShot(scene, prevScene, sceneIndex)
+  if (locationKey && options?.seenLocations) {
+    options.seenLocations.add(locationKey)
+  }
+
+  if (!requiresEstablishing) {
     return { scene, injected: false, tagged: false }
   }
 
@@ -526,7 +550,7 @@ export interface EnsureScriptEstablishingResult<T extends Record<string, unknown
  */
 export function ensureEstablishingShotsAcrossScenes<T extends Record<string, unknown>>(
   scenes: T[],
-  options?: { allowExceedMaxBeats?: boolean }
+  options?: { allowExceedMaxBeats?: boolean; policy?: EstablishingShotPolicy }
 ): EnsureScriptEstablishingResult<T> {
   if (!Array.isArray(scenes) || scenes.length === 0) {
     return { scenes: [], injectedCount: 0, taggedCount: 0 }
@@ -534,11 +558,15 @@ export function ensureEstablishingShotsAcrossScenes<T extends Record<string, unk
 
   let injectedCount = 0
   let taggedCount = 0
+  const seenLocations = new Set<string>()
   const out: T[] = []
 
   for (let i = 0; i < scenes.length; i++) {
     const prev = i > 0 ? out[i - 1] : null
-    const res = ensureSceneHasEstablishingShot(scenes[i], prev, i, options)
+    const res = ensureSceneHasEstablishingShot(scenes[i], prev, i, {
+      ...options,
+      seenLocations,
+    })
     if (res.injected) injectedCount++
     if (res.tagged) taggedCount++
     out.push(res.scene as T)

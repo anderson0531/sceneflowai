@@ -6,7 +6,11 @@
  * asked for in the prompt, up to 184 seconds. Duration is not an API field.
  */
 
-import { isLyriaRecitationError } from '@/lib/audio/lyriaPromptAdapter'
+import {
+  compileLyriaSpottedPrompt,
+  isLyriaRecitationError,
+  type CompileLyriaSpottedPromptOptions,
+} from '@/lib/audio/lyriaPromptAdapter'
 import { estimateSceneBeatDuration } from '@/lib/script/sceneMusicCues'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
 
@@ -45,7 +49,13 @@ export function clampGenerationDuration(requestedSec: number): number {
   return Math.min(Math.round(requestedSec), LYRIA_PRO_MAX_SEC)
 }
 
-export function selectLyriaModel(generationSec: number): Lyria3Model {
+export function selectLyriaModel(
+  generationSec: number,
+  options?: { hasSpottedPhases?: boolean }
+): Lyria3Model {
+  if (options?.hasSpottedPhases && generationSec > 15) {
+    return LYRIA_3_PRO_MODEL
+  }
   return generationSec > LYRIA_CLIP_MAX_SEC ? LYRIA_3_PRO_MODEL : LYRIA_3_CLIP_MODEL
 }
 
@@ -95,6 +105,20 @@ export function buildLyria3Prompt(adaptedBody: string, generationSec: number): s
     `[${span}] continuous instrumental underscore for the full ${seconds} seconds.`
   const body = adaptedBody.trim()
   return body ? `${prefix} ${body}` : prefix
+}
+
+/**
+ * Spotted multi-phase prompt builder for Lyria 3 Pro (`[mm:ss-mm:ss]` musical
+ * phase evolution + Score Bible sonic palette + entry/exit articulation).
+ */
+export function buildLyria3SpottedPrompt(
+  options: Omit<CompileLyriaSpottedPromptOptions, 'durationSec'> & { generationSec: number }
+): string {
+  const seconds = clampGenerationDuration(options.generationSec)
+  return compileLyriaSpottedPrompt({
+    ...options,
+    durationSec: seconds,
+  })
 }
 
 export function buildLyria3InteractionsBody(model: string, prompt: string): {

@@ -131,7 +131,11 @@ export function StoryboardAudienceResonancePanel({
               {typeof data.showVsTellRatio === 'number' && (
                 <div className="text-sm">
                   <p className="text-gray-500 text-xs uppercase mb-1">Show vs tell</p>
-                  <p className="text-gray-200">{Math.round(data.showVsTellRatio)}% visual/action</p>
+                  <p className="text-gray-200">
+                    {Math.max(0, Math.min(100, Math.round(100 - data.showVsTellRatio)))}% visual/action
+                    {' · '}
+                    {Math.max(0, Math.min(100, Math.round(data.showVsTellRatio)))}% narration
+                  </p>
                 </div>
               )}
               {data.categories && data.categories.length > 0 && (

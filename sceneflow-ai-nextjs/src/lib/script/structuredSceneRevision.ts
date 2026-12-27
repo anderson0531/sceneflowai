@@ -20,6 +20,12 @@ import {
 } from '@/lib/script/beatMigration'
 import { dedupeRedundantActionBeats } from '@/lib/script/actionBeatDedupe'
 import { beatDirectionFingerprint } from '@/lib/script/beatDirectionFingerprint'
+import {
+  applySceneMusicCues,
+  isMusicCueScored,
+  parsePersistedMusicCues,
+  planSceneMusicCues,
+} from '@/lib/script/sceneMusicCues'
 import { mintLineId } from '@/lib/script/segmentScript'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
 import { clampSceneBeatTarget, SCENE_BEAT_TARGET_KEY } from '@/lib/script/sceneBeatTarget'
@@ -403,7 +409,7 @@ function stampSceneBeatTarget(
 }
 
 export function finalizeStructuredRevisedScene(
-  parsed: { beats: unknown[]; music?: unknown; sfx?: unknown },
+  parsed: { beats: unknown[]; music?: unknown; sfx?: unknown; musicCues?: unknown; movements?: unknown },
   currentScene: Record<string, unknown>,
   preserveElements: PreserveElementInput[],
   context: { characters?: any[] },
@@ -450,6 +456,23 @@ export function finalizeStructuredRevisedScene(
 
   if (parsed.music !== undefined && !normalizedPreserve.includes('music')) {
     finalScene.music = parsed.music
+  }
+  if (!normalizedPreserve.includes('music')) {
+    const revisedBeats = getSceneBeats(finalScene)
+    if (Array.isArray(parsed.musicCues) && parsed.musicCues.length > 0 && revisedBeats.length > 0) {
+      const plannedCues = planSceneMusicCues(parsed.musicCues, revisedBeats, 'llm')
+      if (plannedCues.length > 0) {
+        const applied = applySceneMusicCues(finalScene, plannedCues, revisedBeats)
+        finalScene = { ...applied.scene, beats: applied.beats }
+      }
+    } else if (isDeep) {
+      // On deep structural rewrites, drop stale unscored cue plans so cues re-derive for the new beats
+      const existingCues = parsePersistedMusicCues(currentScene.sceneMusicCues, revisedBeats)
+      if (!existingCues.some(isMusicCueScored)) {
+        delete finalScene.sceneMusicCues
+        delete finalScene.musicCueCoverage
+      }
+    }
   }
   if (parsed.sfx !== undefined && !normalizedPreserve.includes('actionBeats')) {
     finalScene.sfx = parsed.sfx

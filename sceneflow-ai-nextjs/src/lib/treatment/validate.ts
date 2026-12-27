@@ -112,6 +112,7 @@ const TreatmentSchema = z.object({
         appearance: z.string().optional(),
         description: z.string().optional(),
         voiceDescription: z.string().optional(),
+        voiceFingerprint: z.string().optional(),
         samePersonGroupId: z.string().optional(),
         familyRelationships: z.array(z.any()).optional(),
         image_prompt: z.string().optional(),
@@ -185,6 +186,35 @@ const TreatmentSchema = z.object({
   key_decisions: z.array(DecisionSchema).optional(),
   story_strengths: z.string().optional(),
   user_adjustments: z.string().optional(),
+
+  // Preserved structural, hook, audio, and Score Bible fields (previously stripped by Zod)
+  opening_hook: z.string().optional(),
+  act_breakdown: z.any().optional(),
+  audio_direction: z.string().optional(),
+  broll_suggestions: z.union([z.array(z.string()), z.string()]).optional(),
+  film_treatment: z.string().optional(),
+  cta: z.string().optional(),
+  learning_objectives: z.union([z.array(z.string()), z.string()]).optional(),
+  scoreBible: z
+    .object({
+      sonicPalette: z.string().optional(),
+      keyAndTempo: z.string().optional(),
+      emotionalProgression: z.string().optional(),
+      silenceRule: z.string().optional(),
+      leitmotifs: z
+        .array(
+          z.object({
+            name: z.string(),
+            subject: z.string().optional(),
+            musicalSignature: z.string().optional(),
+            instruments: z.string().optional(),
+            harmonicMood: z.string().optional(),
+            evolution: z.string().optional(),
+          })
+        )
+        .optional(),
+    })
+    .optional(),
 })
 
 export type RepairedTreatment = z.infer<typeof TreatmentSchema>

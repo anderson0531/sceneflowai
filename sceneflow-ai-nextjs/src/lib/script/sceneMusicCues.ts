@@ -16,7 +16,11 @@
  */
 
 import { adaptPromptForLyria } from '@/lib/audio/lyriaPromptAdapter'
-import { musicCueMixFields } from '@/lib/audio/loopingAudioSync'
+import {
+  musicCueMixFields,
+  resolveCueTransitionDefaults,
+} from '@/lib/audio/loopingAudioSync'
+import type { SpottedMusicPhase, SpottedPhaseRole } from '@/lib/audio/scoreBible'
 import {
   screeningCueSeconds,
   screeningSceneSeconds,
@@ -67,6 +71,53 @@ const MAX_INTENT_LENGTH = 120
 
 const ENTRY_VALUES: MusicCueEntry[] = ['fade', 'hard', 'swell']
 const EXIT_VALUES: MusicCueExit[] = ['fade', 'hard', 'tail']
+const PHASE_ROLES: SpottedPhaseRole[] = [
+  'establish',
+  'tension_bed',
+  'turn_swell',
+  'climax_hit',
+  'silence_drop',
+  'release_tail',
+]
+
+function coercePhases(raw: unknown): SpottedMusicPhase[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined
+  const out: SpottedMusicPhase[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    const direction = cleanText(row.direction ?? row.description, 140)
+    if (!direction) continue
+    const roleRaw = typeof row.role === 'string' ? row.role.trim() : ''
+    const role: SpottedPhaseRole = (PHASE_ROLES as string[]).includes(roleRaw)
+      ? (roleRaw as SpottedPhaseRole)
+      : 'tension_bed'
+    const beatOffset =
+      typeof row.beatOffset === 'number' && Number.isFinite(row.beatOffset)
+        ? Math.max(0, Math.round(row.beatOffset))
+        : out.length
+    const durationShare =
+      typeof row.durationShare === 'number' && Number.isFinite(row.durationShare) && row.durationShare > 0
+        ? row.durationShare
+        : undefined
+    out.push({
+      beatOffset,
+      role,
+      direction,
+      ...(durationShare ? { durationShare } : {}),
+    })
+  }
+  return out.length > 0 ? out.slice(0, 6) : undefined
+}
+
+function coerceEngine(value: unknown): 'lyria' | 'elevenlabs_plan' | undefined {
+  return value === 'lyria' || value === 'elevenlabs_plan' ? value : undefined
+}
+
+function coercePositiveSec(value: unknown, maxSec = 10): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return undefined
+  return Math.min(maxSec, Math.round(value * 100) / 100)
+}
 
 /**
  * How a scored moment sounds, keyed by the emotion driving it.
@@ -288,6 +339,11 @@ function splitCueForClip(
       intent: diverges ? diverges.intent : cue.intent,
       ...(entry ? { entry } : {}),
       ...(exit ? { exit } : {}),
+      ...(cue.motif ? { motif: cue.motif } : {}),
+      ...(windows.length === 1 && cue.phases?.length ? { phases: cue.phases } : {}),
+      ...(cue.engine ? { engine: cue.engine } : {}),
+      ...(isFirst && cue.preLapSec ? { preLapSec: cue.preLapSec } : {}),
+      ...(isLast && cue.tailOverhangSec ? { tailOverhangSec: cue.tailOverhangSec } : {}),
       ...(cue.generatedBy ? { generatedBy: cue.generatedBy } : {}),
     }
   })
@@ -347,6 +403,12 @@ export function planSceneMusicCues(
     if (!Number.isFinite(beatStart) || !Number.isFinite(beatEnd)) continue
     if (beatEnd < beatStart) continue
 
+    const motif = cleanText(row.motif, 80)
+    const phases = coercePhases(row.phases)
+    const engine = coerceEngine(row.engine)
+    const preLapSec = coercePositiveSec(row.preLapSec, 5)
+    const tailOverhangSec = coercePositiveSec(row.tailOverhangSec, 6)
+
     parsed.push({
       beatStart,
       beatEnd,
@@ -358,6 +420,11 @@ export function planSceneMusicCues(
         intent: cleanText(row.intent ?? row.emotion ?? row.purpose, MAX_INTENT_LENGTH),
         ...(coerceEntry(row.entry) ? { entry: coerceEntry(row.entry) } : {}),
         ...(coerceExit(row.exit) ? { exit: coerceExit(row.exit) } : {}),
+        ...(motif ? { motif } : {}),
+        ...(phases ? { phases } : {}),
+        ...(engine ? { engine } : {}),
+        ...(preLapSec ? { preLapSec } : {}),
+        ...(tailOverhangSec ? { tailOverhangSec } : {}),
         generatedBy: source,
       },
     })
@@ -607,6 +674,12 @@ export function parsePersistedMusicCues(
     const duration = Number(row.duration)
     const fileDuration = Number(row.fileDuration)
 
+    const motif = cleanText(row.motif, 80)
+    const phases = coercePhases(row.phases)
+    const engine = coerceEngine(row.engine)
+    const preLapSec = coercePositiveSec(row.preLapSec, 5)
+    const tailOverhangSec = coercePositiveSec(row.tailOverhangSec, 6)
+
     parsed.push({
       cueId:
         typeof row.cueId === 'string' && row.cueId.trim()
@@ -618,6 +691,11 @@ export function parsePersistedMusicCues(
       intent: cleanText(row.intent, MAX_INTENT_LENGTH),
       ...(coerceEntry(row.entry) ? { entry: coerceEntry(row.entry) } : {}),
       ...(coerceExit(row.exit) ? { exit: coerceExit(row.exit) } : {}),
+      ...(motif ? { motif } : {}),
+      ...(phases ? { phases } : {}),
+      ...(engine ? { engine } : {}),
+      ...(preLapSec ? { preLapSec } : {}),
+      ...(tailOverhangSec ? { tailOverhangSec } : {}),
       ...(url ? { url } : {}),
       ...(duration > 0 ? { duration } : {}),
       ...(fileDuration > 0 ? { fileDuration } : {}),
@@ -708,6 +786,11 @@ function normalizeCueShape(cue: SceneMusicCue): SceneMusicCue {
     intent: cue.intent,
     ...(cue.entry ? { entry: cue.entry } : {}),
     ...(cue.exit ? { exit: cue.exit } : {}),
+    ...(cue.motif ? { motif: cue.motif } : {}),
+    ...(cue.phases?.length ? { phases: cue.phases } : {}),
+    ...(cue.engine ? { engine: cue.engine } : {}),
+    ...(cue.preLapSec && cue.preLapSec > 0 ? { preLapSec: cue.preLapSec } : {}),
+    ...(cue.tailOverhangSec && cue.tailOverhangSec > 0 ? { tailOverhangSec: cue.tailOverhangSec } : {}),
     ...(cue.url ? { url: cue.url } : {}),
     ...(cue.duration && cue.duration > 0 ? { duration: cue.duration } : {}),
     ...(cue.fileDuration && cue.fileDuration > 0 ? { fileDuration: cue.fileDuration } : {}),
@@ -936,6 +1019,58 @@ export function estimateMusicCueDuration(
   dynamicDurations?: Record<string, number>
 ): number {
   return screeningCueSeconds(cue, beats, scene, dynamicDurations)
+}
+
+/**
+ * Resolve true timeline duration (seconds) for a spotted music cue.
+ * Prefers real Production segment durations when segments are available so
+ * generated cues match the actual video timeline instead of the 5s animatic hold,
+ * plus any J-cut pre-lap / L-cut tail overhang from `entry` / `exit`.
+ */
+export function estimateProductionMusicCueDuration(
+  cue: SceneMusicCue,
+  beats: SceneBeat[],
+  segments?: Array<{ beatId?: string; startTime?: number; endTime?: number; duration?: number }> | null,
+  scene?: Record<string, unknown>,
+  dynamicDurations?: Record<string, number>
+): { totalSeconds: number; beatDurationsSec: number[] } {
+  const defaults = resolveCueTransitionDefaults(cue.entry, cue.exit)
+  const extraPre = cue.preLapSec ?? defaults.preLapSec
+  const extraTail = cue.tailOverhangSec ?? defaults.tailOverhangSec
+
+  const coveredBeats = beats.slice(cue.beatStart, cue.beatEnd + 1)
+  if (Array.isArray(segments) && segments.length > 0 && coveredBeats.length > 0) {
+    const durByBeatId = new Map<string, number>()
+    for (const seg of segments) {
+      if (!seg?.beatId) continue
+      const segDur =
+        typeof seg.endTime === 'number' && typeof seg.startTime === 'number' && seg.endTime > seg.startTime
+          ? seg.endTime - seg.startTime
+          : typeof seg.duration === 'number' && seg.duration > 0
+            ? seg.duration
+            : 0
+      if (segDur > 0) {
+        durByBeatId.set(seg.beatId, (durByBeatId.get(seg.beatId) ?? 0) + segDur)
+      }
+    }
+    const perBeat = coveredBeats.map((b) => durByBeatId.get(b.beatId) ?? 0)
+    const segSum = perBeat.reduce((a, b) => a + b, 0)
+    if (segSum > 0) {
+      const normalizedPerBeat = perBeat.map((d) => (d > 0 ? d : 6))
+      return {
+        totalSeconds: Math.round((segSum + extraPre + extraTail) * 10) / 10,
+        beatDurationsSec: normalizedPerBeat,
+      }
+    }
+  }
+
+  const screeningSec = estimateMusicCueDuration(cue, beats, scene, dynamicDurations)
+  const count = Math.max(1, coveredBeats.length)
+  const avg = screeningSec / count
+  return {
+    totalSeconds: Math.round((screeningSec + extraPre + extraTail) * 10) / 10,
+    beatDurationsSec: coveredBeats.map(() => Math.round(avg * 10) / 10),
+  }
 }
 
 /**

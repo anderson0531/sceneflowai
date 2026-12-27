@@ -6,6 +6,8 @@ import {
   LYRIA_RECITATION_ERROR_CODE,
   LYRIA_RECITATION_USER_MESSAGE,
 } from '@/lib/audio/lyriaPromptAdapter'
+import type { FilmScoreBible, SpottedMusicPhase } from '@/lib/audio/scoreBible'
+import type { MusicCueEntry, MusicCueExit } from '@/lib/script/segmentTypes'
 
 export interface GenerateMusicTrackParams {
   text: string
@@ -15,6 +17,20 @@ export interface GenerateMusicTrackParams {
   sceneId?: string
   /** Cue this track scores; keeps a scene's cue tracks in separate blobs. */
   cueId?: string
+  /** Preferred synthesis engine: 'lyria' (default) or 'elevenlabs_plan' (millisecond composition plan). */
+  engine?: 'lyria' | 'elevenlabs_plan'
+  /** Optional internal musical phase progression for spotted scoring. */
+  phases?: SpottedMusicPhase[]
+  /** Optional Film Score Bible anchoring palette, key, tempo, and leitmotifs. */
+  scoreBible?: FilmScoreBible | null
+  /** Viewer emotion intent driving the cue. */
+  intent?: string
+  /** Leitmotif name from the Score Bible. */
+  motif?: string
+  entry?: MusicCueEntry
+  exit?: MusicCueExit
+  /** Optional per-beat durations (seconds) covered by this cue for exact phase alignment. */
+  beatDurationsSec?: number[]
 }
 
 export interface GenerateMusicTrackResult {
@@ -41,20 +57,36 @@ function parseMusicApiError(payload: unknown): string {
   return body.error || body.details || 'Music generation failed'
 }
 
+function buildMusicRequestPayload(params: GenerateMusicTrackParams) {
+  return {
+    text: params.text,
+    duration: params.duration ?? 30,
+    saveToBlob: params.saveToBlob ?? true,
+    projectId: params.projectId,
+    sceneId: params.sceneId,
+    cueId: params.cueId,
+    ...(params.phases?.length ? { phases: params.phases } : {}),
+    ...(params.scoreBible ? { scoreBible: params.scoreBible } : {}),
+    ...(params.intent ? { intent: params.intent } : {}),
+    ...(params.motif ? { motif: params.motif } : {}),
+    ...(params.entry ? { entry: params.entry } : {}),
+    ...(params.exit ? { exit: params.exit } : {}),
+    ...(params.beatDurationsSec?.length ? { beatDurationsSec: params.beatDurationsSec } : {}),
+  }
+}
+
+function resolveMusicEndpoint(engine?: 'lyria' | 'elevenlabs_plan'): string {
+  return engine === 'elevenlabs_plan' ? '/api/tts/elevenlabs/music' : '/api/tts/google/music'
+}
+
 export async function generateMusicTrack(
   params: GenerateMusicTrackParams
 ): Promise<GenerateMusicTrackResult> {
-  const response = await fetch('/api/tts/google/music', {
+  const endpoint = resolveMusicEndpoint(params.engine)
+  const response = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      text: params.text,
-      duration: params.duration ?? 30,
-      saveToBlob: params.saveToBlob ?? true,
-      projectId: params.projectId,
-      sceneId: params.sceneId,
-      cueId: params.cueId,
-    }),
+    body: JSON.stringify(buildMusicRequestPayload(params)),
   })
 
   if (!response.ok) {
@@ -86,20 +118,14 @@ export async function generateMusicTrackServer(
   authCookie?: string
 ): Promise<GenerateMusicTrackResult | null> {
   try {
-    const response = await fetch(`${baseUrl}/api/tts/google/music`, {
+    const endpoint = resolveMusicEndpoint(params.engine)
+    const response = await fetch(`${baseUrl}${endpoint}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(authCookie ? { Cookie: authCookie } : {}),
       },
-      body: JSON.stringify({
-        text: params.text,
-        duration: params.duration ?? 30,
-        saveToBlob: params.saveToBlob ?? true,
-        projectId: params.projectId,
-        sceneId: params.sceneId,
-        cueId: params.cueId,
-      }),
+      body: JSON.stringify(buildMusicRequestPayload(params)),
     })
 
     if (!response.ok) {

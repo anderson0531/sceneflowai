@@ -159,6 +159,16 @@ export interface SceneMusicCue {
   intent: string
   entry?: MusicCueEntry
   exit?: MusicCueExit
+  /** Optional named leitmotif from the film's Score Bible anchored to this cue. */
+  motif?: string
+  /** Optional internal musical phase progression for Lyria 3 Pro `[mm:ss]` / ElevenLabs composition_plan spotting. */
+  phases?: import('@/lib/audio/scoreBible').SpottedMusicPhase[]
+  /** Preferred music engine ('lyria' default; 'elevenlabs_plan' for millisecond-locked composition plans). */
+  engine?: 'lyria' | 'elevenlabs_plan'
+  /** Optional J-cut pre-lap in seconds (music starts before beatStart). */
+  preLapSec?: number
+  /** Optional L-cut overhang in seconds (music rings out past beatEnd). */
+  tailOverhangSec?: number
   /** Generated track. Absent until the cue is scored. */
   url?: string
   /** Timeline length the cue plays for, looping the file as needed. */
@@ -479,6 +489,10 @@ export interface ScriptSegmentReferences {
 export interface ScriptSegment {
   /** Stable id, e.g. "seg_<nanoid>" — survives edits and timing changes. */
   segmentId: string
+  /** Source beatId when derived from beat-first scenes. */
+  beatId?: string
+  /** True when this segment represents a scene-opening establishing shot. */
+  isEstablishingShot?: boolean
   /** Position within the scene. 0-based. */
   sequenceIndex: number
   /** Cumulative seconds within the scene (relative to scene start). */

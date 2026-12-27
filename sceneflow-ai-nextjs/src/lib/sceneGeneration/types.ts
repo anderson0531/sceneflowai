@@ -71,6 +71,8 @@ export interface SceneAudioAsset {
   dialogueIndex?: number
   /** Index into scene.sfx (for audioType === 'sfx'). */
   sfxIndex?: number
+  /** Stable cueId when this asset scores a spotted `SceneMusicCue`. */
+  cueId?: string
   /** Stable lineId, when available (used for dialogue/narration). */
   lineId?: string
   /**

@@ -78,6 +78,12 @@ import {
   ensureCinematicBookends,
 } from '@/lib/script/cinematicBookends'
 import { ensureEstablishingShotsAcrossScenes } from '@/lib/script/establishingShots'
+import { readFilmingStyleFromMetadata } from '@/lib/script/filmingStyle'
+import {
+  formatScoreBiblePromptBlock,
+  resolveFilmScoreBible,
+  type FilmScoreBible,
+} from '@/lib/audio/scoreBible'
 import { isUnconfirmedScriptShrink } from '@/lib/script/scriptShrinkGuard'
 import {
   buildBeatDirectionPromptBlock,
@@ -635,6 +641,14 @@ export async function POST(request: NextRequest) {
         }
 
         const productionStrategy = resolveProductionStrategyFromMetadata(project.metadata)
+        const filmingStyle = readFilmingStyleFromMetadata(project.metadata)
+        const scoreBible = resolveFilmScoreBible({
+          scoreBible: treatment?.scoreBible ?? project.metadata?.visionPhase?.scoreBible,
+          genre: treatment?.genre,
+          tone: treatment?.tone,
+          format: projectFormat,
+          characters: existingCharacters,
+        })
 
         // Story context is identical for every chunk, so build it once.
         const sharedContext = buildSharedScriptContext(
@@ -655,7 +669,8 @@ export async function POST(request: NextRequest) {
           referenceCatalogBlock,
           decompositionPlan,
           standaloneRefs,
-          productionStrategy
+          productionStrategy,
+          scoreBible
         )
 
         let sceneLimitWarning: { generated: number; allowed: number } | null = null
@@ -720,7 +735,10 @@ export async function POST(request: NextRequest) {
           if (projectFormat !== 'podcast') {
             const establishingResult = ensureEstablishingShotsAcrossScenes(
               partialScenes as Record<string, unknown>[],
-              { allowExceedMaxBeats: true }
+              {
+                allowExceedMaxBeats: true,
+                policy: filmingStyle?.establishingShots,
+              }
             )
             if (establishingResult.injectedCount > 0 || establishingResult.taggedCount > 0) {
               partialScenes = establishingResult.scenes.map((scene) =>
@@ -1149,12 +1167,16 @@ export async function POST(request: NextRequest) {
         if (projectFormat !== 'podcast') {
           const establishingResult = ensureEstablishingShotsAcrossScenes(
             allScenes as Record<string, unknown>[],
-            { allowExceedMaxBeats: true }
+            {
+              allowExceedMaxBeats: true,
+              policy: filmingStyle?.establishingShots,
+            }
           )
           if (establishingResult.injectedCount > 0 || establishingResult.taggedCount > 0) {
             console.log('[Script Gen V2] Establishing shots enforced on location changes:', {
               injectedCount: establishingResult.injectedCount,
               taggedCount: establishingResult.taggedCount,
+              policy: filmingStyle?.establishingShots ?? 'on_location_change',
             })
             allScenes = establishingResult.scenes.map((scene) =>
               ensureSceneBeats(scene as Record<string, unknown>)
@@ -1493,7 +1515,8 @@ export async function POST(request: NextRequest) {
           logline: treatment.logline,
           script: { scenes: finalScenes },
           characters: allCharacters,
-          totalDuration: totalEstimatedDuration
+          totalDuration: totalEstimatedDuration,
+          scoreBible,
         }
 
         // Build the metadata blob then run the segmented-script pass so newly
@@ -1504,6 +1527,7 @@ export async function POST(request: NextRequest) {
           visionPhase: {
             ...existingVisionPhase,
             script: finalScript,
+            scoreBible,
             scriptGenerated: true,
             scriptPartial: false,
             scriptGenerationCheckpoint: null,
@@ -1808,7 +1832,8 @@ function buildSharedScriptContext(
   referenceCatalogBlock: string = '',
   decompositionPlan?: SceneDecompositionPlan,
   standaloneRefs?: { locationReferences?: any[]; objectReferences?: any[] },
-  productionStrategy?: ProductionStrategyProfile | null
+  productionStrategy?: ProductionStrategyProfile | null,
+  scoreBible?: FilmScoreBible | null
 ): SharedScriptContext {
   const intent = contentIntent || resolveContentIntentFromMetadata({ format, genre: treatment.genre })
   const policy = narrationPolicy ?? resolveNarrationPolicy({ format, treatment, contentIntent })
@@ -1884,11 +1909,22 @@ CHARACTER DETAILS:\n${characters.map((c: any) => {
                 .map((r: any) => r.label || `${r.relation?.replace(/_/g, ' ')} ${r.relatedCharacterName}`)
                 .join(', ')
             : ''
+        const arcSummary = [
+          c.arcStartingState ? `Starts: ${c.arcStartingState}` : '',
+          c.arcShift ? `Shift: ${c.arcShift}` : '',
+          c.arcEndingState ? `Ends: ${c.arcEndingState}` : '',
+        ]
+          .filter(Boolean)
+          .join(' → ')
         return [
           `• ${c.name}${c.role ? ` (${c.role})` : ''}${meta.length ? ` [${meta.join(' | ')}]` : ''}: ${c.description || 'Supporting cast member'}`,
           look ? `  Appearance: ${look}` : '',
           c.defaultWardrobe ? `  Signature Attire: ${c.defaultWardrobe}` : '',
           c.personality || c.demeanor ? `  Demeanor/Voice: ${c.personality || c.demeanor}` : '',
+          c.externalGoal ? `  External Goal (Wants): ${c.externalGoal}` : '',
+          c.internalNeed ? `  Internal Need (Hidden): ${c.internalNeed}` : '',
+          c.fatalFlaw ? `  Fatal Flaw / Blindspot: ${c.fatalFlaw}` : '',
+          arcSummary ? `  Character Arc: ${arcSummary}` : '',
           family ? `  Family Ties: ${family}` : '',
         ]
           .filter(Boolean)
@@ -1907,6 +1943,44 @@ CHARACTER DETAILS:\n${characters.map((c: any) => {
     ? buildStandaloneBlueprintAssetsBlock(treatment, standaloneRefs)
     : ''
 
+  const treatmentThemes = Array.isArray(treatment.themes)
+    ? treatment.themes.filter(Boolean).join(', ')
+    : typeof treatment.themes === 'string'
+      ? treatment.themes
+      : ''
+  const moodRefs = Array.isArray(treatment.mood_references)
+    ? treatment.mood_references.filter(Boolean).join(', ')
+    : typeof treatment.mood_references === 'string'
+      ? treatment.mood_references
+      : ''
+  const dramaticSpineLines = [
+    treatment.setting ? `World / Setting: ${treatment.setting}` : '',
+    treatment.protagonist ? `Protagonist Engine: ${treatment.protagonist}` : '',
+    treatment.antagonist ? `Antagonistic Force / Opposition: ${treatment.antagonist}` : '',
+    treatmentThemes ? `Themes: ${treatmentThemes}` : '',
+    treatment.tone_description ? `Tone & Voice: ${treatment.tone_description}` : '',
+    moodRefs ? `Cinematic Mood References: ${moodRefs}` : '',
+    treatment.opening_hook ? `Opening Hook: ${treatment.opening_hook}` : '',
+    treatment.narrative_reasoning
+      ? `Director's Narrative Thesis: ${
+          typeof treatment.narrative_reasoning === 'string'
+            ? treatment.narrative_reasoning.slice(0, 600)
+            : JSON.stringify(treatment.narrative_reasoning).slice(0, 600)
+        }`
+      : '',
+  ].filter(Boolean)
+
+  const resolvedScoreBible =
+    scoreBible ??
+    resolveFilmScoreBible({
+      scoreBible: treatment?.scoreBible,
+      genre: treatment?.genre,
+      tone: treatment?.tone,
+      format,
+      characters,
+    })
+  const scoreBibleBlock = formatScoreBiblePromptBlock(resolvedScoreBible)
+
   const storyBlock = `${formatLabel} TREATMENT:
 Title: ${treatment.title}
 Logline: ${treatment.logline}
@@ -1914,12 +1988,14 @@ Genre: ${treatment.genre || 'Drama'}
 Tone: ${treatment.tone || 'Engaging'}
 Format: ${format}
 Full Blueprint runtime: ~${Math.floor(targetDuration / 60)} minutes across the whole script. Your assignment below covers only part of it.
+${dramaticSpineLines.length > 0 ? `\nDRAMATIC SPINE & DIRECTION:\n${dramaticSpineLines.join('\n')}` : ''}
 
 Synopsis:
 ${treatment.synopsis || treatment.content}
 ${characterList}
 ${buildVoiceFingerprintPromptBlock(characters)}
 ${characters.length > 0 ? `\n${buildCharacterDialogueExamples(characters)}` : ''}
+${scoreBibleBlock ? `\n${scoreBibleBlock}` : ''}
 ${storyBeatsText}
 ${decompositionBlock}
 ${seriesContinuityBlock ? `\n${seriesContinuityBlock}` : ''}
@@ -1988,11 +2064,20 @@ WHAT TO AVOID:
 ❌ Duplicate scenes containing the exact same dialogue
 
 WHAT TO CREATE:
-✓ Rich, substantive scenes with complete arcs
+${
+  intent === 'fiction'
+    ? `✓ DRAMATIC SCENE CONTRACT (MANDATORY FOR EVERY SCENE):
+  • Objective × Obstacle: Every scene enters with a character wanting something concrete and colliding with immediate resistance (another character, a secret, a ticking clock, or their own fatal flaw). Never write polite catch-up scenes where everyone agrees.
+  • Visible Polarity Turn (+ → − or − → +): Every scene MUST visibly flip emotional or power polarity from opening to closing (safety → danger, trust → suspicion, control → vulnerability, ignorance → devastating discovery).
+  • Subtext Over On-the-Nose Exposition: Characters rarely confess their true feelings directly. Reveal what they hide through deflection, loaded silences, interruptions, tactical questions, physical business, and irony.
+  • Suspense & Dramatic Irony: Plant unanswered questions, asymmetric knowledge (the audience sees the threat or contradiction before the character does), and escalating stakes that hook straight into the next scene.
+✓ Earned emotional resonance driven by character flaws, sacrifices, and hard choices`
+    : `✓ Rich, substantive scenes with complete arcs
 ✓ Natural dialogue/monologues that sound like real conversation
 ✓ Content that advances BOTH the topic AND audience engagement
 ✓ Emotional beats that resonate with the audience
-✓ A cohesive narrative following the story/lesson beats
+✓ A cohesive narrative following the Blueprint beats`
+}
 
 ${DIALOGUE_PERFORMANCE_DIRECTION_RULES}
 
@@ -2024,17 +2109,21 @@ CINEMATIC SCENE & SHOT FLOW (MANDATORY):
 • 180-Degree Axis & Eyeline Continuity: establish consistent screen-left and screen-right character positions within each movement so shot-to-shot cuts feel like a single directed film.
 • Entertaining Subtext & Physical Business: never reduce a scene to static talking heads; pair spoken exchanges with tactile prop interactions, spatial shifts, and silent reaction beats that reveal what characters are hiding.
 
-SCORING THE SCENE ("musicCues" — OPTIONAL, WRITE ONLY WHERE MUSIC EARNS ITS PLACE):
+SCORING THE SCENE ("musicCues" — COMPOSER'S SPOTTING ENGINE, EMOTION BY SHOT CLUSTER):
+• Treat music as an active dramatic co-director — NOT generic background wallpaper! Anchor every cue to the FILM SCORE BIBLE above (use its locked Sonic Palette, Key/Tempo, and named Leitmotifs in "motif").
 • A cue is a contiguous run of beats that plays under score, with "beatStart"/"beatEnd" as 0-based INCLUSIVE indices into beats[]. Cues must not overlap. Each cue covers at most ${MAX_BEATS_PER_MUSIC_CUE} beats. At most ${MAX_MUSIC_CUES} cues per scene.
-• A scored passage longer than ${MAX_BEATS_PER_MUSIC_CUE} beats is several back-to-back cues, not one long cue. Each of those cues has its own "intent" and "description", so the score can move with the emotion inside the passage — beats 0–2, then 3–5, then 6–8, then 9, never one cue from 0 through 9.
-• Score for CONTRAST, not for coverage. A cue that runs the whole scene marks nothing, because there is no silence for it to stand against. Most scenes want ONE or TWO scored passages; many want none at all. A passage may be several short cues.
-• Leave the scene's quietest work dry. Procedural exchanges, interrogations, and two people negotiating usually play harder without music under them.
-• Start a cue ON a turn — the beat where the audience learns something, loses ground, or sees the situation change. Music entering at that instant is what makes the turn land; music already playing through it does not.
-• OPENING ACTION is the one place a cue may start on beat 0: when the scene opens on a run of action beats with nobody speaking, the music IS the entrance, and dropping it out as the first line lands is itself the turn. Only when the opening is wordless — an opening built on dialogue takes the contrast rule above.
-• "intent" names the VIEWER emotion the cue exists to trigger, in a short phrase: "rising dread", "the weight of a revelation landing", "grief settling in". This is direction, not a mood label.
-• "description" is the brief the track is generated from and MUST obey the LYRIA MUSIC RULES above: one sentence, 10-20 words, [genre], [mood], [instruments], [tempo], instrumental only, no narrative, no beat spotting.
-• "entry" is how the cue arrives: "fade" (creep in), "hard" (hit on the cut), "swell" (build into it). "exit" is how it leaves: "fade", "hard", "tail" (ring out under the next beat).
-• Omit "musicCues" entirely when the scene should play unscored. That is a real and frequent answer.
+• A scored passage longer than ${MAX_BEATS_PER_MUSIC_CUE} beats is several back-to-back cues with evolving emotional intents (e.g., beats 0–2 uneasy pulse → beats 3–5 escalating revelation → beat 6 hard silence drop). Never stretch one static mood across a whole 3-minute scene.
+• Score for CONTRAST, not for coverage:
+  - Leave routine procedural talk or cold tactical tension dry so that when music enters on the turn, the audience feels it in their chest.
+  - Use a HARD SILENCE DROP ("exit": "hard") immediately before a shocking truth, threat, or betrayal — sudden silence creates bigger impact than louder music.
+  - Use a SWELL / PRE-LAP ("entry": "swell") to pull the audience emotionally into a reveal or memory before the visual cut lands.
+  - OPENING ACTION is the one place a cue may start on beat 0: when a scene opens on wordless establishing/action beats, music may enter at Beat 0 as the emotional doorway, then drop out ("exit": "hard" or "tail") as dialogue begins; an opening built on dialogue takes the contrast rule above.
+• "intent" names the VIEWER emotion the cue exists to trigger ("tightening suspense before the door opens", "betrayal landing in stunned silence", "fragile hope breaking through grief").
+• "motif" (optional string): name the Leitmotif from the Film Score Bible when this cue carries or twists a recurring character/theme motif.
+• "description" is the sonic brief obeying LYRIA MUSIC RULES: 10–20 words, [genre], [mood], [instruments from the Score Bible palette], [tempo], instrumental only.
+• "phases" (optional array for 2–3 beat cues): specify internal beat-by-beat musical evolution inside the cue, e.g. [{"beatOffset": 0, "role": "tension_bed", "direction": "sparse muted cello ostinato"}, {"beatOffset": 2, "role": "turn_swell", "direction": "rising dissonant strings swelling into abrupt silence"}]. Roles: "establish", "tension_bed", "turn_swell", "climax_hit", "silence_drop", "release_tail".
+• "entry": "fade" (creep in imperceptibly), "hard" (sting/hit on the cut), "swell" (crescendo pre-lap into the turn). "exit": "fade" (dissolve gently), "hard" (abrupt silence drop), "tail" (reverb ring-out under the next unscored beat).
+• Omit "musicCues" entirely ONLY when an entire scene intentionally plays dry/unscored for stark realism.
 
 BEAT TIMELINE (CRITICAL — PRIMARY PRODUCTION SOURCE):
 ${beatTimelineNarrationRules}
@@ -2200,7 +2289,19 @@ ${shared.narrationSchemaLine}${shared.liveBeatSchemaLine ? `\n${shared.liveBeatS
       "sfx": [{"time": 0, "description": "Sound effect"}],
       "music": {"description": "Background music mood"},
       "musicCues": [
-        {"beatStart": 1, "beatEnd": 2, "intent": "rising dread", "description": "Cinematic orchestral score, ominous mood, low strings and sub-bass drone, slow tempo", "entry": "fade", "exit": "tail"}
+        {
+          "beatStart": 1,
+          "beatEnd": 2,
+          "intent": "rising dread before the secret breaks",
+          "motif": "Protagonist Motif (fractured minor)",
+          "description": "Cinematic orchestral score, ominous mood, low strings and sub-bass drone, slow tempo",
+          "entry": "fade",
+          "exit": "hard",
+          "phases": [
+            {"beatOffset": 0, "role": "tension_bed", "direction": "sparse low cello drone and muted pulse"},
+            {"beatOffset": 1, "role": "turn_swell", "direction": "swelling dissonant strings cutting abruptly into silence"}
+          ]
+        }
       ]
     }
   ]${

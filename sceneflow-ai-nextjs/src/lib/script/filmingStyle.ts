@@ -529,14 +529,21 @@ export function detectOpeningEstablishingShot(scene: Record<string, unknown> | n
   const beats = Array.isArray(scene.beats) ? (scene.beats as Array<Record<string, unknown>>) : []
   const firstBeat = beats[0]
   if (firstBeat && typeof firstBeat === 'object') {
+    if (firstBeat.beatRole === 'establishing') return true
     const dir = (firstBeat.beatDirection ?? {}) as Record<string, unknown>
     const shotType = typeof dir.shotType === 'string' ? dir.shotType : ''
     const purpose = typeof dir.coveragePurpose === 'string' ? dir.coveragePurpose : ''
-    const beatAction = typeof firstBeat.action === 'string' ? firstBeat.action : ''
+    const frozenMoment = typeof dir.frozenMoment === 'string' ? dir.frozenMoment : ''
+    const beatAction =
+      typeof firstBeat.actionDescription === 'string'
+        ? firstBeat.actionDescription
+        : typeof firstBeat.action === 'string'
+          ? firstBeat.action
+          : ''
     const beatSummary = typeof firstBeat.visualDescription === 'string' ? firstBeat.visualDescription : ''
     if (WIDE_SHOT_TYPE_RE.test(shotType)) return true
     if (/\bestablish/i.test(purpose)) return true
-    if (ESTABLISHING_SHOT_RE.test(`${beatAction} ${beatSummary}`)) return true
+    if (ESTABLISHING_SHOT_RE.test(`${beatAction} ${frozenMoment} ${beatSummary}`)) return true
   }
 
   const sceneDir = (scene.sceneDirection ?? {}) as Record<string, unknown>

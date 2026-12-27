@@ -147,6 +147,21 @@ const TREATMENT_SCHEMA_TEMPLATE = `SCHEMA - GENERATE IN THIS EXACT ORDER:
   ],
   "visual_style": "string",
   "audio_direction": "string",
+  "scoreBible": {
+    "sonicPalette": "Locked 3-5 core instruments & sonic textures for the entire film (e.g., 'muted chamber cello, felt piano, cold analog sub-bass, distant brass swells')",
+    "keyAndTempo": "Home key center and tempo range (e.g., 'D minor, 68-88 BPM')",
+    "emotionalProgression": "How the score evolves across Acts I -> II -> III (e.g., 'sparse intimate solo notes -> pulsing rhythmic tension -> warm resolved harmonic release')",
+    "silenceRule": "When to withhold score completely for stark dramatic contrast (e.g., 'Drop music completely before betrayals and during raw confrontations')",
+    "leitmotifs": [
+      {
+        "name": "Protagonist or Central Theme Motif",
+        "subject": "Character name or core dramatic tension",
+        "instruments": "Signature solo instrument(s)",
+        "harmonicMood": "Emotional/harmonic signature",
+        "evolution": "How the motif mutates from Act I to climax"
+      }
+    ]
+  },
   "broll_suggestions": ["string"]
 }`
 

@@ -14,7 +14,11 @@ import {
   parsePersistedMusicCues,
   resolveActiveBeatScoreCue,
 } from '@/lib/script/sceneMusicCues'
-import { musicCueMixFields, resolveMusicCueFadeSec } from '@/lib/audio/loopingAudioSync'
+import {
+  musicCueMixFields,
+  resolveCueTransitionDefaults,
+  resolveMusicCueFadeSec,
+} from '@/lib/audio/loopingAudioSync'
 import { DEFAULT_MUSIC_FILE_DURATION_SEC } from '@/lib/storyboard/musicPlayback'
 import type { SceneMusicCue } from '@/lib/script/segmentTypes'
 
@@ -150,8 +154,25 @@ export function buildProductionMusicCueClips(
     const url = (cue.url as string).trim()
     const label = cue.intent?.trim() || 'Background Music'
     const volumeFields = musicCueMixFields({ volume: cue.volume })
-    const fadeInSec = resolveMusicCueFadeSec(cue.fadeInSec)
-    const fadeOutSec = resolveMusicCueFadeSec(cue.fadeOutSec)
+    const transitionDefaults = resolveCueTransitionDefaults(cue.entry, cue.exit)
+    const fadeInSec =
+      typeof cue.fadeInSec === 'number' && Number.isFinite(cue.fadeInSec)
+        ? resolveMusicCueFadeSec(cue.fadeInSec)
+        : transitionDefaults.fadeInSec
+    const fadeOutSec =
+      typeof cue.fadeOutSec === 'number' && Number.isFinite(cue.fadeOutSec)
+        ? resolveMusicCueFadeSec(cue.fadeOutSec)
+        : transitionDefaults.fadeOutSec
+    const preLapSec =
+      typeof cue.preLapSec === 'number' && Number.isFinite(cue.preLapSec) && cue.preLapSec > 0
+        ? cue.preLapSec
+        : transitionDefaults.preLapSec
+    const tailOverhangSec =
+      typeof cue.tailOverhangSec === 'number' &&
+      Number.isFinite(cue.tailOverhangSec) &&
+      cue.tailOverhangSec > 0
+        ? cue.tailOverhangSec
+        : transitionDefaults.tailOverhangSec
 
     const shotClips: ProductionMusicCueClip[] = []
     for (const segment of enabled) {
@@ -173,6 +194,50 @@ export function buildProductionMusicCueClips(
       })
     }
     if (shotClips.length === 0) continue
+
+    // Sort cue's shot clips chronologically so J-cut pre-lap applies to the opening edge
+    // and L-cut tail overhang applies to the closing edge.
+    shotClips.sort((a, b) => a.startTime - b.startTime)
+
+    // J-cut pre-lap: pull the opening edge slightly earlier when there is timeline room before it
+    if (preLapSec > 0 && shotClips[0].startTime > 0) {
+      const actualPreLap = Math.min(preLapSec, shotClips[0].startTime)
+      shotClips[0] = {
+        ...shotClips[0],
+        startTime: shotClips[0].startTime - actualPreLap,
+        duration: shotClips[0].duration + actualPreLap,
+        trimStart: Math.max(0, (shotClips[0].trimStart ?? 0) - actualPreLap),
+      }
+    }
+
+    // L-cut tail overhang: let the closing chord ring out under the following unscored beat
+    if (tailOverhangSec > 0) {
+      const lastIdx = shotClips.length - 1
+      const lastClip = shotClips[lastIdx]
+      const nextCue = cues.find((c) => c.beatStart > cue.beatEnd)
+      let maxOverhang = tailOverhangSec
+      if (nextCue) {
+        const nextStarts = segments
+          .filter((seg) => {
+            if (!seg.beatId) return false
+            const idx = beatIndexById.get(seg.beatId)
+            return idx !== undefined && idx >= nextCue.beatStart && idx <= nextCue.beatEnd
+          })
+          .map(segmentStart)
+        if (nextStarts.length > 0) {
+          const gapToNextCue = Math.min(...nextStarts) - (lastClip.startTime + lastClip.duration)
+          maxOverhang = Math.max(0, Math.min(tailOverhangSec, gapToNextCue))
+        }
+      }
+      if (maxOverhang > 0) {
+        const nextDur = lastClip.duration + maxOverhang
+        shotClips[lastIdx] = {
+          ...lastClip,
+          duration: nextDur,
+          loop: (lastClip.trimStart ?? 0) + nextDur > fileDuration,
+        }
+      }
+    }
 
     const spanStart = Math.min(...shotClips.map((clip) => clip.startTime))
     const spanEnd = Math.max(...shotClips.map((clip) => clip.startTime + clip.duration))

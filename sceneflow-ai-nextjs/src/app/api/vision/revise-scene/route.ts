@@ -543,7 +543,7 @@ async function generateRevisedScene({
 - Address each selected recommendation with substantive improvements while preserving ALL narrative context, plot progression, character motivations, world-building, and emotional stakes.
 - Keep unaffected beats intact: beats that are not implicated by the selected recommendations should keep their existing beatId, dialogue, narration, and story detail. Do NOT gut, compress, or rewrite unaffected exchanges just to make the entire scene look different.
 - Never make the scene light on storytelling: when replacing on-the-nose exposition with subtext or converting "telling" narration into visual action, ensure the audience still clearly understands what is happening, why it matters, and what is at stake. Never strip story-critical narration or dialogue without conveying that full narrative information through rich dialogue and action beats.
-- Preserve or expand beat count (minimum ${currentBeats.length} beats): do NOT reduce the scene below its current ${currentBeats.length} beats or collapse multiple dialogue/story turns into fewer beats. If a recommendation asks to tighten a redundant moment, replace weak filler with stronger dramatic turns, character reactions, or visual storytelling beats so the scene retains at least ${currentBeats.length} beats and its full dramatic runtime.`
+- Beat count serves the dramatic arc: when a recommendation calls to tighten sagging pacing or cut filler, remove dead beats cleanly so tension rises; when a recommendation calls to expand a rushed turn or add a reaction/establishing beat, add beats freely without padding.`
   
   const effectiveCustomInstruction =
     customInstruction.trim() ||
@@ -749,6 +749,9 @@ Output the REWRITTEN scene as JSON with this exact structure:
     }
   ],
   "music": "Music specification or empty string",
+  "musicCues": [
+    {"beatStart": 1, "beatEnd": 2, "intent": "rising dread before the reveal", "motif": "Optional Score Bible leitmotif", "description": "Cinematic orchestral score, ominous mood, low strings and pulse, slow tempo", "entry": "fade", "exit": "hard", "phases": [{"beatOffset": 0, "role": "tension_bed", "direction": "sparse low cello drone"}, {"beatOffset": 1, "role": "turn_swell", "direction": "swelling strings cutting to silence"}]}
+  ],
   "sfx": ["Sound effect 1", "Sound effect 2"]
 }
 
@@ -827,7 +830,7 @@ BEAT COUNT: this scene currently has ${currentBeats.length} beats. ${
                   ? 'It sits over the target. Change what the beats contain. Remove a beat only when it adds nothing an audience will feel. Do not trim the scene to fit a number.'
                   : 'It is already at the target, so change what the beats contain. Add or remove beats only when the story needs it.'
             }`
-          : `Story decides the length. Do not pad toward a number and do not cut beats just to make the scene shorter. Maintain at least the current ${currentBeats.length} beats so the scene does not lose narrative weight or runtime. If the composition exceeds the technical per-scene limit, keep writing; the system splits the overflow into the next scene.`
+          : `Story decides the length. Do not pad toward a number and do not strip dramatic substance — tighten filler beats when recommendations ask to sharpen pacing, and expand turns or reactions when recommendations ask for deeper resonance. If the composition exceeds the technical per-scene limit, keep writing; the system splits the overflow into the next scene.`
     }
 
 ${preserveInstructions ? `PRESERVATION REQUIREMENTS: ${preserveInstructions}` : ''}
@@ -962,7 +965,7 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
       sceneIndex,
       preserveElements,
       filmingStyle: effectiveFilmingStyle,
-      skipDirection: true,
+      skipDirection: revisionDepth !== 'deep',
     })
   }
 
@@ -984,6 +987,6 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
     sceneIndex,
     preserveElements,
     filmingStyle: effectiveFilmingStyle,
-    skipDirection: true,
+    skipDirection: revisionDepth !== 'deep',
   })
 }

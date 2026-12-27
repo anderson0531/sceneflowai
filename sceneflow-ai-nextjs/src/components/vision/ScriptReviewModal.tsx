@@ -2707,6 +2707,75 @@ export default function ScriptReviewModal({
 
                   return (
                   <div className="space-y-6">
+                    {Array.isArray(review.recommendations) && review.recommendations.length > 0 && (
+                      <Card className="border-indigo-500/30 bg-indigo-950/20">
+                        <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2">
+                          <div>
+                            <CardTitle className="text-sm font-semibold text-indigo-200 flex items-center gap-2">
+                              <Sparkles className="w-4 h-4 text-indigo-400" />
+                              Script-Wide Strategic Directives ({review.recommendations.length})
+                            </CardTitle>
+                            <p className="text-xs text-slate-400 mt-0.5">
+                              Cross-scene structural, arc, and scoring opportunities. Click &ldquo;Add to Director Note&rdquo; to apply across your selected scenes.
+                            </p>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="space-y-2 pt-1">
+                          {review.recommendations.map((rec, idx) => {
+                            const text = safeGetText(rec)
+                            if (!text) return null
+                            const recObj = typeof rec === 'object' && rec !== null ? (rec as { priority?: string; category?: string }) : {}
+                            const priority = recObj.priority || 'medium'
+                            const category = recObj.category || ''
+                            const alreadyInNote = directorNote.includes(text)
+                            return (
+                              <div
+                                key={idx}
+                                className="flex items-start justify-between gap-3 rounded-lg border border-white/10 bg-slate-900/60 px-3 py-2 text-xs"
+                              >
+                                <div className="space-y-1 flex-1 min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <Badge
+                                      variant="outline"
+                                      className={cn(
+                                        'text-[10px] uppercase px-1.5 py-0',
+                                        priority === 'critical' || priority === 'high'
+                                          ? 'border-rose-400/50 text-rose-300 bg-rose-500/10'
+                                          : priority === 'medium'
+                                            ? 'border-amber-400/50 text-amber-300 bg-amber-500/10'
+                                            : 'border-slate-500/50 text-slate-300'
+                                      )}
+                                    >
+                                      {priority}
+                                    </Badge>
+                                    {category && (
+                                      <Badge variant="outline" className="text-[10px] border-indigo-400/40 text-indigo-200 bg-indigo-500/10 px-1.5 py-0">
+                                        {category}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <p className="text-slate-200 leading-relaxed">{text}</p>
+                                </div>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={alreadyInNote}
+                                  onClick={() => {
+                                    setShowDirectorOptions(true)
+                                    setDirectorNote((prev) => (prev.trim() ? `${prev.trim()}\n- ${text}` : `- ${text}`))
+                                  }}
+                                  className="shrink-0 h-7 px-2.5 text-[11px] border-indigo-400/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-200"
+                                >
+                                  {alreadyInNote ? 'Added' : '+ Director Note'}
+                                </Button>
+                              </div>
+                            )
+                          })}
+                        </CardContent>
+                      </Card>
+                    )}
+
                     {sceneAnalysis.length > 0 && (
                       <div className="rounded-xl border border-cyan-500/30 bg-gradient-to-r from-slate-900/95 via-indigo-950/80 to-cyan-950/80 p-4 text-white shadow-md">
                         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

@@ -61,9 +61,12 @@ function resolveBeatSynopsis(beat: BlueprintBeatInput | undefined): string | und
   const synopsis =
     (typeof beat.synopsis === 'string' && beat.synopsis.trim()) ||
     (typeof beat.description === 'string' && beat.description.trim()) ||
-    (typeof beat.intent === 'string' && beat.intent.trim()) ||
     ''
-  return synopsis || undefined
+  const intent = typeof beat.intent === 'string' ? beat.intent.trim() : ''
+  if (synopsis && intent && intent.toLowerCase() !== synopsis.toLowerCase()) {
+    return `Dramatic Intent / Turn: ${intent}\n${synopsis}`
+  }
+  return synopsis || intent || undefined
 }
 
 function beatsPerSceneFor(entry: BeatDecompositionEntry): number {

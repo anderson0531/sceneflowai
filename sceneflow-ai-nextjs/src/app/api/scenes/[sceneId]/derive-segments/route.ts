@@ -371,8 +371,15 @@ export async function POST(
         sameBeatOwnVideoPrompt(existingMatch.generatedPrompt, compiled.prompt)
           ? existingMatch.generatedPrompt!
           : compiled.prompt
+      const isEstablishingShot =
+        seg.isEstablishingShot === true ||
+        beat.beatRole === 'establishing' ||
+        (beatIndex === 0 &&
+          beat.kind === 'action' &&
+          /\bestablishing\b/i.test(beat.beatDirection?.shotType || ''))
       return {
         ...seg,
+        ...(isEstablishingShot ? { isEstablishingShot: true } : {}),
         generatedPrompt: resolvedGeneratedPrompt,
         videoPrompt: resolvedGeneratedPrompt,
         videoPromptDirectionKey,

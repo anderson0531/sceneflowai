@@ -160,9 +160,16 @@ export function formatBlueprintBeatsForPrompt(blueprintBeats: BlueprintBeatInput
         lines.push(`   Key Individual Characters in Beat: ${cleanChars.join(', ')}`)
       }
     }
+    const intent =
+      typeof beat.intent === 'string' && beat.intent.trim() && beat.intent.trim() !== title
+        ? beat.intent.trim()
+        : ''
+    if (intent) {
+      lines.push(`   Dramatic Intent / Turn: ${intent.slice(0, 240)}${intent.length > 240 ? '…' : ''}`)
+    }
     const synopsis = formatBlueprintBeatSynopsis(beat)
     if (synopsis) {
-      lines.push(`   ${synopsis.slice(0, 500)}${synopsis.length > 500 ? '…' : ''}`)
+      lines.push(`   ${synopsis.slice(0, 600)}${synopsis.length > 600 ? '…' : ''}`)
     }
   })
   return lines.join('\n')
