@@ -197,6 +197,18 @@ interface GenerateAssetRequest {
   includeCaptions?: boolean
   /** Start-Frame I2V prompt mode (`'presenter_lock'` strips unseen objects/props while keeping Voice DNA). */
   i2vPromptMode?: import('@/lib/video/buildSegmentEnhancedPrompt').I2VPromptMode
+  /** Phase 1B/2A: Enables Podcast Host Cloning prompt rules + automatic 720p draft ASR/VLM QA. */
+  hostPodcastMode?: boolean
+  /** Adds centered 9:16 crop safe-zone framing guidance onto 16:9 host masters (T4). */
+  shortsSafeZone?: boolean
+  /** Explicitly opt into Phase 2A 720p draft ASR + VLM continuity QA inspection. */
+  enableDraftQa?: boolean
+  /** Expected spoken dialogue line for deterministic WER/stutter/truncation diffing in Draft QA. */
+  expectedDialogue?: string
+  /** Optional studio backdrop description for visual continuity check in Draft QA. */
+  expectedStudioDescription?: string
+  /** Current retry attempt index (0 = first draft, 1 = auto-retry) for Draft QA retry cap. */
+  draftQaAttemptIndex?: number
   /** When true, verify aggregator routing without generating video or charging credits. */
   routeProbe?: boolean
   /** True only when this request ran on the user's own provider key. */
@@ -284,6 +296,12 @@ export async function POST(
       clipLanguage,
       includeCaptions,
       i2vPromptMode,
+      hostPodcastMode,
+      shortsSafeZone,
+      enableDraftQa,
+      expectedDialogue,
+      expectedStudioDescription,
+      draftQaAttemptIndex,
       routeProbe,
     } = body
     const clientRequestedCaptions = /\bInclude clear on-screen captions\b/i.test(clientPrompt)
@@ -1055,6 +1073,7 @@ export async function POST(
     let actualVideoDurationSeconds: number | null = null
     let detectedSpeechStartSec: number | null = null
     let detectedSpeechEndSec: number | null = null
+    let draftQa: import('@/lib/video/draftClipQaService').DraftClipQaResult | undefined = undefined
     let requestedVideoDurationSeconds: number | undefined = undefined
     let generationProvider: 'vertex' | 'fal' | 'kling' | 'aggregator' | undefined
     let fallbackModelFamily: 'kling' | undefined
@@ -1343,6 +1362,12 @@ export async function POST(
         guidePrompt,
         isEstablishingShot,
         i2vPromptMode,
+        hostPodcastMode: hostPodcastMode === true,
+        shortsSafeZone: shortsSafeZone === true,
+        enableDraftQa: enableDraftQa === true,
+        expectedDialogue,
+        expectedStudioDescription,
+        draftQaAttemptIndex: typeof draftQaAttemptIndex === 'number' ? draftQaAttemptIndex : 0,
         audioContext: resolvedAudioContext,
         existingStemSourceAudioUrl,
         existingStemSourceHash,
@@ -1384,6 +1409,7 @@ export async function POST(
       actualVideoDurationSeconds = videoResult.actualDurationSeconds ?? null
       detectedSpeechStartSec = videoResult.detectedSpeechStartSec ?? null
       detectedSpeechEndSec = videoResult.detectedSpeechEndSec ?? null
+      draftQa = videoResult.draftQa
       requestedVideoDurationSeconds = videoResult.requestedDurationSeconds
       generationProvider = videoResult.generationProvider
       fallbackModelFamily = videoResult.fallbackModelFamily
@@ -1590,6 +1616,7 @@ export async function POST(
       actualDurationSeconds: actualVideoDurationSeconds ?? undefined,
       detectedSpeechStartSec: detectedSpeechStartSec ?? undefined,
       detectedSpeechEndSec: detectedSpeechEndSec ?? undefined,
+      draftQa,
       resolution: responseResolution,
       qualityTier: responseQualityTier,
       // Method selection info for UI feedback

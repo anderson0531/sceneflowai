@@ -74,6 +74,11 @@ import {
   buildSegmentEnhancedPrompt,
   type I2VPromptMode,
 } from '@/lib/video/buildSegmentEnhancedPrompt'
+import {
+  extractExpectedDialogueFromPrompt,
+  inspectDraftClipWithGemini,
+  type DraftClipQaResult,
+} from '@/lib/video/draftClipQaService'
 import { isAggregatorEnabled } from '@/lib/aggregator/config'
 import { generateVideoWithAggregator } from '@/lib/aggregator/generateVideoWithAggregator'
 import { getDefaultAggregatorModelId } from '@/lib/aggregator/modelRegistry'
@@ -178,6 +183,18 @@ export interface GenerateSegmentVideoInput {
   isEstablishingShot?: boolean
   /** Start-Frame I2V prompt mode (`'presenter_lock'` strips unseen objects/props while keeping Voice DNA). */
   i2vPromptMode?: I2VPromptMode
+  /** Phase 1B/2A: Activates Podcast Host Cloning prompt rules + automatic 720p draft ASR/VLM QA. */
+  hostPodcastMode?: boolean
+  /** Adds centered 9:16 crop safe-zone framing guidance onto 16:9 host masters (T4). */
+  shortsSafeZone?: boolean
+  /** Explicitly opt into Phase 2A 720p draft ASR + VLM continuity QA inspection. */
+  enableDraftQa?: boolean
+  /** Expected spoken dialogue line for deterministic WER/stutter/truncation diffing in Draft QA. */
+  expectedDialogue?: string
+  /** Optional studio backdrop description for visual continuity check in Draft QA. */
+  expectedStudioDescription?: string
+  /** Current retry attempt index (0 = first draft, 1 = auto-retry) for Draft QA retry cap. */
+  draftQaAttemptIndex?: number
   audioContext?: {
     hasNarration?: boolean
     narrationText?: string
@@ -324,6 +341,8 @@ export interface GenerateSegmentVideoResult {
   asyncPending?: boolean
   resolution?: '360p' | '720p' | '1080p' | '4k' | '4K'
   qualityTier?: 'fast' | 'premium'
+  /** Phase 2A: Automated 720p draft ASR + VLM continuity QA result (populated when QA runs). */
+  draftQa?: DraftClipQaResult
 }
 
 export { KlingSafetyGuardBlockedError } from '@/lib/moderation/klingSafetyGuard'
@@ -362,6 +381,12 @@ export async function generateSegmentVideoCore(
     guidePrompt,
     isEstablishingShot = false,
     i2vPromptMode,
+    hostPodcastMode = false,
+    shortsSafeZone = false,
+    enableDraftQa = false,
+    expectedDialogue,
+    expectedStudioDescription,
+    draftQaAttemptIndex = 0,
     audioContext,
     existingStemSourceAudioUrl,
     existingStemSourceHash,
@@ -616,6 +641,8 @@ export async function generateSegmentVideoCore(
     segmentIndex,
     hasEndFrame: Boolean(method === 'FTV' && endFrameUrl),
     i2vPromptMode,
+    hostPodcastMode,
+    shortsSafeZone,
     audioContext: effectiveAudioContext,
   })
   referenceFallbackPrompt = built.referenceFallbackPrompt
@@ -1237,6 +1264,35 @@ export async function generateSegmentVideoCore(
     stemSeparation = { status: 'skipped', provider: 'none' }
   }
 
+  // Phase 2A: Automated 720p Draft ASR + VLM Continuity QA Gate (opt-in or hostPodcastMode)
+  let draftQa: DraftClipQaResult | undefined
+  const shouldRunDraftQa =
+    (enableDraftQa || hostPodcastMode) &&
+    (effectiveResolution === '720p' || effectiveResolution === '360p')
+  if (shouldRunDraftQa) {
+    const targetDialogue =
+      expectedDialogue?.trim() ||
+      extractExpectedDialogueFromPrompt(prompt) ||
+      extractExpectedDialogueFromPrompt(guidePrompt || '')
+    if (targetDialogue) {
+      const spokenDur =
+        typeof detectedSpeechStartSec === 'number' &&
+        typeof detectedSpeechEndSec === 'number' &&
+        detectedSpeechEndSec > detectedSpeechStartSec
+          ? detectedSpeechEndSec - detectedSpeechStartSec
+          : null
+      draftQa = await inspectDraftClipWithGemini({
+        videoUrl: assetUrl,
+        targetDialogue,
+        expectedStudioDescription,
+        spokenDurationSeconds: spokenDur,
+        clipDurationSeconds: actualVideoDurationSeconds ?? effectiveDuration,
+        resolution: effectiveResolution as '360p' | '720p' | '1080p' | '4k' | '4K',
+        attemptIndex: draftQaAttemptIndex,
+      })
+    }
+  }
+
   return {
     assetUrl,
     assetType: 'video',
@@ -1274,5 +1330,6 @@ export async function generateSegmentVideoCore(
     klingModel: responseKlingModel,
     resolution: effectiveResolution as '360p' | '720p' | '1080p' | '4k' | '4K',
     qualityTier: effectiveQualityTier,
+    ...(draftQa ? { draftQa } : {}),
   }
 }

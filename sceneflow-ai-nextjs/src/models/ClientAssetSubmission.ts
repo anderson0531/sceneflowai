@@ -3,6 +3,7 @@ import { sequelize } from '../config/database'
 
 export type ContinuitySlotType =
   | 'character'
+  | 'host_angle'
   | 'wardrobe'
   | 'location'
   | 'location_version'
@@ -105,6 +106,18 @@ export interface ClientAssetSubmissionMetadata {
   geminiVoiceId?: string | null
   /** Portrait vs landscape hint for uploaded live videos */
   aspectOrientation?: 'landscape' | 'portrait' | 'square' | null
+  /** Phase 1E QR "Groom Once" host enrollment camera angle */
+  hostEnrollmentAngle?: 'front_0' | 'left_45' | 'right_45' | null
+  /** Phase 1E mandatory camera-ready grooming/lighting/noise checklist acknowledgment */
+  hostGroomingChecklist?: {
+    groomingConfirmed: boolean
+    lightingConfirmed: boolean
+    quietRoomConfirmed: boolean
+    ambientNoiseDbfs?: number | null
+    acknowledgedAt: string
+  } | null
+  /** Optional raw mobile head-sweep video retained for future Vertex Avatar API enrollment */
+  enrollmentVideoUrl?: string | null
 }
 
 export interface ClientAssetSubmissionAttributes {

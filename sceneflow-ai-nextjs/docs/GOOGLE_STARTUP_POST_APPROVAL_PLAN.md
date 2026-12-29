@@ -118,3 +118,32 @@ Keep Google credits 100% focused on 1P PayGo Vertex models; use **NVIDIA Incepti
 >
 > Thank you,  
 > Brian Anderson — Founder, SceneFlow LLC
+
+---
+
+## 5. Active Application Update / Email Follow-Up (Podcast Host Cloning & Avatar EAP Addendum)
+
+> **Use Case:** Reply directly in the active **Google for Startups Cloud Program** email correspondence thread to refresh our application status and put **SceneFlow LLC (`sceneflowai-2d3e6`)** back into active tracking—highlighting our freshly completed **10-for-10 Google Flow Avatar (`@Me`) + Omni Flash creator benchmark** (companion spec: [`PODCAST_HOST_CLONING_ARCHITECTURE.md`](./PODCAST_HOST_CLONING_ARCHITECTURE.md)).
+
+> **Subject:** Re: SceneFlow LLC (`sceneflowai-2d3e6`) — Application Update: 100% Vertex AI Creator Host-Cloning Architecture & Omni EAP Benchmark
+>
+> Hi Google for Startups Team,
+>
+> Following up on our **SceneFlow LLC** (`https://sceneflowai.studio`, GCP Project `sceneflowai-2d3e6` / `809352734041`) application with a quick engineering milestone update that directly expands our planned first-party Vertex AI usage.
+>
+> We just completed a structured **10-scenario creator podcast benchmark** testing Google's experimental **Flow Avatar (`@Me`) + Omni Flash** workflow across medium/extreme close-ups, boom-mic proximity, dynamic vocal acting (high energy, pauses, chuckles), technical brand diction, 45° off-axis multi-cam cuts with combined Studio Location + Wardrobe references, two-host zero-bleed banter, and gesture-synced delivery—scoring **5/5 likeness and 5/5 voice fidelity across all 10 runs**.
+>
+> Based on those results, we are anchoring **SceneFlow's Social Media Creator & Video Podcaster Pro** tier (`100%` first-party PayGo Vertex AI: `gemini-omni-1.2-flash`, `veo-3.1-generate-001`, `gemini-nano-banana-3`, `gemini-3.8-flash`, and Chirp 3 Instant Custom Voice) on Google's generative video stack rather than third-party video engines.
+>
+> As our application moves forward, we would love to be tracked for both **Startup Cloud Credits** and upcoming **Vertex AI Generative Media EAP / Trusted Tester cohorts** on four specific production capabilities:
+> 1. **Consent-Verified Identity / Avatar Conditioning Tokens (Omni 1.3+ EAP):** Enterprise multi-tenant SaaS access to bundled face+voice identity conditioning (analogous to Chirp 3's `voices:generateVoiceCloningKey` consent pattern).
+> 2. **Multi-Avatar Shots (`2+` Consent Tokens):** Supporting two verified human co-hosts in a single multi-speaker podcast frame.
+> 3. **Stateful `previous_interaction_id` `EXT` + Native `15s–30s` Reference/Avatar Clips:** Confirming continuous face+voice latent retention across `10s → 20s → 30s` takes (and whether Avatar + Start Frame conditioning is supported at the API layer).
+> 4. **Audio Reference Conditioning Allowlist (`gemini-omni-1.2-flash`, `global`):** Enabling multilingual lip-synced host dubbing across 70+ creator languages today while native Avatar enrollment remains English-only.
+>
+> Happy to share our full 10-clip benchmark log and automated `720p` draft ASR+VLM continuity QA telemetry with the Vertex Media PM / CE team whenever helpful. Please let me know if any additional documentation is needed on our end to move `sceneflowai-2d3e6` forward.
+>
+> Best regards,  
+> **Brian Anderson**  
+> Founder, SceneFlow LLC (`brian@sceneflowai.studio`)  
+> https://sceneflowai.studio | GCP Project: `sceneflowai-2d3e6` (`809352734041`)

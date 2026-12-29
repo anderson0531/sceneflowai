@@ -61,6 +61,15 @@ export interface BuildSegmentEnhancedPromptInput {
    *   neutralizing leaked `[Scene Direction]`/prop blocks and preserving Acoustic Voice DNA).
    */
   i2vPromptMode?: I2VPromptMode
+  /**
+   * Enables Podcast Host Cloning prompt rules calibrated from the Flow Avatar benchmark:
+   * - Upgrades flat/monotone emotional tones (`calm`, `serious`, `neutral`) to natural conversational inflection (T3/T4/T5)
+   * - Explicitly binds attached Studio Location and Wardrobe references in prompt copy (T8/T12)
+   * - Enforces clean dry close-mic vocal audio without score or room echo (T1-T13)
+   */
+  hostPodcastMode?: boolean
+  /** Adds centered framing guidance so 16:9 masters smart-crop cleanly to 9:16 vertical Shorts (T4). */
+  shortsSafeZone?: boolean
   audioContext?: {
     hasNarration?: boolean
     narrationText?: string
@@ -76,6 +85,91 @@ export interface BuildSegmentEnhancedPromptResult {
   enhancedPrompt: string
   /** Plain T2V prompt without reference preamble — used when REF is downgraded after policy blocks */
   referenceFallbackPrompt?: string
+}
+
+const FLAT_MONOTONE_TONE_UPGRADES: Record<string, string> = {
+  calm: 'warm, calm conversational cadence with natural vocal inflection and micro-pauses',
+  serious: 'serious yet engaging conversational authority with natural vocal emphasis',
+  grounded: 'grounded, warm conversational authority with natural vocal rhythm',
+  neutral: 'natural, engaging conversational podcast cadence with subtle vocal warmth',
+  informative: 'clear, engaging conversational cadence with crisp emphasis on key points',
+  flat: 'relaxed conversational cadence with natural vocal inflection',
+  'matter-of-fact': 'crisp, engaging conversational delivery with natural inflection',
+}
+
+/**
+ * Prevents flat single-word tone cues (`calm`, `serious`, `neutral`) from pushing
+ * cloned host delivery into monotone (T3 vs. T4/T5 benchmark).
+ */
+export function upgradeFlatPresenterTone(tone: string): string {
+  const trimmed = tone.trim()
+  if (!trimmed) return trimmed
+  const exact = FLAT_MONOTONE_TONE_UPGRADES[trimmed.toLowerCase()]
+  if (exact) return exact
+  return trimmed
+}
+
+/**
+ * Expands lightweight creator acting tags (`[chuckle]`, `[pause]`, `[lean in]`, `[energetic]`)
+ * into directable visual+vocal performance instructions (T4/T5 benchmark).
+ */
+export function expandInlineHostActingCues(text: string): string {
+  if (!text) return text
+  return text
+    .replace(/\[(?:wry\s+)?chuckle\]/gi, 'with a brief, natural wry chuckle and slight head tilt')
+    .replace(/\[(?:beat\s+)?pause\]/gi, 'pausing briefly for emphasis')
+    .replace(/\[lean\s+in\]/gi, 'leaning slightly forward toward the lens')
+    .replace(/\[energetic\]/gi, 'with upbeat, punchy creator energy')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+const GESTURE_DIALOGUE_SYNC_TRIGGER_RE =
+  /\b(?:count(?:s|ing)?\s+(?:(?:one|two|three|four|five|\d+)\s+)?(?:points?|rules?|steps?|items?|reasons?)|count(?:s|ing)?\s+(?:two|three|four|five|\d+)|(?:naturally\s+)?on\s+(?:his|her|their\s+)?fingers|hold(?:s|ing)\s+up\s+(?:one|two|three|four|five|\d+)\s+fingers?|gestur(?:es?|ing)\s+(?:two|three|four|five|\d+)\s+points?|taps?\s+the\s+desk\s+on\s+each)\b/i
+
+const ALREADY_HAS_GESTURE_SYNC_RE = /\bsync\b[^.]{0,60}\b(?:dialogue|spoken|words?)\b/i
+
+/**
+ * T13 Take 2 benchmark rule: when countable hand/finger gestures appear alongside spoken
+ * dialogue, explicitly bind gesture timing to the dialogue so finger counts don't run ahead.
+ */
+export function injectGestureDialogueSyncDirective(
+  promptText: string,
+  hasSpokenDialogue: boolean
+): string {
+  if (!promptText || !hasSpokenDialogue) return promptText
+  if (!GESTURE_DIALOGUE_SYNC_TRIGGER_RE.test(promptText)) return promptText
+  if (ALREADY_HAS_GESTURE_SYNC_RE.test(promptText)) return promptText
+  return `${promptText.trim()} (sync the hand gestures and finger counts directly with the spoken dialogue)`
+}
+
+/**
+ * T8/T12 benchmark rule: explicitly bind attached Studio Location and Wardrobe references
+ * inside the prompt text so the video model honors both alongside the host identity.
+ */
+export function buildHostTripleStackBindingClause(
+  referenceImages?: SegmentReferenceImage[]
+): string | null {
+  if (!Array.isArray(referenceImages) || referenceImages.length === 0) return null
+  const hasLocationRef = referenceImages.some((r) => {
+    const combined = `${r.role || ''} ${r.refRole || ''} ${r.name || ''} ${r.locationName || ''}`.toLowerCase()
+    return Boolean(r.locationName?.trim()) || /\b(?:location|studio|environment|setting|backdrop)\b/.test(combined)
+  })
+  const hasWardrobeRef = referenceImages.some((r) => {
+    const combined = `${r.role || ''} ${r.refRole || ''} ${r.name || ''} ${r.wardrobeDescription || ''}`.toLowerCase()
+    return Boolean(r.wardrobeDescription?.trim()) || /\b(?:wardrobe|outfit|clothing|attire)\b/.test(combined)
+  })
+
+  const parts: string[] = []
+  if (hasLocationRef) {
+    parts.push(
+      'seated inside the exact studio environment from the location reference, matching room color temperature and warm practical rim lighting'
+    )
+  }
+  if (hasWardrobeRef) {
+    parts.push('wearing the exact outfit from the wardrobe reference')
+  }
+  return parts.length > 0 ? parts.join(', ') : null
 }
 
 function collectSpeakerVoiceCues(
@@ -107,15 +201,19 @@ export function buildSegmentEnhancedPrompt(
   input: BuildSegmentEnhancedPromptInput
 ): BuildSegmentEnhancedPromptResult {
   const {
-    prompt,
+    prompt: rawPrompt,
     guidePrompt,
     method,
     referenceImages,
     segmentIndex = 0,
     hasEndFrame = false,
     i2vPromptMode = 'directed',
+    hostPodcastMode = false,
+    shortsSafeZone = false,
     audioContext,
   } = input
+
+  const prompt = expandInlineHostActingCues(rawPrompt)
 
   // Fast path: Minimal Presenter Lock for Start-Frame-Only `I2V` (podcast hosts / dialogue close-ups).
   // Strips unseen objects, props, set blocking, Visual mood, and narration nouns while keeping
@@ -124,13 +222,23 @@ export function buildSegmentEnhancedPrompt(
     let presenterPrompt = compileMinimalPresenterI2VPrompt(prompt, { guidePrompt })
     const isSilentPresenter =
       /\b(?:no spoken dialogue|mouths remain closed|silent visual action)\b/i.test(presenterPrompt)
+    presenterPrompt = injectGestureDialogueSyncDirective(presenterPrompt, !isSilentPresenter)
+    if (shortsSafeZone) {
+      presenterPrompt +=
+        ' Keep head and shoulders cleanly centered with generous horizontal margins for crisp vertical 9:16 crop.'
+    }
     if (!isSilentPresenter) {
-      presenterPrompt += `\n\n${FTV_MINIMAL_NATIVE_AUDIO_HINT} Do not generate music or score.`
+      presenterPrompt += hostPodcastMode
+        ? `\n\nClean dry close-mic studio vocal audio only, no room echo. ${FTV_MINIMAL_NATIVE_AUDIO_HINT} Do not generate music or score.`
+        : `\n\n${FTV_MINIMAL_NATIVE_AUDIO_HINT} Do not generate music or score.`
     }
 
     const presenterAudioLines: string[] = []
     if (audioContext?.emotionalTone?.trim()) {
-      presenterAudioLines.push(`Emotional atmosphere: ${audioContext.emotionalTone.trim()}`)
+      const resolvedTone = hostPodcastMode
+        ? upgradeFlatPresenterTone(audioContext.emotionalTone)
+        : audioContext.emotionalTone.trim()
+      presenterAudioLines.push(`Emotional atmosphere: ${resolvedTone}`)
     }
     const voiceCues = collectSpeakerVoiceCues(audioContext, referenceImages)
     if (voiceCues.length > 0) {
@@ -212,7 +320,10 @@ export function buildSegmentEnhancedPrompt(
   if (method !== 'FTV') {
     const atmosphericGuidance: string[] = []
     if (audioContext?.emotionalTone) {
-      atmosphericGuidance.push(`Emotional atmosphere: ${audioContext.emotionalTone}`)
+      const resolvedTone = hostPodcastMode
+        ? upgradeFlatPresenterTone(audioContext.emotionalTone)
+        : audioContext.emotionalTone
+      atmosphericGuidance.push(`Emotional atmosphere: ${resolvedTone}`)
     }
     // For Start-Frame I2V, the Start Frame already defines visual mood/environment and
     // raw narration prose often names concrete objects not present in Frame 0.
@@ -236,6 +347,21 @@ export function buildSegmentEnhancedPrompt(
       atmosphericGuidance.push(`Character vocal delivery: ${voiceCues.join(' | ')}`)
     }
 
+    if (hostPodcastMode) {
+      const tripleStackClause = buildHostTripleStackBindingClause(referenceImages)
+      if (tripleStackClause) {
+        atmosphericGuidance.push(`Studio & wardrobe continuity: ${tripleStackClause}.`)
+      }
+      if (shortsSafeZone) {
+        atmosphericGuidance.push(
+          'Framing safe zone: Keep host centered with generous horizontal margins for vertical 9:16 crop.'
+        )
+      }
+      atmosphericGuidance.push(
+        'Studio audio mix: Clean dry close-mic broadcast vocal audio only, no background music, no room echo.'
+      )
+    }
+
     if (atmosphericGuidance.length > 0) {
       const atmosphericText = `[Audio-Visual Sync Context]\n${atmosphericGuidance.join('\n')}`
       enhancedPrompt = `${enhancedPrompt}\n\n${atmosphericText}`
@@ -247,9 +373,12 @@ export function buildSegmentEnhancedPrompt(
   const promptCarriesSpokenDialogue =
     !promptDeclaresSilent &&
     (Boolean(effectiveGuidePrompt?.trim()) ||
-      /\b(?:speaks naturally|speaks with natural lip sync|speaks,\s*"|The only spoken line is:|Deliver with natural lip sync)\b/i.test(
+      /\b(?:speaks naturally|speaks with natural lip sync|speaks,\s*"|speaking into the lens|speaks in a|The only spoken line is:|Deliver with natural lip sync)\b/i.test(
         enhancedPrompt
-      ))
+      ) ||
+      /"[^"]{4,}"/.test(prompt))
+
+  enhancedPrompt = injectGestureDialogueSyncDirective(enhancedPrompt, promptCarriesSpokenDialogue)
 
   enhancedPrompt = appendFtvTransitionStabilityTokens(
     method === 'FTV' || method === 'I2V'

@@ -193,16 +193,31 @@ CRITICAL: Each episode must advance the overall series arc. Include "storyThread
   }
 }
 
+export const SOLO_PLUS_AI_COHOST_GRAMMAR_BLOCK = `
+SOLO HOST + RECURRING AI CO-HOST VIDEO PODCAST RULES (Benchmarked Creator Spec):
+- "protagonist": The primary human Creator Host (cloned Avatar / real presenter).
+- "characters": Define EXACTLY ONE primary recurring AI Co-Host with a contrasting vocal register/timbre from the main host so two-shot banter keeps crisp zero-bleed speaker separation.
+- Set every episode inside ONE consistent dark-toned / low-key acoustic podcast studio (warm practical rim light) so host compositing stays broadcast-grade.
+- Pace spoken beats cleanly for 10-second multi-cam video takes:
+  * Single-speaker beats (Cam A 50mm MCU, Cam C 45° Host B-Cam, Cam D 45° Co-Host Single, Cam B 85mm ECU punchline): keep each beat <= 17 spoken words for natural, unhurried cadence.
+  * Two-shot table banter beats (35mm Wide Two-Shot): keep combined turn-taking <= 18 words total (~8–10 words per speaker) for crisp Q&A ping-pong.
+- Alternate camera angles intentionally across consecutive host beats (never back-to-back identical static angles).
+`.trim()
+
 export function getSeriesFormatMapping(format: string): SeriesFormatMapping {
   const profile = getSeriesProductionProfile(format)
   const engine = profile?.engine ?? 'narrative'
   const base = engineMapping(engine)
   const craft = profile?.craft ? `\nCRAFT: ${profile.craft}` : ''
+  const coHostAddon =
+    format.trim().toLowerCase() === 'solo_plus_ai_cohost'
+      ? `\n\n${SOLO_PLUS_AI_COHOST_GRAMMAR_BLOCK}`
+      : ''
   const nonFiction = profile ? profile.intent !== 'fiction' : false
   return {
     ...base,
     nonFiction,
-    mappingInstruction: `${base.mappingInstruction}${craft}`,
+    mappingInstruction: `${base.mappingInstruction}${craft}${coHostAddon}`,
   }
 }
 

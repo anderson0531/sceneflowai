@@ -1,7 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { buildSegmentEnhancedPrompt } from '@/lib/video/buildSegmentEnhancedPrompt'
+import {
+  buildSegmentEnhancedPrompt,
+  expandInlineHostActingCues,
+  injectGestureDialogueSyncDirective,
+  upgradeFlatPresenterTone,
+} from '@/lib/video/buildSegmentEnhancedPrompt'
 import { buildConsolidatedTakeConfig } from '@/lib/vision/segmentConfigBuilder'
 import type { SceneSegment } from '@/components/vision/scene-production/types'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
@@ -271,5 +276,73 @@ describe('buildSegmentEnhancedPrompt', () => {
     expect(dialogSrc).toContain('Full Directed Action')
     expect(genCoreSrc).toContain('harvestedVoiceCues')
     expect(genCoreSrc).toContain('i2vPromptMode')
+  })
+
+  it('applies Podcast Host Cloning prompt rules: anti-monotone tone upgrade, inline acting cues, T13 gesture-dialogue sync, and Triple-Stack studio/wardrobe binding', () => {
+    // T3/T4/T5: Flat single-word tones upgrade to engaging conversational cadence; dynamic tones stay intact
+    expect(upgradeFlatPresenterTone('calm')).toContain('natural vocal inflection')
+    expect(upgradeFlatPresenterTone('serious')).toContain('engaging conversational authority')
+    expect(upgradeFlatPresenterTone('confident')).toBe('confident')
+
+    // T5: Inline acting tags expand into directable performance beats
+    const acted = expandInlineHostActingCues('Brian smiles [chuckle] and says [pause] hello [energetic].')
+    expect(acted).toContain('wry chuckle')
+    expect(acted).toContain('pausing briefly for emphasis')
+    expect(acted).toContain('upbeat, punchy creator energy')
+
+    // T13 Take 2: Gesture-dialogue sync injected only once when dialogue + countable gesture co-occur
+    const synced = injectGestureDialogueSyncDirective(
+      'Host counts three points naturally on fingers while speaking: "Keep it honest."',
+      true
+    )
+    expect(synced).toContain('(sync the hand gestures and finger counts directly with the spoken dialogue)')
+    // Does not double-inject if already synced
+    expect(injectGestureDialogueSyncDirective(synced, true)).toBe(synced)
+    // Does not inject on silent shots
+    expect(
+      injectGestureDialogueSyncDirective('Host counts three points on fingers silently.', false)
+    ).not.toContain('sync the hand gestures')
+
+    // Full hostPodcastMode REF integration: Triple-Stack Studio + Wardrobe binding, dry audio, safe zone & gesture sync
+    const { enhancedPrompt } = buildSegmentEnhancedPrompt({
+      prompt:
+        'Brian [lean in] counting three points naturally on fingers while speaking into the lens: "Three rules: lighting, framing, and voice."',
+      method: 'REF',
+      hostPodcastMode: true,
+      shortsSafeZone: true,
+      referenceImages: [
+        {
+          url: 'https://blob.test/brian.jpg',
+          type: 'character',
+          name: 'Brian',
+          role: 'identity',
+        },
+        {
+          url: 'https://blob.test/studio.jpg',
+          type: 'style',
+          name: 'Dark Walnut Studio',
+          locationName: 'Dark Walnut Studio',
+          role: 'location',
+        },
+        {
+          url: 'https://blob.test/wardrobe.jpg',
+          type: 'style',
+          name: 'Navy Blazer Wardrobe',
+          wardrobeDescription: 'Navy blazer over black crew tee',
+          role: 'wardrobe',
+        },
+      ],
+      audioContext: {
+        emotionalTone: 'calm',
+      },
+    })
+
+    expect(enhancedPrompt).toContain('leaning slightly forward toward the lens')
+    expect(enhancedPrompt).toContain('(sync the hand gestures and finger counts directly with the spoken dialogue)')
+    expect(enhancedPrompt).toContain('natural vocal inflection')
+    expect(enhancedPrompt).toContain('exact studio environment from the location reference')
+    expect(enhancedPrompt).toContain('exact outfit from the wardrobe reference')
+    expect(enhancedPrompt).toContain('vertical 9:16 crop')
+    expect(enhancedPrompt).toContain('Clean dry close-mic broadcast vocal audio only')
   })
 })

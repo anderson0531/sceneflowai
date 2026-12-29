@@ -54,6 +54,7 @@ import {
   type StudioHostClipAttachment,
 } from './StudioHostPresenterModal'
 import { RetentionDirectorModal } from './RetentionDirectorModal'
+import { DraftClipQaBadge } from './DraftClipQaBadge'
 import { isLiveStudioSegment, isUncappedDurationSegment } from '@/lib/production/productionStrategy'
 import type {
   StudioHostWardrobeHint,
@@ -1585,6 +1586,35 @@ export function BeatVideoGallery({
                       )}
                       {isEditingPreview ? 'Directing…' : 'Clip Director'}
                     </Button>
+                  )}
+                  {previewSegment && previewVideoUrl && (
+                    <DraftClipQaBadge
+                      key={`${previewSegment.segmentId}:${liveTake?.id ?? previewVideoUrl}`}
+                      segmentId={previewSegment.segmentId}
+                      videoUrl={previewVideoUrl}
+                      resolution={previewResolutionNorm}
+                      targetDialogue={(previewSegment.dialogueLines ?? [])
+                        .map((l) => l.line?.trim())
+                        .filter(Boolean)
+                        .join(' ')}
+                      prompt={previewSegment.userEditedPrompt || previewSegment.generatedPrompt}
+                      clipDurationSeconds={previewDurationForQuote}
+                      initialQa={
+                        (previewSegment.takes ?? []).find((t) => t.id === liveTake?.id)?.draftQa ??
+                        null
+                      }
+                      disabled={
+                        isUpdatingPrompts ||
+                        isUpscalingPreview ||
+                        isEditingPreview ||
+                        generatingClipId === previewSegment.segmentId
+                      }
+                      onRetryDraftClip={
+                        onGenerateClip && !languageStream
+                          ? () => onGenerateClip(previewSegment)
+                          : undefined
+                      }
+                    />
                   )}
                   {previewSegment && onUpscaleClip && upscaleOptions.length > 0 && (
                     <div className="inline-flex items-center gap-1">

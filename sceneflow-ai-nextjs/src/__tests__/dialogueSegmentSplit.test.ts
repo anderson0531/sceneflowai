@@ -1,9 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import {
+  AVATAR_10S_MAX_SPOKEN_WORDS,
   composeFtvMotionFromDirection,
+  countSpokenSyllables,
   estimateSpokenDurationSeconds,
+  estimateSpokenMetrics,
+  normalizeTextForSpokenTiming,
   phase1RawDirectionHasContent,
   planDialogueLineSplits,
+  planHostAvatarDialogueSplits,
   prunePhase1RawDirections,
   splitSpokenTextAtBoundaries,
   VEO_DIALOGUE_CLIP_MAX_SEC,
@@ -82,5 +87,60 @@ describe('dialogueSegmentSplit', () => {
     expect(plan.length).toBeGreaterThan(1)
     expect(plan[0].veoDuration).toBeGreaterThanOrEqual(4)
     expect(plan.every((p) => p.partCount === plan.length)).toBe(true)
+  })
+
+  it('expands decimals, acronyms, tags, and compounds for accurate T6 spoken pacing', () => {
+    const normalized = normalizeTextForSpokenTiming(
+      'Inside SceneFlow Studio, we benchmarked Omni 1.3 Flash in 4K via ten-second Vertex API splits.'
+    )
+    expect(normalized).toContain('one point three')
+    expect(normalized).toContain('4 K')
+    expect(normalized).toContain('ten second')
+    expect(normalized).toContain('A P I')
+
+    // T6 benchmark line: 20 written words but expands past the <=17-word / <=38-syllable 10s unhurried cap
+    const t6Line =
+      'Inside SceneFlow Studio, we benchmarked Omni 1.3 Flash in 4K, turning ten-second Vertex API dialogue splits into seamless podcast takes.'
+    const metrics = estimateSpokenMetrics(t6Line, 'en')
+    expect(metrics.writtenWords).toBe(20)
+    expect(metrics.spokenWords).toBeGreaterThan(AVATAR_10S_MAX_SPOKEN_WORDS)
+    expect(metrics.syllables).toBeGreaterThan(38)
+    expect(metrics.exceedsAvatar10sBudget).toBe(true)
+    expect(countSpokenSyllables(t6Line)).toBe(metrics.syllables)
+
+    // Splits cleanly into multiple <=10s Avatar parts so speech never rushes
+    const avatarPlan = planHostAvatarDialogueSplits(t6Line, { clipDurationSec: 10 })
+    expect(avatarPlan.length).toBeGreaterThan(1)
+    expect(avatarPlan.every((p) => p.veoDuration <= 10)).toBe(true)
+  })
+
+  it('keeps <=17-word natural lines in a single 10s Avatar clip and applies multilingual expansion budgets', () => {
+    const crispLine = 'Welcome back to the show. Today we break down the workflow that doubled our output.'
+    const enMetrics = estimateSpokenMetrics(crispLine, 'en')
+    expect(enMetrics.spokenWords).toBeLessThanOrEqual(AVATAR_10S_MAX_SPOKEN_WORDS)
+    expect(enMetrics.exceedsAvatar10sBudget).toBe(false)
+
+    const enPlan = planHostAvatarDialogueSplits(crispLine, { clipDurationSec: 10, language: 'en' })
+    expect(enPlan).toHaveLength(1)
+    expect(enPlan[0].veoDuration).toBeLessThanOrEqual(10)
+
+    // Spanish runs longer in syllables than English; locale multiplier reflects this
+    const esLine =
+      'Bienvenidos de nuevo al programa de hoy donde analizamos el cambio de flujo que duplicó nuestra producción semanal.'
+    const esDur = estimateSpokenDurationSeconds(esLine, 'es')
+    const enBaseDur = estimateSpokenDurationSeconds(esLine, 'en')
+    expect(esDur).toBeGreaterThan(enBaseDur)
+
+    // Non-space-delimited Japanese uses character rate rather than naive 1-word estimate
+    const jaLine = '本日はポッドキャスト制作の自動化ワークフローについて詳しく解説していきます。'
+    expect(estimateSpokenDurationSeconds(jaLine, 'ja')).toBeGreaterThanOrEqual(5)
+
+    // Future 30s single-take mode fits multi-sentence speech without splitting
+    const thirtySecPlan = planHostAvatarDialogueSplits(
+      `${crispLine} When creators unlock thirty second takes, they stop editing around clips and start directing real shows.`,
+      { clipDurationSec: 30 }
+    )
+    expect(thirtySecPlan).toHaveLength(1)
+    expect(thirtySecPlan[0].veoDuration).toBe(30)
   })
 })

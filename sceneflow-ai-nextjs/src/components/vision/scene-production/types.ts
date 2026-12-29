@@ -592,6 +592,19 @@ export interface SceneSegmentTake {
   detectedSpeechEndSec?: number
   /** Capture provenance when recorded directly inside SceneFlow Desktop Camera Studio or uploaded. */
   recordingSource?: 'desktop_camera' | 'desktop_screen' | 'desktop_pip' | 'file_upload'
+  /** Phase 2A: Automated 720p Draft ASR + VLM Continuity QA result prior to 1080p/4K upscale. */
+  draftQa?: {
+    passed: boolean
+    shouldAutoRetry: boolean
+    upscaleRecommended: boolean
+    wordErrorRate: number
+    flags: string[]
+    observedTranscript?: string
+    repeatedPhrases?: string[]
+    missingEndingWords?: string[]
+    summary: string
+    evaluatedAt: string
+  }
 }
 
 export interface SceneSegmentReferences {

@@ -18,6 +18,14 @@ import { resolveClientPortalLocale, type ClientPortalLocale } from '@/lib/intake
 import { createReferenceAsset } from '@/lib/referenceLibrary/assetRepository'
 import { notifyUser } from '@/lib/jobs/jobService'
 import { propagateEraVoiceDnaToSiblingCharacters } from '@/lib/continuity/eraVoicePropagation'
+import {
+  buildHostEnrollmentPortalSlots,
+  buildHostEnrollmentQrUrl,
+  mergeHostEnrollmentSubmissionIntoCharacter,
+  parseHostAngleSlotId,
+  type HostEnrollmentAngle,
+  type HostIdentityBundle,
+} from '@/lib/continuity/hostEnrollmentService'
 import type { ClientProductionStyleId } from '@/lib/continuity/clientPrepGuideCopy'
 import { isRealEstateGenreOrText } from '@/lib/content/contentIntent'
 
@@ -49,6 +57,8 @@ export interface ContinuityPortalSlot {
   propertyCategory?: RealEstatePropertyCategory
   /** Cardinal directions requested for interior room continuity uploads */
   compassDirections?: CompassDirection[]
+  /** Phase 1E QR host enrollment angle tag (`front_0`, `left_45`, `right_45`) */
+  hostEnrollmentAngle?: HostEnrollmentAngle
   clientDecision?: 'pending' | 'approved' | 'revision_requested'
   clientNote?: string
 }
@@ -93,6 +103,12 @@ export interface ContinuitySessionPayload {
   isRealEstate?: boolean
   /** SceneFlow Immersive Tour delivery mode preference (Stills+Audio vs Full Motion Video) */
   tourDeliveryMode?: PropertyTourDeliveryModePreference
+  /** Phase 1E: `'host_enrollment'` enables QR "Groom Once" 3-angle + voice capture mode */
+  portalMode?: 'standard' | 'host_enrollment'
+  /** Target characterId when `portalMode === 'host_enrollment'` */
+  hostEnrollmentCharacterId?: string
+  /** Requires acknowledging the mandatory Grooming/Lighting/Quiet-Room prep checklist before scan */
+  hostGroomingPrepRequired?: boolean
 }
 
 export function isRealEstateProject(
@@ -479,14 +495,21 @@ export async function createOrUpdateContinuityPortalLink(input: {
   clientGroupSlug?: string
   expiresInDays?: number
   origin: string
+  /** Phase 1E: `'host_enrollment'` adds Front + ±45° + Voice Calibration QR slots for a podcast host */
+  portalMode?: 'standard' | 'host_enrollment'
+  hostEnrollmentCharacterId?: string
+  hostEnrollmentCharacterName?: string
 }): Promise<{
   token: string
   sessionId: string
   url: string
+  qrPayloadUrl?: string
   clientMode: boolean
   allowUploads: boolean
   allowVoiceCapture: boolean
   allowVideoClips: boolean
+  portalMode: 'standard' | 'host_enrollment'
+  hostEnrollmentCharacterId?: string
   approvalStatus: ContinuitySessionPayload['approvalStatus']
   slots: ContinuityPortalSlot[]
 }> {
@@ -524,6 +547,39 @@ export async function createOrUpdateContinuityPortalLink(input: {
   const allowVideoClips =
     input.allowVideoClips !== undefined ? Boolean(input.allowVideoClips) : defaultVideoClips
   const freshSlots = extractContinuitySlotsFromProject(input.project)
+  const portalMode: 'standard' | 'host_enrollment' =
+    input.portalMode === 'host_enrollment' ? 'host_enrollment' : 'standard'
+  const vpChars = Array.isArray(projectMd.visionPhase?.characters)
+    ? (projectMd.visionPhase.characters as Array<Record<string, any>>)
+    : []
+  const resolvedHostChar =
+    portalMode === 'host_enrollment'
+      ? vpChars.find(
+          (c) => String(c.id || '') === String(input.hostEnrollmentCharacterId || '')
+        ) || vpChars[0]
+      : undefined
+  const hostCharId =
+    portalMode === 'host_enrollment'
+      ? String(input.hostEnrollmentCharacterId || resolvedHostChar?.id || 'host_primary').trim()
+      : undefined
+  const hostCharName =
+    portalMode === 'host_enrollment'
+      ? String(input.hostEnrollmentCharacterName || resolvedHostChar?.name || 'Podcast Host').trim()
+      : undefined
+  const enrollmentSlots: ContinuityPortalSlot[] =
+    portalMode === 'host_enrollment' && hostCharId && hostCharName
+      ? buildHostEnrollmentPortalSlots({
+          characterId: hostCharId,
+          characterName: hostCharName,
+          existingBundle: (resolvedHostChar?.hostIdentityBundle ||
+            null) as Partial<HostIdentityBundle> | null,
+        })
+      : []
+  const existingSlotIds = new Set(enrollmentSlots.map((s) => s.slotId))
+  const combinedFreshSlots: ContinuityPortalSlot[] =
+    portalMode === 'host_enrollment'
+      ? [...enrollmentSlots, ...freshSlots.filter((s) => !existingSlotIds.has(s.slotId))]
+      : freshSlots
   const freshPromptCards = extractScenePromptCardsFromProject(input.project)
   const realEstateFlag = isRealEstateProject(input.project)
   const existingDeliveryMode: PropertyTourDeliveryModePreference | undefined =
@@ -539,7 +595,7 @@ export async function createOrUpdateContinuityPortalLink(input: {
   if (existing) {
     const p = existing.payload
     const prevBySlot = new Map(p.slots.map((s) => [s.slotId, s]))
-    const mergedSlots = freshSlots.map((slot) => {
+    const mergedSlots = combinedFreshSlots.map((slot) => {
       const prev = prevBySlot.get(slot.slotId)
       return prev
         ? {
@@ -555,13 +611,19 @@ export async function createOrUpdateContinuityPortalLink(input: {
     const effectiveAllowVoiceCapture =
       input.allowVoiceCapture !== undefined
         ? Boolean(input.allowVoiceCapture)
-        : p.allowVoiceCapture !== false
+        : portalMode === 'host_enrollment'
+          ? true
+          : p.allowVoiceCapture !== false
     const effectiveAllowVideoClips =
       input.allowVideoClips !== undefined
         ? Boolean(input.allowVideoClips)
         : p.allowVideoClips !== undefined
           ? Boolean(p.allowVideoClips)
           : defaultVideoClips
+
+    const effectivePortalMode =
+      input.portalMode !== undefined ? portalMode : (p.portalMode ?? 'standard')
+    const effectiveHostCharId = hostCharId || p.hostEnrollmentCharacterId
 
     const nextPayload: ContinuitySessionPayload = {
       ...p,
@@ -577,6 +639,9 @@ export async function createOrUpdateContinuityPortalLink(input: {
       slots: mergedSlots,
       scenePromptCards: freshPromptCards,
       isRealEstate: realEstateFlag || Boolean(p.isRealEstate),
+      portalMode: effectivePortalMode,
+      ...(effectiveHostCharId ? { hostEnrollmentCharacterId: effectiveHostCharId } : {}),
+      ...(effectivePortalMode === 'host_enrollment' ? { hostGroomingPrepRequired: true } : {}),
       ...(existingDeliveryMode || p.tourDeliveryMode
         ? { tourDeliveryMode: p.tourDeliveryMode || existingDeliveryMode }
         : {}),
@@ -584,14 +649,27 @@ export async function createOrUpdateContinuityPortalLink(input: {
     await existing.session.update({
       payload: nextPayload as unknown as Record<string, unknown>,
     })
+    const baseUrl = `${input.origin}/share/continuity/${existing.session.token}?lang=${encodeURIComponent(locale)}`
+    const qrPayloadUrl =
+      effectivePortalMode === 'host_enrollment'
+        ? buildHostEnrollmentQrUrl({
+            origin: input.origin,
+            token: existing.session.token,
+            locale,
+            characterId: effectiveHostCharId,
+          })
+        : undefined
     return {
       token: existing.session.token,
       sessionId: existing.session.id,
-      url: `${input.origin}/share/continuity/${existing.session.token}?lang=${encodeURIComponent(locale)}`,
+      url: qrPayloadUrl || baseUrl,
+      ...(qrPayloadUrl ? { qrPayloadUrl } : {}),
       clientMode: effectiveClientMode,
       allowUploads: effectiveAllowUploads,
       allowVoiceCapture: effectiveAllowVoiceCapture,
       allowVideoClips: effectiveAllowVideoClips,
+      portalMode: effectivePortalMode,
+      ...(effectiveHostCharId ? { hostEnrollmentCharacterId: effectiveHostCharId } : {}),
       approvalStatus: nextPayload.approvalStatus,
       slots: mergedSlots,
     }
@@ -607,7 +685,7 @@ export async function createOrUpdateContinuityPortalLink(input: {
     projectTitle: input.project.title || 'Project',
     clientMode,
     allowUploads,
-    allowVoiceCapture,
+    allowVoiceCapture: portalMode === 'host_enrollment' ? true : allowVoiceCapture,
     allowVideoClips,
     locale,
     maxRounds,
@@ -615,9 +693,12 @@ export async function createOrUpdateContinuityPortalLink(input: {
     approvalStatus: 'pending_review',
     clientGroupSlug: input.clientGroupSlug?.trim() || undefined,
     brandProfileSnapshot: brandSnapshot,
-    slots: freshSlots,
+    slots: combinedFreshSlots,
     scenePromptCards: freshPromptCards,
     isRealEstate: realEstateFlag,
+    portalMode,
+    ...(hostCharId ? { hostEnrollmentCharacterId: hostCharId } : {}),
+    ...(portalMode === 'host_enrollment' ? { hostGroomingPrepRequired: true } : {}),
     ...(existingDeliveryMode ? { tourDeliveryMode: existingDeliveryMode } : {}),
   }
 
@@ -630,16 +711,29 @@ export async function createOrUpdateContinuityPortalLink(input: {
     payload: payload as unknown as Record<string, unknown>,
   })
 
+  const qrPayloadUrl =
+    portalMode === 'host_enrollment'
+      ? buildHostEnrollmentQrUrl({
+          origin: input.origin,
+          token,
+          locale,
+          characterId: hostCharId,
+        })
+      : undefined
+
   return {
     token,
     sessionId: created.id,
-    url: `${input.origin}/share/continuity/${token}?lang=${encodeURIComponent(locale)}`,
+    url: qrPayloadUrl || `${input.origin}/share/continuity/${token}?lang=${encodeURIComponent(locale)}`,
+    ...(qrPayloadUrl ? { qrPayloadUrl } : {}),
     clientMode,
     allowUploads,
-    allowVoiceCapture,
+    allowVoiceCapture: payload.allowVoiceCapture !== false,
     allowVideoClips,
+    portalMode,
+    ...(hostCharId ? { hostEnrollmentCharacterId: hostCharId } : {}),
     approvalStatus: payload.approvalStatus,
-    slots: freshSlots,
+    slots: combinedFreshSlots,
   }
 }
 
@@ -894,6 +988,27 @@ export function applyPromotedSubmissionToProjectMetadata(
       })
     }
     vp.characters = chars
+  } else if (submission.slot_type === 'host_angle') {
+    const parsedAngle = parseHostAngleSlotId(submission.slot_id)
+    const targetCharId =
+      subMeta.targetCharacterId || parsedAngle?.characterId || submission.slot_id
+    const chars = Array.isArray(vp.characters) ? vp.characters.map((c: any) => ({ ...c })) : []
+    const idx = chars.findIndex((c: any) => String(c.id || '') === targetCharId)
+    const baseChar =
+      idx >= 0
+        ? chars[idx]
+        : {
+            id: targetCharId,
+            name: submission.slot_name.split('—')[0]?.trim() || submission.slot_name,
+            description: submission.caption || '',
+          }
+    const mergedChar = mergeHostEnrollmentSubmissionIntoCharacter(baseChar, submission)
+    if (idx >= 0) {
+      chars[idx] = mergedChar
+    } else {
+      chars.push(mergedChar)
+    }
+    vp.characters = chars
   } else if (submission.slot_type === 'character_voice') {
     // slot_id may be `voice:<charId>` or `<charId>`
     const targetCharId =
@@ -942,6 +1057,15 @@ export function applyPromotedSubmissionToProjectMetadata(
         description: submission.caption || '',
         ...voicePatch,
       })
+    }
+    // Keep Phase 1E HostIdentityBundle synchronized when voice consent/calibration arrives
+    if (
+      chars[targetIdx]?.hostIdentityBundle ||
+      subMeta.hostGroomingChecklist ||
+      subMeta.consentAudioBlobUrl ||
+      subMeta.referenceSliceWavUrl
+    ) {
+      chars[targetIdx] = mergeHostEnrollmentSubmissionIntoCharacter(chars[targetIdx], submission)
     }
     if (dna) {
       const propagated = propagateEraVoiceDnaToSiblingCharacters(chars, targetIdx, dna)

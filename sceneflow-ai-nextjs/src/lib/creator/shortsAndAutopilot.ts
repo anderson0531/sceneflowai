@@ -39,15 +39,47 @@ export interface ViralShortCandidate {
   status?: 'draft' | 'rendering' | 'ready' | 'error'
 }
 
+/**
+ * Framing directive injected into 16:9 podcast host masters when vertical Shorts/Reels
+ * derivation is enabled (T4 benchmark: 16:9 renders studio backdrops at 5/5 while native
+ * 9:16 can drop the prompted studio set; single 16:9 master -> FFmpeg crop_fill cuts GPU COGS 50%).
+ */
+export const HOST_SHORTS_SAFE_ZONE_PROMPT_HINT =
+  'Keep head and shoulders cleanly centered with generous horizontal margins on left and right for crisp vertical 9:16 crop.'
+
 export function recommendShortsReframeMode(params: {
   isTalkingHead: boolean
+  isAvatarHost?: boolean
   hasScreenRecording?: boolean
   isWideAction?: boolean
 }): ShortsReframeMode {
   if (params.hasScreenRecording) return 'split_screen'
-  if (params.isTalkingHead) return 'crop_fill'
+  if (params.isAvatarHost || params.isTalkingHead) return 'crop_fill'
   if (params.isWideAction) return 'blur_pillarbox'
   return 'crop_fill'
+}
+
+export function shouldRenderHostMasterIn16x9(params: {
+  isAvatarHost: boolean
+  hasVerified9x16StudioRef?: boolean
+}): {
+  render16x9Master: boolean
+  reframeMode: ShortsReframeMode
+  rationale: string
+} {
+  if (params.isAvatarHost && !params.hasVerified9x16StudioRef) {
+    return {
+      render16x9Master: true,
+      reframeMode: 'crop_fill',
+      rationale:
+        'Render one 16:9 master (5/5 studio fidelity, avoids native 9:16 backdrop drop) and derive 9:16 via zero-credit FFmpeg crop_fill (50% GPU COGS savings).',
+    }
+  }
+  return {
+    render16x9Master: false,
+    reframeMode: 'native_9x16',
+    rationale: 'Verified 9:16 studio reference supplied for native vertical host render.',
+  }
 }
 
 export interface GlobalLanguageChannelStatus {

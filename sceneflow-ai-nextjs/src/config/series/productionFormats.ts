@@ -289,6 +289,18 @@ export const SERIES_PRODUCTION_FORMATS = [
     craft: 'Shape a hosted show with segments. Keep it conversational unless the creator explicitly describes fiction audio.',
   },
   {
+    value: 'solo_plus_ai_cohost',
+    label: 'Solo Host + AI Co-Host Podcast',
+    hint: 'One real creator host paired with a recurring AI co-host for 2-person banter',
+    placeholder:
+      'e.g., A weekly creator-economy show where the founder debates AI filmmaking trends with a sharp, skeptical recurring co-host.',
+    category: 'podcast_conversation',
+    intent: 'conversational',
+    engine: 'podcast',
+    craft:
+      'Shape a two-host banter video podcast: one real primary host paired with one recurring co-host of contrasting vocal register, alternating tight 10-second multi-cam beats (two-shot table wide, host MCU/45-degree B-cam, co-host reaction single, and 85mm close-up punchlines) inside a consistent dark-toned acoustic studio.',
+  },
+  {
     value: 'interview',
     label: 'Interview',
     hint: 'A host in conversation with a guest',

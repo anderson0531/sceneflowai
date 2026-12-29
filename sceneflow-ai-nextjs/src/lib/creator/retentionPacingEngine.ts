@@ -10,7 +10,10 @@
  */
 
 import type { SceneSegment } from '@/components/vision/scene-production/types'
-import type { VirtualCameraAngleId } from './multiCamVirtualStudio'
+import {
+  selectNextHostCameraAngle,
+  type VirtualCameraAngleId,
+} from './multiCamVirtualStudio'
 
 export type PatternInterruptType =
   | 'ffmpeg_punch_in'
@@ -29,8 +32,13 @@ export interface RetentionBeatAction {
   interruptType: PatternInterruptType | 'none'
   /** Zero-credit centered FFmpeg zoom factor (e.g. 1.12) */
   recommendedPunchInScale: number
-  /** Recommended Multi-Cam Virtual Studio angle for variety */
+  /** Recommended Multi-Cam Virtual Studio angle for variety (guaranteed != previous talking beat) */
   recommendedCameraAngle: VirtualCameraAngleId
+  /**
+   * True when this beat follows another <=10s non-EXT talking-head beat (T9 benchmark rule):
+   * enforces an intentional camera angle change to eliminate Frame-0 jump-cut distortion.
+   */
+  requiresIntentionalAngleCut?: boolean
   /** Optional editorial callout text overlay */
   graphicCalloutText?: string
   /** Optional B-roll cutaway visual suggestion */
@@ -89,6 +97,8 @@ export function analyzeSceneRetentionPacing(
   let consecutiveTalkingSec = 0
   let longestStaticStretchSec = 0
   let talkingStreakIndex = 0
+  let lastHostAngle: VirtualCameraAngleId | null = null
+  let prevWasShortNonExtHost = false
   let flaggedShots = 0
   let patternInterruptCount = 0
 
@@ -105,9 +115,12 @@ export function analyzeSceneRetentionPacing(
     const endSec = Math.round(cursor * 10) / 10
 
     const talking = isLikelyTalkingHead(seg)
+    const isExtContinuation = seg.generationMethod === 'EXT'
+    const isShortNonExtHost = talking && !isExtContinuation && durationSec <= 10.5
     let interruptType: PatternInterruptType | 'none' = 'none'
     let recommendedPunchInScale = 1.0
     let recommendedCameraAngle: VirtualCameraAngleId = 'medium_closeup'
+    let requiresIntentionalAngleCut = false
     let graphicCalloutText: string | undefined
     let brollSuggestion: string | undefined
     let reason = 'Good natural visual cut cadence.'
@@ -115,7 +128,14 @@ export function analyzeSceneRetentionPacing(
     if (talking) {
       consecutiveTalkingSec += durationSec
       longestStaticStretchSec = Math.max(longestStaticStretchSec, consecutiveTalkingSec)
-      recommendedCameraAngle = ANGLE_ROTATION[talkingStreakIndex % ANGLE_ROTATION.length]
+      recommendedCameraAngle = selectNextHostCameraAngle(
+        lastHostAngle,
+        talkingStreakIndex,
+        ANGLE_ROTATION
+      )
+      lastHostAngle = recommendedCameraAngle
+      requiresIntentionalAngleCut = prevWasShortNonExtHost && !isExtContinuation
+      prevWasShortNonExtHost = isShortNonExtHost
       const callout = extractShortCalloutPhrase(seg)
 
       if (durationSec > 12) {
@@ -151,6 +171,8 @@ export function analyzeSceneRetentionPacing(
     } else {
       consecutiveTalkingSec = 0
       talkingStreakIndex = 0
+      lastHostAngle = null
+      prevWasShortNonExtHost = false
       reason = 'Visual B-roll / action shot naturally resets viewer attention.'
     }
 
@@ -165,6 +187,7 @@ export function analyzeSceneRetentionPacing(
       interruptType,
       recommendedPunchInScale,
       recommendedCameraAngle,
+      requiresIntentionalAngleCut,
       graphicCalloutText,
       brollSuggestion,
       reason,

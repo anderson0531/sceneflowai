@@ -10,8 +10,14 @@ import {
   PACKAGING_TYPOGRAPHY_STYLES,
 } from '@/lib/creator/packagingLab'
 import {
+  buildHostPodcastVideoPrompt,
   buildMultiCamHostPlatePrompt,
+  DARK_KEY_STUDIO_PRESETS,
+  DEFAULT_HOST_STUDIO_PRESET_ID,
   DEFAULT_THREE_CAM_PACK,
+  evaluateStudioBackdropLuminance,
+  HOST_BOOM_MIC_CLEARANCE_DIRECTIVE,
+  selectNextHostCameraAngle,
   VIRTUAL_CAMERA_ANGLES,
 } from '@/lib/creator/multiCamVirtualStudio'
 import { analyzeSceneRetentionPacing } from '@/lib/creator/retentionPacingEngine'
@@ -31,7 +37,9 @@ import {
 } from '@/lib/creator/kineticCaptionsEngine'
 import {
   computeGlobalAutopilotMatrix,
+  HOST_SHORTS_SAFE_ZONE_PROMPT_HINT,
   recommendShortsReframeMode,
+  shouldRenderHostMasterIn16x9,
 } from '@/lib/creator/shortsAndAutopilot'
 import {
   DEFAULT_CREATOR_BRAND_KIT,
@@ -331,5 +339,91 @@ describe('8-Pillar SceneFlow Creator Automation Suite', () => {
     expect(enJson.creatorAutomationSpotlight?.visualProof?.goodPhotoBadge).toBeTruthy()
     expect(enJson.desktopStudioSpotlight?.cards?.length).toBe(4)
     expect(enJson.desktopStudioSpotlight?.ctaStart).toContain('{price}')
+  })
+
+  it('Podcast Host Cloning Benchmark Rules: enforces dark-key studio presets, bright-wall warning, intentional Multi-Cam alternation, Triple-Stack + Two-Host prompts, and 16:9->9:16 crop policy', () => {
+    // T1/T2: Dark-key default presets & bright-wall contrast guardrail
+    expect(Object.keys(DARK_KEY_STUDIO_PRESETS)).toHaveLength(4)
+    expect(DARK_KEY_STUDIO_PRESETS[DEFAULT_HOST_STUDIO_PRESET_ID].estimatedLuminance).toBeLessThan(0.35)
+    expect(evaluateStudioBackdropLuminance(0.24).severity).toBe('optimal')
+    const brightCheck = evaluateStudioBackdropLuminance(0.78)
+    expect(brightCheck.isTooBrightForHostClone).toBe(true)
+    expect(brightCheck.severity).toBe('warning')
+    expect(brightCheck.warningMessage).toContain('Dark-wood')
+
+    // T8/T9: Intentional Multi-Cam Alternation guarantees next angle != previous angle
+    let prevAngle = selectNextHostCameraAngle(null, 0)
+    for (let i = 1; i <= 6; i++) {
+      const nextAngle = selectNextHostCameraAngle(prevAngle, i)
+      expect(nextAngle).not.toBe(prevAngle)
+      prevAngle = nextAngle
+    }
+    expect(VIRTUAL_CAMERA_ANGLES.side_45_left.eyelineDirective).toContain('off-camera primary lens')
+
+    // Retention engine flags consecutive <=10s non-EXT host beats as requiring intentional angle cuts
+    const shortHostSegments = [
+      {
+        segmentId: 'h1',
+        sequenceIndex: 0,
+        startTime: 0,
+        endTime: 10,
+        generationMethod: 'REF',
+        dialogueLines: [{ id: 'd1', character: 'Host', line: 'Welcome back to the podcast.', covered: true }],
+      },
+      {
+        segmentId: 'h2',
+        sequenceIndex: 1,
+        startTime: 10,
+        endTime: 20,
+        generationMethod: 'REF',
+        dialogueLines: [{ id: 'd2', character: 'Host', line: 'Here is our second angle.', covered: true }],
+      },
+    ] as unknown as SceneSegment[]
+    const hostAudit = analyzeSceneRetentionPacing(shortHostSegments)
+    expect(hostAudit.actions[1].requiresIntentionalAngleCut).toBe(true)
+    expect(hostAudit.actions[1].recommendedCameraAngle).not.toBe(
+      hostAudit.actions[0].recommendedCameraAngle
+    )
+
+    // T2/T8/T13: Triple-Stack single-host prompt with boom mic clearance & gesture-dialogue sync
+    const singleHostPrompt = buildHostPodcastVideoPrompt({
+      hostToken: '@Me',
+      angle: 'side_45_left',
+      spokenDialogue: 'Three rules for authentic creator avatars.',
+      hasStudioLocationRef: true,
+      hasWardrobeRef: true,
+      includeBoomMic: true,
+      shortsSafeZone: true,
+      gestureCue: 'counting three points naturally on fingers',
+    })
+    expect(singleHostPrompt).toContain('studio location reference image')
+    expect(singleHostPrompt).toContain('wardrobe reference photo')
+    expect(singleHostPrompt).toContain(HOST_BOOM_MIC_CLEARANCE_DIRECTIVE)
+    expect(singleHostPrompt).toContain('off-camera primary lens')
+    expect(singleHostPrompt).toContain('sync the hand gestures and visual beats directly with the spoken dialogue')
+    expect(singleHostPrompt).toContain('vertical 9:16 reframing')
+
+    // T12: Two-host banter prompt cleanly separates host + co-host
+    const twoHostPrompt = buildHostPodcastVideoPrompt({
+      hostToken: '@Me',
+      angle: 'wide_desk',
+      spokenDialogue: 'Are creators ready to clone themselves?',
+      hasStudioLocationRef: true,
+      coHost: {
+        description: 'female co-host in olive blazer and glasses',
+        replyLine: 'Only if the voice stays human!',
+        voiceContrastCue: 'distinct bright female voice',
+      },
+    })
+    expect(twoHostPrompt).toContain('two-shot medium framing')
+    expect(twoHostPrompt).toContain('distinct bright female voice')
+    expect(twoHostPrompt).toContain('Only if the voice stays human!')
+
+    // T4: 16:9 Master -> 9:16 FFmpeg crop_fill default for Avatar Hosts
+    expect(recommendShortsReframeMode({ isTalkingHead: false, isAvatarHost: true })).toBe('crop_fill')
+    const masterPolicy = shouldRenderHostMasterIn16x9({ isAvatarHost: true })
+    expect(masterPolicy.render16x9Master).toBe(true)
+    expect(masterPolicy.reframeMode).toBe('crop_fill')
+    expect(HOST_SHORTS_SAFE_ZONE_PROMPT_HINT).toContain('9:16')
   })
 })

@@ -19,6 +19,7 @@ import {
   Layers,
   Loader2,
   Mic,
+  QrCode,
   RefreshCw,
   Scissors,
   Sparkles,
@@ -47,6 +48,7 @@ import {
 } from '@/lib/creator/multiCamVirtualStudio'
 import { loadLocalBrandKit, saveLocalBrandKit } from '@/lib/creator/brandKit'
 import { TextBasedRoughCutModal } from './TextBasedRoughCutModal'
+import { HostEnrollmentQrModal } from './HostEnrollmentQrModal'
 
 export interface StudioHostCharacterOption {
   id: string
@@ -300,6 +302,7 @@ export function StudioHostPresenterModal({
   >(() => loadLocalBrandKit().virtualCameraPlates || {})
   const [activeCamAngle, setActiveCamAngle] = useState<VirtualCameraAngleId | null>(null)
   const [roughCutOpen, setRoughCutOpen] = useState(false)
+  const [hostEnrollmentQrOpen, setHostEnrollmentQrOpen] = useState(false)
 
   // ---- Step 2: All 4 Voice Options ----
   const [voiceTab, setVoiceTab] = useState<'existing' | 'ai' | 'cloned' | 'mic'>(() =>
@@ -1107,6 +1110,19 @@ export function StudioHostPresenterModal({
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2">
+              {projectId && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setHostEnrollmentQrOpen(true)}
+                  title="Scan QR on mobile to capture 3-angle Front/±45° host plates & warm podcast voice calibration"
+                  className="h-7 border-cyan-500/40 bg-cyan-500/10 px-2.5 text-[11px] text-cyan-200 hover:bg-cyan-500/20"
+                >
+                  <QrCode className="mr-1.5 h-3.5 w-3.5 text-cyan-300" />
+                  QR Host Scan
+                </Button>
+              )}
               <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
                 <Globe2 className="h-3.5 w-3.5 text-indigo-400" />
                 <span>Target Stream:</span>
@@ -2113,6 +2129,16 @@ export function StudioHostPresenterModal({
             )
             setActiveVoiceSource('recorded_voice')
           }}
+        />
+      )}
+      {projectId && (
+        <HostEnrollmentQrModal
+          open={hostEnrollmentQrOpen}
+          onOpenChange={setHostEnrollmentQrOpen}
+          projectId={projectId}
+          characterId={hostCharacters[0]?.id}
+          characterName={hostCharacters[0]?.name}
+          locale={targetLanguage}
         />
       )}
     </Dialog>
