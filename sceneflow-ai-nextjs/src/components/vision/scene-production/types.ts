@@ -592,6 +592,10 @@ export interface SceneSegmentTake {
   detectedSpeechEndSec?: number
   /** Capture provenance when recorded directly inside SceneFlow Desktop Camera Studio or uploaded. */
   recordingSource?: 'desktop_camera' | 'desktop_screen' | 'desktop_pip' | 'file_upload'
+  /** Phase 2C: Layout of uploaded live/OBS/StreamYard clip so 9:16 reframing & punch-ins stay safe. */
+  uploadedClipLayout?: import('@/lib/creator/uploadedClipLayout').UploadedClipLayout
+  /** Phase 2C: Optional zero-credit FFmpeg Cloned Host PiP or 50/50 Split-Screen composite config. */
+  pipComposite?: import('@/lib/creator/uploadedClipLayout').HostPipCompositeConfig
   /** Phase 2A: Automated 720p Draft ASR + VLM Continuity QA result prior to 1080p/4K upscale. */
   draftQa?: {
     passed: boolean
@@ -633,6 +637,8 @@ export interface SegmentUploadOptions {
   durationSec?: number
   /** Provenance of uploaded or desktop-recorded clip. */
   recordingSource?: 'desktop_camera' | 'desktop_screen' | 'desktop_pip' | 'file_upload'
+  /** Phase 2C: Layout of uploaded clip (single camera, 50/50 split-screen, or screen + corner PiP host). */
+  uploadedClipLayout?: import('@/lib/creator/uploadedClipLayout').UploadedClipLayout
   /** Optional explicit capture mode override. */
   captureMode?: import('@/lib/production/productionStrategy').ShotCaptureMode
 }
@@ -854,6 +860,12 @@ export interface SceneSegment {
 
   /** Provenance when recorded via built-in Desktop Camera Studio or uploaded. */
   recordingSource?: 'desktop_camera' | 'desktop_screen' | 'desktop_pip' | 'file_upload'
+
+  /** Phase 2C: Layout of uploaded split-screen or PiP host clip (guards punch-ins & 9:16 stacking). */
+  uploadedClipLayout?: import('@/lib/creator/uploadedClipLayout').UploadedClipLayout
+
+  /** Phase 2C: Optional zero-credit FFmpeg Cloned Host PiP / Split-Screen composite overlay config. */
+  pipComposite?: import('@/lib/creator/uploadedClipLayout').HostPipCompositeConfig
 
   /** Uniform frame crop % (2–10) for uploaded videos; preserves aspect ratio */
   watermarkCropPercent?: number

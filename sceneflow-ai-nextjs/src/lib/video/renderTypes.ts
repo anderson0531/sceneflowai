@@ -357,7 +357,16 @@ export interface SceneRenderVideoSegment {
     | 'documentary_matte'
     | 'crop_fill'
     | 'split_screen'
+    | 'split_lr_stack'
+    | 'pip_br_stack'
+    | 'pip_bl_stack'
+    | 'pip_tr_stack'
+    | 'pip_tl_stack'
     | 'letterbox'
+  /** Phase 2C: Uploaded clip layout (disables unsafe punch-ins & informs smart 9:16 stacking). */
+  uploadedClipLayout?: import('@/lib/creator/uploadedClipLayout').UploadedClipLayout
+  /** Phase 2C: Optional zero-credit Cloned Host PiP / Split-Screen composite configuration. */
+  pipComposite?: import('@/lib/creator/uploadedClipLayout').HostPipCompositeConfig
   /** Optional zero-credit centered optical punch-in scale (1.02–1.35) for retention jump-cuts */
   punchInScale?: number
   /** Optional documentary lower-third title burned on live subject intro clips */
@@ -501,7 +510,16 @@ export interface SceneRenderJobSpec {
   /** Target loudness preset for final audio bus normalization. */
   loudnessTarget?: 'broadcast-24lkfs' | 'web-14lufs' | 'podcast-16lufs' | 'off'
   /** Default 9:16 portrait reframing mode when aspectRatio === '9:16'. */
-  portraitFramingMode?: 'crop_fill' | 'blur_pillarbox' | 'split_screen' | 'letterbox'
+  portraitFramingMode?:
+    | 'crop_fill'
+    | 'blur_pillarbox'
+    | 'split_screen'
+    | 'split_lr_stack'
+    | 'pip_br_stack'
+    | 'pip_bl_stack'
+    | 'pip_tr_stack'
+    | 'pip_tl_stack'
+    | 'letterbox'
   /** Enable real-time FFmpeg sidechaincompress ducking of music under speech/dialogue bus. */
   sidechainDuckMusic?: boolean
 }
@@ -612,7 +630,20 @@ export interface CreateSceneRenderJobRequest {
     audioLeadInSec?: number
     audioTailOutSec?: number
     watermarkCropPercent?: number
-    portraitFramingMode?: 'auto' | 'blur_pillarbox' | 'documentary_matte' | 'crop_fill' | 'split_screen' | 'letterbox'
+    portraitFramingMode?:
+      | 'auto'
+      | 'blur_pillarbox'
+      | 'documentary_matte'
+      | 'crop_fill'
+      | 'split_screen'
+      | 'split_lr_stack'
+      | 'pip_br_stack'
+      | 'pip_bl_stack'
+      | 'pip_tr_stack'
+      | 'pip_tl_stack'
+      | 'letterbox'
+    uploadedClipLayout?: import('@/lib/creator/uploadedClipLayout').UploadedClipLayout
+    pipComposite?: import('@/lib/creator/uploadedClipLayout').HostPipCompositeConfig
     punchInScale?: number
     lowerThirdTitle?: string
     lowerThirdSubtitle?: string
@@ -711,7 +742,16 @@ export interface CreateSceneRenderJobRequest {
   /** Target loudness preset for final audio bus normalization. */
   loudnessTarget?: 'broadcast-24lkfs' | 'web-14lufs' | 'podcast-16lufs' | 'off'
   /** Default 9:16 portrait reframing mode when aspectRatio === '9:16'. */
-  portraitFramingMode?: 'crop_fill' | 'blur_pillarbox' | 'split_screen' | 'letterbox'
+  portraitFramingMode?:
+    | 'crop_fill'
+    | 'blur_pillarbox'
+    | 'split_screen'
+    | 'split_lr_stack'
+    | 'pip_br_stack'
+    | 'pip_bl_stack'
+    | 'pip_tr_stack'
+    | 'pip_tl_stack'
+    | 'letterbox'
   /** Enable real-time FFmpeg sidechaincompress ducking of music under speech/dialogue bus. */
   sidechainDuckMusic?: boolean
 }

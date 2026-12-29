@@ -288,12 +288,60 @@ def build_punch_in_filter(raw_scale: Any) -> str:
     return f"scale=trunc(iw*{scale:.4f}/2)*2:trunc(ih*{scale:.4f}/2)*2,crop=iw/{scale:.4f}:ih/{scale:.4f},"
 
 
+PORTRAIT_REFRAME_MODES = (
+    'crop_fill',
+    'smart_crop',
+    'smart_crop_9x16',
+    'blur_pillarbox',
+    'blur_pillar',
+    'blur_pillar_9x16',
+    'split_screen',
+    'split_screen_9x16',
+    'split_lr_stack',
+    'pip_br_stack',
+    'pip_bl_stack',
+    'pip_tr_stack',
+    'pip_tl_stack',
+)
+
+COMPOSITE_UPLOADED_CLIP_LAYOUTS = {
+    'split_side_by_side',
+    'screen_with_pip_br',
+    'screen_with_pip_bl',
+    'screen_with_pip_tr',
+    'screen_with_pip_tl',
+}
+
+
+def is_composite_uploaded_layout(segment: Dict[str, Any]) -> bool:
+    """Return True when segment contains a 50/50 split or corner PiP host layout."""
+    layout = str(segment.get('uploadedClipLayout') or '').strip().lower()
+    if layout in COMPOSITE_UPLOADED_CLIP_LAYOUTS:
+        return True
+    return str(segment.get('recordingSource') or '').strip().lower() == 'desktop_pip'
+
+
 def resolve_portrait_framing_mode(
     segment: Dict[str, Any],
     default_mode: Optional[str] = None,
 ) -> str:
-    """Resolve 9:16 reframing mode ('crop_fill' | 'blur_pillarbox' | 'split_screen' | 'letterbox')."""
+    """Resolve 9:16 reframing mode, honoring Phase 2C uploaded split/PiP layouts."""
     raw = str(segment.get('portraitFramingMode') or default_mode or '').strip().lower()
+    if raw in ('split_lr_stack', 'pip_br_stack', 'pip_bl_stack', 'pip_tr_stack', 'pip_tl_stack'):
+        return raw
+
+    layout = str(segment.get('uploadedClipLayout') or '').strip().lower()
+    if layout == 'split_side_by_side' and raw in ('', 'auto', 'crop_fill', 'smart_crop', 'smart_crop_9x16', 'center_crop'):
+        return 'split_lr_stack'
+    if layout == 'screen_with_pip_br' and raw in ('', 'auto', 'crop_fill', 'smart_crop', 'smart_crop_9x16', 'center_crop'):
+        return 'pip_br_stack'
+    if layout == 'screen_with_pip_bl' and raw in ('', 'auto', 'crop_fill', 'smart_crop', 'smart_crop_9x16', 'center_crop'):
+        return 'pip_bl_stack'
+    if layout == 'screen_with_pip_tr' and raw in ('', 'auto', 'crop_fill', 'smart_crop', 'smart_crop_9x16', 'center_crop'):
+        return 'pip_tr_stack'
+    if layout == 'screen_with_pip_tl' and raw in ('', 'auto', 'crop_fill', 'smart_crop', 'smart_crop_9x16', 'center_crop'):
+        return 'pip_tl_stack'
+
     if raw in ('crop_fill', 'smart_crop', 'smart_crop_9x16', 'center_crop'):
         return 'crop_fill'
     if raw in ('blur_pillarbox', 'blur_pillar', 'blur_pillar_9x16', 'documentary_matte'):
@@ -301,6 +349,76 @@ def resolve_portrait_framing_mode(
     if raw in ('split_screen', 'split_screen_9x16'):
         return 'split_screen'
     return 'letterbox'
+
+
+def build_host_pip_composite_filter(
+    mode: str = 'pip_corner',
+    width: int = 1920,
+    height: int = 1080,
+    corner: str = 'br',
+    scale_fraction: float = 0.26,
+    margin_px: int = 28,
+    border_px: int = 4,
+) -> str:
+    """
+    Build an FFmpeg filter_complex compositing an uploaded screen/demo clip (`[0:v]`)
+    with a cloned host clip (`[1:v]`) at zero AI credits:
+    - Landscape `pip_corner`: full screen + bordered corner PiP host bubble
+    - Landscape `split_side_by_side`: 50/50 left/right hstack
+    - Portrait (`height > width`): top screen + bottom zoomed host vstack.
+    """
+    w = max(320, width - (width % 2))
+    h = max(320, height - (height % 2))
+    if h > w:
+        top_h = (h // 2) - ((h // 2) % 2)
+        bot_h = h - top_h
+        return (
+            f"[0:v]scale={w}:{top_h}:force_original_aspect_ratio=decrease,"
+            f"pad={w}:{top_h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[bg_top];"
+            f"[1:v]scale={w}:{bot_h}:force_original_aspect_ratio=increase,"
+            f"crop={w}:{bot_h},setsar=1[host_bot];"
+            f"[bg_top][host_bot]vstack=inputs=2,format=yuv420p[vout]"
+        )
+
+    if mode == 'split_side_by_side':
+        left_w = (w // 2) - ((w // 2) % 2)
+        right_w = w - left_w
+        return (
+            f"[0:v]scale={left_w}:{h}:force_original_aspect_ratio=increase,crop={left_w}:{h},setsar=1[left_pane];"
+            f"[1:v]scale={right_w}:{h}:force_original_aspect_ratio=increase,crop={right_w}:{h},setsar=1[right_pane];"
+            f"[left_pane][right_pane]hstack=inputs=2,format=yuv420p[vout]"
+        )
+
+    clamped_scale = min(0.36, max(0.18, float(scale_fraction or 0.26)))
+    margin = max(8, min(96, int(margin_px or 28)))
+    border = max(0, min(12, int(border_px or 4)))
+    raw_pip_w = int(round(w * clamped_scale))
+    pip_w = raw_pip_w - (raw_pip_w % 2)
+    raw_pip_h = int(round((pip_w * 9) / 16))
+    pip_h = raw_pip_h - (raw_pip_h % 2)
+
+    corner_norm = str(corner or 'br').strip().lower()
+    if corner_norm == 'bl':
+        overlay_xy = f"{margin}:H-h-{margin}"
+    elif corner_norm == 'tr':
+        overlay_xy = f"W-w-{margin}:{margin}"
+    elif corner_norm == 'tl':
+        overlay_xy = f"{margin}:{margin}"
+    else:
+        overlay_xy = f"W-w-{margin}:H-h-{margin}"
+
+    border_pad = (
+        f",pad=iw+{border * 2}:ih+{border * 2}:{border}:{border}:color=0x06b6d4@0.85"
+        if border > 0
+        else ""
+    )
+    return (
+        f"[0:v]scale={w}:{h}:force_original_aspect_ratio=decrease,"
+        f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[bg_base];"
+        f"[1:v]scale={pip_w}:{pip_h}:force_original_aspect_ratio=increase,"
+        f"crop={pip_w}:{pip_h},setsar=1{border_pad}[host_pip];"
+        f"[bg_base][host_pip]overlay={overlay_xy}:shortest=1,format=yuv420p[vout]"
+    )
 
 
 # Font mapping for text overlays (maps UI font names to system font names)
@@ -1230,9 +1348,9 @@ def _segment_video_filter_reason(segment: Dict[str, Any]) -> Optional[str]:
         return 'pause'
     if clamp_watermark_crop_percent(segment.get('watermarkCropPercent')) is not None:
         return 'watermark crop'
-    if clamp_punch_in_scale(segment.get('punchInScale')) is not None:
+    if clamp_punch_in_scale(segment.get('punchInScale')) is not None and not is_composite_uploaded_layout(segment):
         return 'retention punch-in'
-    if segment.get('portraitFramingMode') in ('crop_fill', 'smart_crop', 'smart_crop_9x16', 'blur_pillarbox', 'blur_pillar_9x16', 'split_screen', 'split_screen_9x16'):
+    if segment.get('portraitFramingMode') in PORTRAIT_REFRAME_MODES:
         return 'portrait reframe'
     return None
 
@@ -1270,7 +1388,10 @@ def video_stream_copy_block_reason(
     """
     if not video_segments:
         return 'no segments'
-    if aspect_ratio == '9:16' and portrait_framing_mode in ('crop_fill', 'smart_crop', 'smart_crop_9x16', 'blur_pillarbox', 'blur_pillar_9x16', 'split_screen', 'split_screen_9x16'):
+    if aspect_ratio == '9:16' and (
+        portrait_framing_mode in PORTRAIT_REFRAME_MODES
+        or any(is_composite_uploaded_layout(seg) for seg in video_segments)
+    ):
         return 'portrait reframe'
     if sidechain_duck_music:
         return 'sidechain music ducking'
@@ -1874,7 +1995,11 @@ def build_concat_ffmpeg_command(
             tpad_str = f",tpad={':'.join(tpad_clauses)},setpts=PTS-STARTPTS" if tpad_clauses else ""
 
             crop_filter = build_frame_crop_filter(segment.get('watermarkCropPercent'))
-            punch_filter = build_punch_in_filter(segment.get('punchInScale'))
+            punch_filter = (
+                ""
+                if is_composite_uploaded_layout(segment)
+                else build_punch_in_filter(segment.get('punchInScale'))
+            )
 
             trim_in = float(segment.get('videoTrimInSec') or 0)
             raw_trim_out = segment.get('videoTrimOutSec')
@@ -1923,6 +2048,56 @@ def build_concat_ffmpeg_command(
                 )
                 filter_parts.append(
                     f"[vbot_in_{i}]scale={width}:{bot_h}:force_original_aspect_ratio=increase,"
+                    f"crop={width}:{bot_h}[vbot_{i}]"
+                )
+                filter_str = (
+                    f"[vtop_{i}][vbot_{i}]vstack=inputs=2,"
+                    f"fps={fps},setsar=1,format=yuv420p{tpad_str}{fade_suffix}[v{i}]"
+                )
+            elif aspect_ratio == '9:16' and framing_mode == 'split_lr_stack':
+                # Phase 2C: 50/50 side-by-side split clip (StreamYard/Riverside) -> Left on Top, Right on Bottom
+                top_h = (height // 2) - ((height // 2) % 2)
+                bot_h = height - top_h
+                filter_parts.append(f"{pre_chain}split=2[vleft_in_{i}][vright_in_{i}]")
+                filter_parts.append(
+                    f"[vleft_in_{i}]crop=iw/2:ih:0:0,"
+                    f"scale={width}:{top_h}:force_original_aspect_ratio=increase,"
+                    f"crop={width}:{top_h}[vtop_{i}]"
+                )
+                filter_parts.append(
+                    f"[vright_in_{i}]crop=iw/2:ih:iw/2:0,"
+                    f"scale={width}:{bot_h}:force_original_aspect_ratio=increase,"
+                    f"crop={width}:{bot_h}[vbot_{i}]"
+                )
+                filter_str = (
+                    f"[vtop_{i}][vbot_{i}]vstack=inputs=2,"
+                    f"fps={fps},setsar=1,format=yuv420p{tpad_str}{fade_suffix}[v{i}]"
+                )
+            elif aspect_ratio == '9:16' and framing_mode in (
+                'pip_br_stack',
+                'pip_bl_stack',
+                'pip_tr_stack',
+                'pip_tl_stack',
+            ):
+                # Phase 2C: Screen share + corner PiP host clip (OBS/Loom) -> Wide Screen Top + Corner PiP Host Bottom
+                top_h = (height // 2) - ((height // 2) % 2)
+                bot_h = height - top_h
+                if framing_mode == 'pip_bl_stack':
+                    pip_crop = "crop=iw*0.34:ih*0.36:0:ih*0.64"
+                elif framing_mode == 'pip_tr_stack':
+                    pip_crop = "crop=iw*0.34:ih*0.36:iw*0.66:0"
+                elif framing_mode == 'pip_tl_stack':
+                    pip_crop = "crop=iw*0.34:ih*0.36:0:0"
+                else:
+                    pip_crop = "crop=iw*0.34:ih*0.36:iw*0.66:ih*0.64"
+                filter_parts.append(f"{pre_chain}split=2[vscreen_in_{i}][vpip_in_{i}]")
+                filter_parts.append(
+                    f"[vscreen_in_{i}]scale={width}:{top_h}:force_original_aspect_ratio=decrease,"
+                    f"pad={width}:{top_h}:(ow-iw)/2:(oh-ih)/2:black[vtop_{i}]"
+                )
+                filter_parts.append(
+                    f"[vpip_in_{i}]{pip_crop},"
+                    f"scale={width}:{bot_h}:force_original_aspect_ratio=increase,"
                     f"crop={width}:{bot_h}[vbot_{i}]"
                 )
                 filter_str = (

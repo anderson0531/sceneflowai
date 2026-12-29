@@ -55,6 +55,10 @@ import {
 } from './StudioHostPresenterModal'
 import { RetentionDirectorModal } from './RetentionDirectorModal'
 import { DraftClipQaBadge } from './DraftClipQaBadge'
+import {
+  UPLOADED_CLIP_LAYOUT_OPTIONS,
+  type UploadedClipLayout,
+} from '@/lib/creator/uploadedClipLayout'
 import { isLiveStudioSegment, isUncappedDurationSegment } from '@/lib/production/productionStrategy'
 import type {
   StudioHostWardrobeHint,
@@ -311,6 +315,7 @@ export function BeatVideoGallery({
   const [cameraStudioOpen, setCameraStudioOpen] = useState(false)
   const [hostPresenterOpen, setHostPresenterOpen] = useState(false)
   const [retentionModalOpen, setRetentionModalOpen] = useState(false)
+  const [uploadClipLayout, setUploadClipLayout] = useState<UploadedClipLayout>('single_host')
   const previewVideoRef = useRef<HTMLVideoElement>(null)
   const previewStageRef = useRef<HTMLDivElement>(null)
 
@@ -913,7 +918,12 @@ export function BeatVideoGallery({
                 id={`upload-video-${previewSegment.segmentId}`}
                 onChange={(event) => {
                   const file = event.target.files?.[0]
-                  if (file) onUpload(previewSegment.segmentId, file)
+                  if (file) {
+                    onUpload(previewSegment.segmentId, file, {
+                      recordingSource: 'file_upload',
+                      uploadedClipLayout: uploadClipLayout,
+                    })
+                  }
                   event.target.value = ''
                 }}
               />
@@ -1719,19 +1729,34 @@ export function BeatVideoGallery({
                     </Button>
                   )}
                   {previewSegment && onUpload && !languageStream && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-7 shrink-0 border-emerald-500/40 text-[10px] text-emerald-200 hover:bg-emerald-500/15"
-                      title="Upload clip video"
-                      onClick={() => {
-                        document.getElementById(`upload-video-${previewSegment.segmentId}`)?.click()
-                      }}
-                    >
-                      <Upload className="mr-1 h-3 w-3" />
-                      Upload
-                    </Button>
+                    <div className="inline-flex items-center gap-1 shrink-0">
+                      <select
+                        aria-label="Uploaded clip layout (Single, 50/50 Split, or Screen + PiP)"
+                        value={uploadClipLayout}
+                        onChange={(e) => setUploadClipLayout(e.target.value as UploadedClipLayout)}
+                        title="Select layout of uploaded OBS/StreamYard/Loom clip so 9:16 Shorts stack cleanly and PiP corners stay protected"
+                        className="h-7 rounded-md border border-emerald-500/35 bg-slate-900/90 px-1.5 text-[10px] text-emerald-200 focus:border-emerald-400 focus:outline-none"
+                      >
+                        {UPLOADED_CLIP_LAYOUT_OPTIONS.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.shortLabel}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 shrink-0 border-emerald-500/40 text-[10px] text-emerald-200 hover:bg-emerald-500/15"
+                        title="Upload clip video (supports single host, 50/50 split-screen, and screen + corner PiP recordings)"
+                        onClick={() => {
+                          document.getElementById(`upload-video-${previewSegment.segmentId}`)?.click()
+                        }}
+                      >
+                        <Upload className="mr-1 h-3 w-3" />
+                        Upload
+                      </Button>
+                    </div>
                   )}
                   {previewSegment && languageStream && onGenerateLanguageVersion && (
                     <Button

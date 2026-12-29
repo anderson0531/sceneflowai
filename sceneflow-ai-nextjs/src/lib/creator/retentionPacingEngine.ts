@@ -14,6 +14,7 @@ import {
   selectNextHostCameraAngle,
   type VirtualCameraAngleId,
 } from './multiCamVirtualStudio'
+import { isPunchInSafeForLayout } from './uploadedClipLayout'
 
 export type PatternInterruptType =
   | 'ffmpeg_punch_in'
@@ -115,6 +116,7 @@ export function analyzeSceneRetentionPacing(
     const endSec = Math.round(cursor * 10) / 10
 
     const talking = isLikelyTalkingHead(seg)
+    const punchInAllowed = isPunchInSafeForLayout(seg.uploadedClipLayout, seg.recordingSource)
     const isExtContinuation = seg.generationMethod === 'EXT'
     const isShortNonExtHost = talking && !isExtContinuation && durationSec <= 10.5
     let interruptType: PatternInterruptType | 'none' = 'none'
@@ -139,14 +141,16 @@ export function analyzeSceneRetentionPacing(
       const callout = extractShortCalloutPhrase(seg)
 
       if (durationSec > 12) {
-        // Long uncut studio monologue (>12s): flag for B-roll insert OR graphic callout + punch-in
+        // Long uncut studio monologue (>12s): flag for B-roll insert OR graphic callout + safe punch-in
         flaggedShots++
         patternInterruptCount++
         interruptType = callout ? 'graphic_callout' : 'broll_cutaway'
-        recommendedPunchInScale = talkingStreakIndex % 2 === 1 ? 1.12 : 1.0
+        recommendedPunchInScale = punchInAllowed && talkingStreakIndex % 2 === 1 ? 1.12 : 1.0
         graphicCalloutText = callout
         brollSuggestion = `Insert a 3–4s illustrative B-roll cutaway around ${Math.round(durationSec * 0.45)}s to break up this ${Math.round(durationSec)}s studio shot.`
-        reason = `Long ${Math.round(durationSec)}s uncut talking shot — add cutaway/callout around midpoint to hold retention.`
+        reason = punchInAllowed
+          ? `Long ${Math.round(durationSec)}s uncut talking shot — add cutaway/callout around midpoint to hold retention.`
+          : `Long ${Math.round(durationSec)}s split/PiP host clip — preserving corner PiP framing (zoom punch-in disabled); add callout or B-roll cutaway instead.`
       } else if (consecutiveTalkingSec > maxStaticSeconds && talkingStreakIndex > 0) {
         // Back-to-back 8–12s dialogue shots with no visual reset -> alternate punch-in + camera angle!
         flaggedShots++
@@ -156,11 +160,16 @@ export function analyzeSceneRetentionPacing(
           recommendedPunchInScale = 1.0
           brollSuggestion = `Cut to visual proof / B-roll for Shot #${idx + 1} (${Math.round(consecutiveTalkingSec)}s cumulative host screen time).`
           reason = `${Math.round(consecutiveTalkingSec)}s of consecutive host dialogue — B-roll cutaway resets viewer attention.`
-        } else if (talkingStreakIndex % 2 === 1) {
+        } else if (talkingStreakIndex % 2 === 1 && punchInAllowed) {
           interruptType = 'ffmpeg_punch_in'
           recommendedPunchInScale = 1.12
           graphicCalloutText = callout
           reason = `Consecutive host shot (${Math.round(consecutiveTalkingSec)}s run) — apply zero-credit 112% FFmpeg punch-in + ${recommendedCameraAngle.replace('_', ' ')} framing.`
+        } else if (talkingStreakIndex % 2 === 1 && !punchInAllowed) {
+          interruptType = callout ? 'graphic_callout' : 'virtual_angle_cut'
+          recommendedPunchInScale = 1.0
+          graphicCalloutText = callout
+          reason = `Consecutive split/PiP host clip (${Math.round(consecutiveTalkingSec)}s run) — zoom punch-in disabled to protect PiP framing; use callout or angle cut.`
         } else {
           interruptType = 'virtual_angle_cut'
           recommendedPunchInScale = 1.0

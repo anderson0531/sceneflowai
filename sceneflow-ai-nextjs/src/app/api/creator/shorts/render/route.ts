@@ -8,6 +8,11 @@ import {
   type KineticCaptionStyleId,
 } from '@/lib/creator/kineticCaptionsEngine'
 import type { ShortsReframeMode } from '@/lib/creator/shortsAndAutopilot'
+import {
+  isCompositeHostLayout,
+  resolvePortraitReframeForUploadedLayout,
+  type UploadedClipLayout,
+} from '@/lib/creator/uploadedClipLayout'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -22,6 +27,7 @@ interface RenderShortBody {
   hookBanner?: string
   spokenExcerpt?: string
   reframeMode?: ShortsReframeMode
+  uploadedClipLayout?: UploadedClipLayout
   captionStyle?: KineticCaptionStyleId
   includeCaptions?: boolean
   musicAudioUrl?: string
@@ -57,6 +63,7 @@ export async function POST(req: NextRequest) {
       hookBanner = '',
       spokenExcerpt = '',
       reframeMode = 'crop_fill',
+      uploadedClipLayout,
       captionStyle = 'hormozi_pop',
       includeCaptions = true,
       musicAudioUrl,
@@ -75,12 +82,21 @@ export async function POST(req: NextRequest) {
     const durationSec = Math.max(5, Math.min(90, (Number(endSec) || trimStart + 35) - trimStart))
     const trimEnd = trimStart + durationSec
 
+    const effectiveReframe: ShortsReframeMode =
+      reframeMode === 'crop_fill' && isCompositeHostLayout(uploadedClipLayout)
+        ? (resolvePortraitReframeForUploadedLayout(uploadedClipLayout) as ShortsReframeMode)
+        : reframeMode
+
     const ffReframe =
-      reframeMode === 'split_screen'
-        ? 'split_screen'
-        : reframeMode === 'blur_pillarbox'
-          ? 'blur_pillarbox'
-          : 'crop_fill'
+      effectiveReframe === 'split_lr_stack' ||
+      effectiveReframe === 'pip_br_stack' ||
+      effectiveReframe === 'pip_bl_stack' ||
+      effectiveReframe === 'pip_tr_stack' ||
+      effectiveReframe === 'pip_tl_stack' ||
+      effectiveReframe === 'split_screen' ||
+      effectiveReframe === 'blur_pillarbox'
+        ? effectiveReframe
+        : 'crop_fill'
 
     const textOverlays: KineticCaptionRenderOverlay[] = []
 

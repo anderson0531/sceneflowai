@@ -15,8 +15,22 @@
 
 import type { KineticCaptionStyleId } from './kineticCaptionsEngine'
 import type { YoutubePublishBundle } from '@/types/publishingAssets'
+import {
+  isCompositeHostLayout,
+  resolvePortraitReframeForUploadedLayout,
+  type UploadedClipLayout,
+} from './uploadedClipLayout'
 
-export type ShortsReframeMode = 'crop_fill' | 'split_screen' | 'blur_pillarbox' | 'native_9x16'
+export type ShortsReframeMode =
+  | 'crop_fill'
+  | 'split_screen'
+  | 'split_lr_stack'
+  | 'pip_br_stack'
+  | 'pip_bl_stack'
+  | 'pip_tr_stack'
+  | 'pip_tl_stack'
+  | 'blur_pillarbox'
+  | 'native_9x16'
 
 export interface ViralShortCandidate {
   id: string
@@ -52,7 +66,13 @@ export function recommendShortsReframeMode(params: {
   isAvatarHost?: boolean
   hasScreenRecording?: boolean
   isWideAction?: boolean
+  /** Phase 2C: Uploaded live/OBS/StreamYard split-screen or corner-PiP clip layout */
+  uploadedClipLayout?: UploadedClipLayout | null
 }): ShortsReframeMode {
+  if (isCompositeHostLayout(params.uploadedClipLayout)) {
+    const mapped = resolvePortraitReframeForUploadedLayout(params.uploadedClipLayout)
+    if (mapped !== 'letterbox') return mapped
+  }
   if (params.hasScreenRecording) return 'split_screen'
   if (params.isAvatarHost || params.isTalkingHead) return 'crop_fill'
   if (params.isWideAction) return 'blur_pillarbox'

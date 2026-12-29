@@ -7375,6 +7375,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       options?: {
         durationSec?: number
         recordingSource?: 'desktop_camera' | 'desktop_screen' | 'desktop_pip' | 'file_upload'
+        uploadedClipLayout?: import('@/lib/creator/uploadedClipLayout').UploadedClipLayout
         captureMode?: ShotCaptureMode
       }
     ) => {
@@ -7458,6 +7459,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         }
 
         const resolvedRecordingSource = options?.recordingSource ?? 'file_upload'
+        const resolvedUploadedClipLayout =
+          options?.uploadedClipLayout ??
+          (resolvedRecordingSource === 'desktop_pip' ? 'screen_with_pip_br' : undefined)
         const takeSourceLabel =
           resolvedRecordingSource === 'desktop_camera'
             ? 'Desktop Camera Studio'
@@ -7465,7 +7469,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               ? 'Desktop Screen Capture'
               : resolvedRecordingSource === 'desktop_pip'
                 ? 'Desktop Screen + Cam PiP'
-                : 'User upload'
+                : resolvedUploadedClipLayout === 'split_side_by_side'
+                  ? 'User upload (50/50 Split)'
+                  : resolvedUploadedClipLayout?.startsWith('screen_with_pip_')
+                    ? 'User upload (Screen + PiP)'
+                    : 'User upload'
 
         // Update segment with uploaded asset AND actual duration
         let nextProduction: SceneProductionData | undefined
@@ -7501,6 +7509,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 actualVideoDuration: actualVideoDuration,
                 isUserUpload: true,
                 recordingSource: resolvedRecordingSource,
+                ...(resolvedUploadedClipLayout
+                  ? { uploadedClipLayout: resolvedUploadedClipLayout }
+                  : {}),
                 ...(nextCaptureMode ? { captureMode: nextCaptureMode } : {}),
                 takes: appendSegmentTake(segment.takes, {
                   id: takeId,
@@ -7511,6 +7522,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                     : segment.activeAssetUrl || undefined,
                   durationSec: actualVideoDuration,
                   recordingSource: resolvedRecordingSource,
+                  ...(resolvedUploadedClipLayout
+                    ? { uploadedClipLayout: resolvedUploadedClipLayout }
+                    : {}),
                   status: 'COMPLETE' as const,
                   notes: `${takeSourceLabel}${actualVideoDuration ? ` (${actualVideoDuration.toFixed(1)}s)` : ''}`,
                 }),
