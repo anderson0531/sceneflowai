@@ -18,6 +18,36 @@ function splitPlanHeading(rawName: string): { title: string; subtitle: string | 
   return { title: match[1].trim(), subtitle: match[2].trim() }
 }
 
+/**
+ * Keeps CTA button labels optically centered on both 1-line and wrapped 2-line layouts
+ * (e.g. narrow 5-column desktop cards & longer localized "Request Pre-Launch Access" strings)
+ * while binding the trailing arrow to the final word so the icon never orphans on a new line.
+ */
+function renderButtonLabelWithArrow(label: string) {
+  const trimmed = label.trim()
+  const lastSpaceIdx = trimmed.lastIndexOf(' ')
+  if (lastSpaceIdx <= 0) {
+    return (
+      <span className="inline-flex items-center justify-center gap-1.5">
+        <span>{trimmed}</span>
+        <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" aria-hidden />
+      </span>
+    )
+  }
+
+  const lead = trimmed.slice(0, lastSpaceIdx)
+  const tail = trimmed.slice(lastSpaceIdx + 1)
+  return (
+    <>
+      {lead}{' '}
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <span>{tail}</span>
+        <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" aria-hidden />
+      </span>
+    </>
+  )
+}
+
 export interface PricingTierGridProps {
   onSelectTier: (tierId: string) => void
   disabled?: boolean
@@ -106,7 +136,7 @@ export function PricingTierGrid({
 
             <div className="lg:col-span-5">
               <div className="rounded-xl border border-amber-500/20 bg-slate-950/75 p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-                <div className="text-left">
+                <div className="text-left shrink-0">
                   <div className="flex items-baseline gap-2">
                     <span className="text-3xl sm:text-4xl font-bold text-white tabular-nums leading-none">
                       {formatLandingCurrency(explorerPlan.price, locale)}
@@ -125,16 +155,17 @@ export function PricingTierGrid({
                 <Button
                   onClick={() => onSelectTier('explorer')}
                   disabled={disabled || loadingTier === 'explorer'}
-                  className="w-full sm:w-auto min-h-[44px] shrink-0 justify-center whitespace-nowrap bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-110 text-slate-950 font-bold px-5 py-2.5 shadow-lg shadow-amber-500/20"
+                  className="w-full sm:w-auto h-auto min-h-[44px] justify-center whitespace-normal text-center text-sm leading-snug border-transparent bg-gradient-to-r from-amber-400 to-orange-400 hover:bg-transparent hover:text-slate-950 hover:brightness-110 text-slate-950 font-bold px-4 py-2.5 shadow-lg shadow-amber-500/20"
                 >
-                  <span>
-                    {loadingTier === 'explorer'
-                      ? t('loading')
-                      : prelaunchOnly
-                        ? requestAccessLabel
-                        : localizeUsdText(t('startTestFlight'), locale)}
+                  <span className="block w-full text-center text-balance">
+                    {renderButtonLabelWithArrow(
+                      loadingTier === 'explorer'
+                        ? t('loading')
+                        : prelaunchOnly
+                          ? requestAccessLabel
+                          : localizeUsdText(t('startTestFlight'), locale)
+                    )}
                   </span>
-                  <ArrowRight className="w-4 h-4 ml-1.5 shrink-0" aria-hidden />
                 </Button>
               </div>
             </div>
@@ -398,21 +429,23 @@ export function PricingTierGrid({
               <Button
                 onClick={() => onSelectTier(plan.id)}
                 disabled={disabled || loadingTier === plan.id}
+                data-testid={`pricing-tier-cta-${plan.id}`}
                 className={cn(
-                  'w-full min-h-[44px] py-3 font-semibold',
+                  'w-full h-auto min-h-[44px] px-3 py-2.5 whitespace-normal text-center text-sm xl:text-[13px] leading-snug font-semibold',
                   plan.popular
-                    ? 'bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-bold hover:brightness-110'
+                    ? 'border-transparent bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-bold hover:bg-transparent hover:text-slate-950 hover:brightness-110'
                     : 'bg-gray-800 border border-gray-700 text-white hover:bg-gray-700'
                 )}
               >
-                <span>
-                  {loadingTier === plan.id
-                    ? t('loading')
-                    : prelaunchOnly
-                      ? requestAccessLabel
-                      : t('getStarted')}
+                <span className="block w-full text-center text-balance">
+                  {renderButtonLabelWithArrow(
+                    loadingTier === plan.id
+                      ? t('loading')
+                      : prelaunchOnly
+                        ? requestAccessLabel
+                        : t('getStarted')
+                  )}
                 </span>
-                <ArrowRight className="w-4 h-4 ml-2 shrink-0" aria-hidden />
               </Button>
             </motion.div>
           )

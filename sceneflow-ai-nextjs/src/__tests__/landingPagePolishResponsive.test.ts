@@ -119,6 +119,45 @@ describe('Landing Page Polish, Responsive UI & 5-Stage Pipeline', () => {
     }
   })
 
+  it('centers and wraps the Most Popular Operator Pro ("Request Pre-Launch Access") and sibling plan CTA labels without Button h-9 / whitespace-nowrap overflow', () => {
+    const onSelectTier = vi.fn()
+    renderElement(
+      React.createElement(
+        NextIntlClientProvider,
+        { locale: 'en', messages: enMessages },
+        React.createElement(PricingTierGrid, { onSelectTier })
+      )
+    )
+
+    const ctaButtons = Array.from(
+      container?.querySelectorAll('button[data-testid^="pricing-tier-cta-"]') ?? []
+    )
+    expect(ctaButtons.length).toBeGreaterThanOrEqual(5)
+
+    for (const btn of ctaButtons) {
+      const classes = btn.className.split(/\s+/)
+      expect(classes, `${btn.getAttribute('data-testid')} should override Button whitespace-nowrap`).not.toContain(
+        'whitespace-nowrap'
+      )
+      expect(classes, `${btn.getAttribute('data-testid')} should override Button fixed h-9`).not.toContain('h-9')
+      expect(classes).toContain('whitespace-normal')
+      expect(classes).toContain('h-auto')
+      expect(classes).toContain('text-center')
+      expect(classes).toContain('leading-snug')
+      expect((btn.textContent ?? '').trim().length).toBeGreaterThan(4)
+    }
+
+    // Operator Pro — White-Label Business (Most Popular plan)
+    const operatorProBtn = container?.querySelector('button[data-testid="pricing-tier-cta-pro"]')
+    expect(operatorProBtn).toBeTruthy()
+    const proClasses = (operatorProBtn?.className ?? '').split(/\s+/)
+    expect(proClasses).toContain('border-transparent')
+    expect(proClasses).toContain('hover:text-slate-950')
+    expect(proClasses).not.toContain('hover:text-white')
+    expect(proClasses).not.toContain('border-slate-700')
+    expect(operatorProBtn?.textContent?.trim()).toBe('Request Pre-Launch Access')
+  })
+
   it('illustrates the 5-Stage Pipeline (1. Prep -> 2. Sound -> 3. Visuals -> 4. Review -> 5. Deliver) directly in Act 02 and wires stage click handoff', () => {
     const onToggleDeepDive = vi.fn()
     const onSelectPipelineStage = vi.fn()
