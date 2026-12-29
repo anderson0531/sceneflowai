@@ -16,9 +16,11 @@ export const VEO_DIALOGUE_EXTENSION_SPLIT_SEC = 12
 export const VEO_ABSOLUTE_CLIP_MAX_SEC = 15
 
 /**
- * Benchmarked natural podcast pacing targets for 10s Reference / Avatar / FTV clips
- * (calibrated from the Flow Avatar T1/T6 benchmark: <= 17 spoken words / <= 38 syllables
- * prevents subtle speech acceleration on technical terms and leaves natural breath room).
+ * Benchmarked natural podcast pacing targets when rendering 10s clips (Google Flow UI cap,
+ * FTV clips, or SceneFlow's current 10s default — NOT an inherent Avatar model limit, as
+ * Vertex Omni non-FTV already supports 15s and scales to 30s via planHostAvatarDialogueSplits).
+ * Calibrated from the Flow Avatar T1/T6 benchmark: <= 17 spoken words / <= 38 syllables
+ * prevents subtle speech acceleration on technical terms and leaves natural breath room.
  */
 export const AVATAR_10S_MAX_SPOKEN_WORDS = 17
 export const AVATAR_10S_MAX_SYLLABLES = 38
@@ -409,10 +411,12 @@ export function planDialogueLineSplits(
 }
 
 /**
- * Plan natural podcast host dialogue splits calibrated to Reference / Avatar clip ceilings:
+ * Plan natural podcast host dialogue splits calibrated to the active clip duration ceiling
+ * (note: 10s is a Google Flow UI / FTV cap, NOT an Avatar use limit — Vertex Omni non-FTV
+ * already supports 15s and upcoming releases scale to 30s):
  * - 10s clip: <= 17 spoken words / ~38 syllables (~8.0–8.5s spoken target, T1/T6 benchmark)
  * - 10s two-host banter: ~7.5s spoken target (~18 words split across turn-taking, T12)
- * - 15s / 30s future clips: scales cleanly without changing caller contracts.
+ * - 15s / 30s API clips: scales cleanly without changing caller contracts.
  */
 export function planHostAvatarDialogueSplits(
   fullText: string,
