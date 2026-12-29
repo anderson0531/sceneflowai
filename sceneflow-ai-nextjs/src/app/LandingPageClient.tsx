@@ -18,6 +18,7 @@ import type { ProductionStageId } from '@/config/landing/sceneProductionLine'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
 import { DesktopCameraStudioSpotlightStrip } from '@/components/landing/DesktopCameraStudioSpotlightStrip'
+import { HostAvatarContinuitySpotlight } from '@/components/landing/HostAvatarContinuitySpotlight'
 import { CreatorAutomationSuiteSpotlight } from '@/components/landing/CreatorAutomationSuiteSpotlight'
 import { StudioAcademyGuaranteeStrip } from '@/components/landing/StudioAcademyGuaranteeStrip'
 import PricingCredits from '@/components/landing/PricingCredits'
@@ -136,6 +137,7 @@ export default function LandingPageClient() {
           { id: 'how-it-works-steps', label: trAct('howItWorks.quickLinks.threeSteps', '3-Step Workflow') },
           { id: 'full-walkthrough-proof', label: trAct('howItWorks.quickLinks.fullWalkthrough', 'Live Concept → Promo Proof') },
           { id: 'desktop-camera-studio', label: trAct('howItWorks.quickLinks.recordingStudio', 'Recording & 2K Host') },
+          { id: 'host-avatar-continuity', label: trAct('howItWorks.quickLinks.hostAvatars', 'Host & Agent Avatars') },
           { id: 'creator-automation-suite', label: trAct('howItWorks.quickLinks.creatorAutomation', 'Creator Automation') },
           { id: 'credit-pricing', label: trAct('howItWorks.quickLinks.creditPricing', 'Credit Pricing') },
         ]}
@@ -163,6 +165,9 @@ export default function LandingPageClient() {
 
       {/* BUILT-IN DESKTOP CAMERA, TELEPROMPTER & 2K HOST STUDIO — 1080p WebGL Recording + Zero-Retake Host Plates */}
       <DesktopCameraStudioSpotlightStrip />
+
+      {/* GROOM ONCE, FILM FOREVER — Digital Host & Agent Avatar Continuity (Live QR 3-Angle + Coming Soon Vertex Avatar Preview) */}
+      <HostAvatarContinuitySpotlight context="home" />
 
       {/* 8-PILLAR CREATOR AUTOMATION SUITE — Anti-Slop 2K Packaging Lab, 3-Cam Virtual Studio, Retention Director, Rough-Cut, Captions, 9:16 Shorts & Global Autopilot */}
       <CreatorAutomationSuiteSpotlight />

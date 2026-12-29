@@ -18,6 +18,7 @@ import { Header } from '@/app/components/Header'
 import { FinalCTA } from '@/app/components/FinalCTA'
 import { Footer } from '@/app/components/Footer'
 import { VideoServicesSpotlightSection } from '@/components/landing/VideoServicesSpotlightSection'
+import { HostAvatarContinuitySpotlight } from '@/components/landing/HostAvatarContinuitySpotlight'
 import PricingCredits from '@/components/landing/PricingCredits'
 import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSection'
 import { AttributionCapture } from '@/components/marketing/AttributionCapture'
@@ -307,6 +308,9 @@ export function VspSolutionPage() {
           </div>
         </div>
       </section>
+
+      {/* Digital Agent & Memoir Host Continuity — QR Scan Once + Coming Soon Next-Gen Vertex Avatar Preview */}
+      <HostAvatarContinuitySpotlight context="vsp" />
 
       {/* Refocused Existing Full White-Label Vertical Playbooks & Proof */}
       <VideoServicesSpotlightSection />

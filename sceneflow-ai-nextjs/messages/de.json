@@ -2618,7 +2618,8 @@
         "studioAtlas": "Interaktiver Studio-Atlas",
         "recordingStudio": "Aufnahme & 2K-Host",
         "creatorAutomation": "Creator-Automatisierung",
-        "creditPricing": "Credits & Preise"
+        "creditPricing": "Credits & Preise",
+        "hostAvatars": "Host- & Makler-Avatare"
       }
     }
   },
@@ -6784,5 +6785,49 @@
     },
     "showMorePillars": "Alle 8 Automatisierungen anzeigen",
     "showFewerPillars": "Die Top 4 anzeigen"
+  },
+  "hostAvatarSpotlight": {
+    "ariaLabel": "Einmal stylen, eine ganze Staffel drehen — Digitale Host- & Makler-Avatar-Kontinuität",
+    "liveBadge": "Jetzt Live · QR 3-Winkel-Scan & Voice Cloning",
+    "comingSoonBadge": "Demnächst · Next-Gen Vertex Avatar Vorschau",
+    "headlineLead": "Einmal stylen. Eine ganze Staffel drehen —",
+    "headlineAccent": "Mit deinem exakten Gesicht & deiner Stimme.",
+    "subtitle": "Schluss mit ständigen Lichtchecks, Kamera-Setups und endlosen Retakes. Ein einziger 30-Sekunden-QR-Scan per Smartphone genügt für Multi-Cam-Podcasts, Immobilien-Rundgänge mit Maklern und einwilligungsgeprüfte Familien-Memoiren—nativ entwickelt für Google Vertex AI.",
+    "liveTierTitle": "Jetzt im Studio verfügbar",
+    "liveTierItems": [
+      "QR-Mobilaufnahme (0° Frontal + ±45° Seitenprofile + natürliche Sprachkalibrierung)",
+      "2K-Multi-Cam-Virtual-Studio, Upload-Unterstützung für OBS/StreamYard Split- & PiP-Clips sowie automatische 720p-Draft-QA"
+    ],
+    "comingSoonTierTitle": "Demnächst · Next-Gen Vertex Avatar",
+    "comingSoonTierItems": [
+      "Regiefähiges Schauspiel mit exaktem Gesicht & echter Stimme—natürliche Pausen, dezentes Lachen und dialogsynchrone Gestik",
+      "Studio-Sets & Outfits pro Folge aus einem einzigen Scan wechseln, saubere 2-Host-Dialoge ohne Stimmenvermischung und 15–30s-Takes"
+    ],
+    "personas": [
+      {
+        "id": "creators",
+        "tag": "Keine Retakes · Multi-Cam",
+        "title": "Podcast-Hosts & Social Creators",
+        "description": "Einmal für die ganze Staffel vorbereiten. Steuere Pausen, Schmunzeln und 45°-B-Cam-Schnitte per Skript—oder lade StreamYard/OBS Split- & PiP-Clips hoch und ergänze geklonte Hooks & 9:16-Shorts."
+      },
+      {
+        "id": "realEstate",
+        "tag": "1 Scan → 50 Objekte",
+        "title": "Immobilienmakler & VSP-Agenturen",
+        "description": "Scanne Makler einmal per QR und produziere Dutzende Objekt-Intros, Markt-Updates und Käufer-Touren in 70 Sprachen mit echtem Gesicht und echter Stimme—ohne erneute Drehtermine."
+      },
+      {
+        "id": "memoirs",
+        "tag": "Einwilligungsgeprüftes Vermächtnis",
+        "title": "Video-Memoiren & Familiengeschichten",
+        "description": "Mit ausdrücklicher mündlicher Einwilligung werden echte Stimme und Ausstrahlung eines Familienmitglieds einmal erfasst, um persönliche Einführungen und Kapitel in bleibende Dokumentationen einzuweben."
+      }
+    ],
+    "safeguardTitle": "Privat & einwilligungsgeprüft ab Werk:",
+    "safeguardBody": "Jede Host-, Makler- und Familienidentität erfordert eine ausdrückliche mündliche Stimm- und Bild-Einwilligung, bleibt privat in deinem Continuity Vault isoliert und wird niemals extern geteilt. Auf First-Party Google Cloud Vertex AI.",
+    "ctaStart": "Studio starten ({price})",
+    "ctaPrelaunch": "Vorabzugang anfragen",
+    "ctaVsp": "VSP-Lösungen entdecken",
+    "ctaCreators": "Creator Studio entdecken"
   }
 }

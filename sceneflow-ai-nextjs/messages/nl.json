@@ -2618,7 +2618,8 @@
         "studioAtlas": "Interactieve Studio-atlas",
         "recordingStudio": "Opname & 2K-host",
         "creatorAutomation": "Creator-automatisering",
-        "creditPricing": "Credits & prijzen"
+        "creditPricing": "Credits & prijzen",
+        "hostAvatars": "Host- & Makelaar-Avatars"
       }
     }
   },
@@ -6784,5 +6785,49 @@
     },
     "showMorePillars": "Toon alle 8 automatiseringen",
     "showFewerPillars": "Toon top 4"
+  },
+  "hostAvatarSpotlight": {
+    "ariaLabel": "Één keer klaarmaken, een heel seizoen opnemen — Digitale Host- & Makelaar-Avatar Continuïteit",
+    "liveBadge": "Nu Live · QR 3-Hoeken Scan & Stemklonen",
+    "comingSoonBadge": "Binnenkort · Next-Gen Vertex Avatar Preview",
+    "headlineLead": "Één Keer Klaarmaken. Een Heel Seizoen Filmen —",
+    "headlineAccent": "Met Jouw Exacte Gezicht & Stem.",
+    "subtitle": "Sla herhaalde belichtingschecks, camerasetups en eindeloze retakes over. Registreer één keer via een mobiele QR-scan van 30 seconden voor multi-cam podcasts, makelaarstours en familiememoires met geverifieerde toestemming—native gebouwd voor Google Vertex AI.",
+    "liveTierTitle": "Nu Live in de Studio",
+    "liveTierItems": [
+      "Mobiele QR-opname (0° frontaal + ±45° zijprofielen + warme spraakkalibratie)",
+      "2K Multi-Cam Virtual Studio, ondersteuning voor geüploade OBS/StreamYard Split- & PiP-clips en automatische 720p Draft QA"
+    ],
+    "comingSoonTierTitle": "Binnenkort · Next-Gen Vertex Avatar",
+    "comingSoonTierItems": [
+      "Regisseerbaar acteerwerk met jouw echte gezicht en stem—natuurlijke pauzes, subtiele lachjes en dialogisch gesynchroniseerde gebaren",
+      "Wissel studio’s en outfits per aflevering vanuit één scan, storingsvrije 2-host gesprekken en ononderbroken takes van 15–30s"
+    ],
+    "personas": [
+      {
+        "id": "creators",
+        "tag": "Geen Retakes · Multi-Cam",
+        "title": "Podcasthosts & Social Creators",
+        "description": "Maak je één keer klaar voor het hele seizoen. Regisseer pauzes, glimlachen en 45° B-cam shots vanuit het script—of upload StreamYard/OBS Split- & PiP-clips met gekloonde hooks en 9:16 Shorts."
+      },
+      {
+        "id": "realEstate",
+        "tag": "1 Scan → 50 Woningen",
+        "title": "Makelaars & VSP-Bureaus",
+        "description": "Scan een makelaar één keer via QR en lever tientallen woningintro’s, marktupdates en kopertours in 70 talen met exact gezicht en stem—zonder nieuwe opnamedagen te plannen."
+      },
+      {
+        "id": "memoirs",
+        "tag": "Erfgoed met Toestemming",
+        "title": "Videomemoires & Familieverhalen",
+        "description": "Leg met uitdrukkelijke gesproken toestemming één keer de authentieke stem en aanwezigheid van een familielid vast voor warme introducties en vertelde hoofdstukken in een familiedocumentaire."
+      }
+    ],
+    "safeguardTitle": "Privé & Geverifieerd met Toestemming:",
+    "safeguardBody": "Elke host-, makelaar- en familie-identiteit vereist uitdrukkelijke gesproken stem- en beeldtoestemming, blijft geïsoleerd in jouw privé Continuity Vault en wordt nooit extern gedeeld. Gebouwd op Google Cloud Vertex AI.",
+    "ctaStart": "Start Studio ({price})",
+    "ctaPrelaunch": "Vraag Voorvertoning Aan",
+    "ctaVsp": "Ontdek VSP-Oplossingen",
+    "ctaCreators": "Ontdek Creator Studio"
   }
 }

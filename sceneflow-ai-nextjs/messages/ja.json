@@ -2618,7 +2618,8 @@
         "studioAtlas": "インタラクティブ・スタジオ・アトラス",
         "recordingStudio": "録画・2Kホスト",
         "creatorAutomation": "クリエイター・オートメーション",
-        "creditPricing": "クレジット料金"
+        "creditPricing": "クレジット料金",
+        "hostAvatars": "ホスト＆エージェントアバター"
       }
     }
   },
@@ -6784,5 +6785,49 @@
     },
     "showMorePillars": "8件のオートメーションをすべて表示",
     "showFewerPillars": "上位4件を表示"
+  },
+  "hostAvatarSpotlight": {
+    "ariaLabel": "一度の身支度で1シーズン丸ごと撮影 — ホスト＆エージェントアバター連続性",
+    "liveBadge": "提供中 · QR 3アングル撮影＆音声クローン",
+    "comingSoonBadge": "近日公開 · 次世代 Vertex Avatar プレビュー",
+    "headlineLead": "身支度は一度だけ。1シーズン丸ごと撮影 —",
+    "headlineAccent": "あなた自身の顔と声で。",
+    "subtitle": "毎回の照明調整、カメラ設定、撮り直しから解放されます。30秒のスマホQRスキャンで一度登録すれば、マルチカメラのポッドキャスト、不動産エージェント案内、同意確認済みのファミリー記録映像まで対応—Google Vertex AI 向けにネイティブ設計。",
+    "liveTierTitle": "スタジオで今すぐ利用可能",
+    "liveTierItems": [
+      "QR「一度で完了」モバイル撮影（正面0°＋左右±45°プレート＋自然な音声キャリブレーション）",
+      "2Kマルチカメラ仮想スタジオ、OBS/StreamYardの分割・PiP動画アップロード対応、720p自動QA検査"
+    ],
+    "comingSoonTierTitle": "近日公開 · 次世代 Vertex Avatar",
+    "comingSoonTierItems": [
+      "本人の顔と声で演技を直接演出—自然な間、微笑み・含み笑い、セリフと同期したハンドジェスチャー",
+      "1回のスキャンでスタジオ背景や衣装を自在に変更、声混じりゼロの2人掛け合い、15〜30秒の連続テイク"
+    ],
+    "personas": [
+      {
+        "id": "creators",
+        "tag": "撮り直しゼロ · マルチカメラ",
+        "title": "ポッドキャスト司会者＆クリエイター",
+        "description": "身支度はシーズン初めに一度だけ。間や笑い、45°のBカメラ切り替えを台本から指示でき、StreamYard/OBSの分割・PiP録画にも冒頭フックや9:16ショートを組み合わせられます。"
+      },
+      {
+        "id": "realEstate",
+        "tag": "1回の登録 → 50物件",
+        "title": "不動産エージェント＆VSP事業者",
+        "description": "担当者をQRで一度登録するだけで、数十件の物件紹介イントロ、市況アップデート、70言語の購入者向けツアーを本人の顔と声で制作—再撮影の調整は不要です。"
+      },
+      {
+        "id": "memoirs",
+        "tag": "同意確認済みの記録継承",
+        "title": "ビデオメモワール＆家族の記録",
+        "description": "明確な音声同意のもとご家族本来の声と表情を一度記録し、温かな導入メッセージや語り章を永続的な家族ドキュメンタリーへ織り込みます。"
+      }
+    ],
+    "safeguardTitle": "プライバシー保護と明確な同意設計：",
+    "safeguardBody": "すべてのホスト・担当者・ご家族のアイデンティティは明示的な音声・肖像同意を必須とし、専用のContinuity Vault内に完全分離して保管され、外部アカウントと共有されることはありません。Google Cloud Vertex AI 基盤で構築。",
+    "ctaStart": "スタジオを開始 ({price})",
+    "ctaPrelaunch": "先行アクセスを申請",
+    "ctaVsp": "VSP向け機能を見る",
+    "ctaCreators": "クリエイタースタジオを見る"
   }
 }

@@ -2618,7 +2618,8 @@
         "studioAtlas": "Atlante interattivo dello studio",
         "recordingStudio": "Registrazione e host 2K",
         "creatorAutomation": "Automazione per creator",
-        "creditPricing": "Prezzi e crediti"
+        "creditPricing": "Prezzi e crediti",
+        "hostAvatars": "Avatar Host e Agenti"
       }
     }
   },
@@ -6784,5 +6785,49 @@
     },
     "showMorePillars": "Mostra tutte le 8 automazioni",
     "showFewerPillars": "Mostra i primi 4"
+  },
+  "hostAvatarSpotlight": {
+    "ariaLabel": "Preparati una volta, registra un’intera stagione — Continuità Avatar Host e Agenti",
+    "liveBadge": "Disponibile Ora · Scansione QR 3 Angoli e Voce Clonata",
+    "comingSoonBadge": "In Arrivo · Anteprima Vertex Avatar di Nuova Generazione",
+    "headlineLead": "Preparati Una Volta. Registra Un’Intera Stagione —",
+    "headlineAccent": "Con il Tuo Volto e la Tua Voce Esatti.",
+    "subtitle": "Basta ripetere luci, inquadrature e ciak infiniti. Registrati una sola volta con una scansione QR mobile di 30 secondi per podcast multicamera, presentazioni immobiliari e memorie di famiglia con consenso verificato—progettato nativamente per Google Vertex AI.",
+    "liveTierTitle": "Disponibile Ora in Studio",
+    "liveTierItems": [
+      "Cattura mobile QR \"Preparati una volta\" (fronte 0° + profili ±45° + calibrazione vocale naturale)",
+      "Studio Virtuale Multicamera 2K, supporto per clip Split e PiP caricati da OBS/StreamYard e QA automatico in 720p"
+    ],
+    "comingSoonTierTitle": "In Arrivo · Vertex Avatar di Nuova Generazione",
+    "comingSoonTierItems": [
+      "Recitazione dirigibile con il tuo volto e la tua voce reali—pause naturali, sorrisi accennati e gesti sincronizzati al parlato",
+      "Cambia studio e abbigliamento per episodio da un’unica scansione, dialoghi a 2 host senza sovrapposizioni vocali e riprese continue di 15–30s"
+    ],
+    "personas": [
+      {
+        "id": "creators",
+        "tag": "Zero Ciak Ripetuti · Multicamera",
+        "title": "Host di Podcast e Creator Social",
+        "description": "Preparati una volta per tutta la stagione. Dirigi pause, sorrisi e stacchi a 45° dallo script—oppure carica clip Split e PiP da StreamYard/OBS abbinati a hook clonati e Shorts 9:16."
+      },
+      {
+        "id": "realEstate",
+        "tag": "1 Scansione → 50 Immobili",
+        "title": "Agenti Immobiliari e VSP",
+        "description": "Scansiona un agente una sola volta via QR e genera decine di intro immobiliari, aggiornamenti di mercato e tour in 70 lingue con il suo volto e la sua voce reali senza nuovi set."
+      },
+      {
+        "id": "memoirs",
+        "tag": "Memoria con Consenso Verificato",
+        "title": "Video Memorie e Storie di Famiglia",
+        "description": "Con consenso vocale esplicito, cattura una sola volta la voce e la presenza autentiche di un familiare per intrecciare introduzioni affettuose e capitoli narrati in documentari di famiglia."
+      }
+    ],
+    "safeguardTitle": "Privato e Verificato con Consenso:",
+    "safeguardBody": "Ogni identità di host, agente o familiare richiede consenso esplicito per voce e immagine, rimane isolata nel tuo Continuity Vault privato e non viene mai condivisa con account esterni. Basato su Google Cloud Vertex AI.",
+    "ctaStart": "Avvia Studio ({price})",
+    "ctaPrelaunch": "Richiedi Accesso Anticipato",
+    "ctaVsp": "Esplora Soluzioni VSP",
+    "ctaCreators": "Esplora Studio Creator"
   }
 }

@@ -339,6 +339,12 @@ describe('8-Pillar SceneFlow Creator Automation Suite', () => {
     expect(enJson.creatorAutomationSpotlight?.visualProof?.goodPhotoBadge).toBeTruthy()
     expect(enJson.desktopStudioSpotlight?.cards?.length).toBe(4)
     expect(enJson.desktopStudioSpotlight?.ctaStart).toContain('{price}')
+    expect(landingSrc).toContain('HostAvatarContinuitySpotlight')
+    expect(creatorsSrc).toContain('HostAvatarContinuitySpotlight')
+    const vspSrc = readRepoFile('src/components/marketing/VspSolutionPage.tsx')
+    expect(vspSrc).toContain('HostAvatarContinuitySpotlight')
+    expect(enJson.hostAvatarSpotlight?.personas?.length).toBe(3)
+    expect(enJson.hostAvatarSpotlight?.ctaStart).toContain('{price}')
   })
 
   it('Podcast Host Cloning Benchmark Rules: enforces dark-key studio presets, bright-wall warning, intentional Multi-Cam alternation, Triple-Stack + Two-Host prompts, and 16:9->9:16 crop policy', () => {

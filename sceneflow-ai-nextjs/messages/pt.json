@@ -2620,7 +2620,8 @@
         "studioAtlas": "Atlas de Estúdio Interativo",
         "recordingStudio": "Gravação e Host 2K",
         "creatorAutomation": "Automação para Criadores",
-        "creditPricing": "Preços e créditos"
+        "creditPricing": "Preços e créditos",
+        "hostAvatars": "Avatares de Apresentador e Corretor"
       }
     }
   },
@@ -6786,5 +6787,49 @@
     },
     "showMorePillars": "Mostrar todas as 8 automações",
     "showFewerPillars": "Mostrar os 4 melhores"
+  },
+  "hostAvatarSpotlight": {
+    "ariaLabel": "Continuidade de Avatares Digitais de Apresentador e Corretor: prepare-se uma vez, grave a temporada inteira",
+    "liveBadge": "Disponível Agora · Escaneamento QR 3 Ângulos e Clonagem de Voz",
+    "comingSoonBadge": "Em Breve · Prévia Vertex Avatar de Nova Geração",
+    "headlineLead": "Prepare-se Uma Vez. Grave Uma Temporada Inteira —",
+    "headlineAccent": "Com Seu Rosto e Voz Exatos.",
+    "subtitle": "Elimine ajustes repetidos de iluminação, enquadramento e regravações. Cadastre-se uma vez com um escaneamento QR móvel de 30 segundos para podcasts multicâmera, tours imobiliários com corretores e memórias familiares com consentimento verificado, nativo para Google Vertex AI.",
+    "liveTierTitle": "Disponível Agora no Estúdio",
+    "liveTierItems": [
+      "Captura móvel QR \"Prepare-se Uma Vez\" (frente 0° + laterais ±45° + calibração de voz falada)",
+      "Estúdio Virtual Multicâmera 2K, suporte a clipes Split e PiP enviados do OBS/StreamYard e QA automático em 720p"
+    ],
+    "comingSoonTierTitle": "Em Breve · Vertex Avatar de Nova Geração",
+    "comingSoonTierItems": [
+      "Atuação dirigível com seu rosto e voz exatos: pausas naturais, risos sutis e gestos sincronizados com a fala",
+      "Troque estúdios e figurinos por episódio a partir de um único escaneamento, bate-papo de 2 apresentadores sem mistura de voz e tomadas contínuas de 15–30s"
+    ],
+    "personas": [
+      {
+        "id": "creators",
+        "tag": "Zero Regravações · Multicâmera",
+        "title": "Apresentadores de Podcast e Criadores",
+        "description": "Arrume-se uma vez para a temporada toda. Dirija pausas, risos e cortes a 45° direto do roteiro—ou envie clipes Split e PiP do StreamYard/OBS com ganchos clonados e Shorts 9:16."
+      },
+      {
+        "id": "realEstate",
+        "tag": "1 Escaneamento → 50 Imóveis",
+        "title": "Corretores de Imóveis e VSPs",
+        "description": "Escaneie um corretor uma vez via QR e entregue dezenas de apresentações de imóveis, atualizações de mercado e tours em 70 idiomas com rosto e voz exatos sem agendar novas filmagens."
+      },
+      {
+        "id": "memoirs",
+        "tag": "Legado com Consentimento",
+        "title": "Memórias em Vídeo e Histórias de Família",
+        "description": "Com consentimento falado explícito, capture uma única vez a voz e presença autênticas de um familiar para criar introduções acolhedoras e capítulos narrados em documentários inesquecíveis."
+      }
+    ],
+    "safeguardTitle": "Privado e Verificado por Consentimento:",
+    "safeguardBody": "Cada identidade de apresentador, corretor ou familiar exige consentimento explícito de voz e imagem, fica isolada no seu Cofre de Continuidade privado e nunca é compartilhada com contas externas. Construído sobre Google Cloud Vertex AI.",
+    "ctaStart": "Abrir Estúdio ({price})",
+    "ctaPrelaunch": "Solicitar Acesso Antecipado",
+    "ctaVsp": "Explorar Soluções VSP",
+    "ctaCreators": "Explorar Estúdio de Criadores"
   }
 }

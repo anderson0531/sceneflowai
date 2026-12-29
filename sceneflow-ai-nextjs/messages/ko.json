@@ -2618,7 +2618,8 @@
         "studioAtlas": "인터랙티브 스튜디오 아틀라스",
         "recordingStudio": "녹화 및 2K 호스트",
         "creatorAutomation": "크리에이터 자동화",
-        "creditPricing": "크레딧 요금"
+        "creditPricing": "크레딧 요금",
+        "hostAvatars": "호스트 및 에이전트 아바타"
       }
     }
   },
@@ -6784,5 +6785,49 @@
     },
     "showMorePillars": "자동화 8개 모두 보기",
     "showFewerPillars": "상위 4개 표시"
+  },
+  "hostAvatarSpotlight": {
+    "ariaLabel": "한 번의 준비로 시즌 전체 촬영 — 호스트 및 에이전트 아바타 연속성",
+    "liveBadge": "지금 사용 가능 · QR 3각도 스캔 & 음성 복제",
+    "comingSoonBadge": "출시 예정 · 차세대 Vertex Avatar 프리뷰",
+    "headlineLead": "한 번만 준비하세요. 시즌 전체를 촬영합니다 —",
+    "headlineAccent": "당신의 실제 얼굴과 목소리 그대로.",
+    "subtitle": "매번 반복되는 조명 세팅, 카메라 구도, 끝없는 재촬영을 끝내세요. 30초 모바일 QR 스캔 한 번으로 멀티캠 팟캐스트, 부동산 에이전트 투어, 동의 검증된 가족 회고록까지 제작합니다—Google Vertex AI 네이티브 아키텍처.",
+    "liveTierTitle": "스튜디오에서 지금 바로 사용",
+    "liveTierItems": [
+      "QR \"한 번 준비\" 모바일 캡처 (정면 0° + 좌우 ±45° 플레이트 + 자연스러운 음성 캘리브레이션)",
+      "2K 멀티캠 가상 스튜디오, OBS/StreamYard 분할·PiP 업로드 클립 지원 및 720p 자동 드래프트 QA"
+    ],
+    "comingSoonTierTitle": "출시 예정 · 차세대 Vertex Avatar",
+    "comingSoonTierItems": [
+      "내 얼굴과 목소리로 직접 연출하는 연기—자연스러운 휴지, 미소 섞인 웃음, 대사와 동기화된 손동작",
+      "단 한 번의 스캔으로 스튜디오와 의상 교체, 음성 섞임 없는 2인 진행, 15–30초 연속 테이크"
+    ],
+    "personas": [
+      {
+        "id": "creators",
+        "tag": "재촬영 제로 · 멀티캠",
+        "title": "팟캐스트 호스트 & 소셜 크리에이터",
+        "description": "시즌 전체를 위해 한 번만 단장하세요. 대본에서 휴지·웃음·45° B캠 컷을 바로 연출하거나, StreamYard/OBS 분할·PiP 클립을 업로드해 복제 인트로 훅과 9:16 쇼츠로 완성하세요."
+      },
+      {
+        "id": "realEstate",
+        "tag": "1회 스캔 → 50개 매물",
+        "title": "부동산 에이전트 & VSP 에이전시",
+        "description": "QR로 에이전트를 한 번만 스캔하면 추가 촬영 일정 없이도 수십 개의 매물 인트로, 시장 브리핑, 70개 언어 바이어 투어를 본인의 얼굴과 목소리로 제작할 수 있습니다."
+      },
+      {
+        "id": "memoirs",
+        "tag": "동의 검증된 가족 유산",
+        "title": "비디오 회고록 & 가족 이야기",
+        "description": "명시적인 음성 동의를 바탕으로 가족의 진솔한 목소리와 모습을 한 번 기록해, 따뜻한 인사와 내레이션 챕터를 소장용 가족 다큐멘터리에 담아냅니다."
+      }
+    ],
+    "safeguardTitle": "설계 단계부터 프라이빗 & 동의 검증:",
+    "safeguardBody": "모든 호스트·에이전트·가족 아이덴티티는 명시적 음성·초상 동의를 필수 요구하며, 개인 Continuity Vault 내부에 격리 저장되어 외부 계정과 절대 공유되지 않습니다. Google Cloud Vertex AI 기반.",
+    "ctaStart": "스튜디오 시작 ({price})",
+    "ctaPrelaunch": "사전 출시 액세스 신청",
+    "ctaVsp": "VSP 솔루션 보기",
+    "ctaCreators": "크리에이터 스튜디오 보기"
   }
 }

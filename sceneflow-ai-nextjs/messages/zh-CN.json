@@ -2620,7 +2620,8 @@
         "studioAtlas": "交互式工作室图集",
         "recordingStudio": "录制与 2K 主持人",
         "creatorAutomation": "创作者自动化",
-        "creditPricing": "积分与定价"
+        "creditPricing": "积分与定价",
+        "hostAvatars": "主持人与经纪人数字分身"
       }
     }
   },
@@ -6786,5 +6787,49 @@
     },
     "showMorePillars": "显示全部 8 个自动化流程",
     "showFewerPillars": "显示前 4 项"
+  },
+  "hostAvatarSpotlight": {
+    "ariaLabel": "一次妆造，拍摄整季 — 主持人与经纪人数字分身连贯性",
+    "liveBadge": "现已上线 · QR 三角度扫描与声音克隆",
+    "comingSoonBadge": "即将推出 · 新一代 Vertex Avatar 预览",
+    "headlineLead": "一次妆造，拍摄整季 —",
+    "headlineAccent": "精准还原你的容貌与声音。",
+    "subtitle": "告别反复布光、机位调试与无尽重拍。只需一次 30 秒手机扫码录入，即可驱动多机位播客、房产经纪人导览与经授权确认的家庭回忆录——基于 Google Vertex AI 原生架构打造。",
+    "liveTierTitle": "工作室现已上线",
+    "liveTierItems": [
+      "QR「一次妆造」手机采集（0° 正面 + ±45° 侧面人像 + 语音校准）",
+      "2K 多机位虚拟演播室、支持上传 OBS/StreamYard 分屏与画中画（PiP）片段以及 720p 自动质检"
+    ],
+    "comingSoonTierTitle": "即将推出 · 新一代 Vertex Avatar",
+    "comingSoonTierItems": [
+      "用你的真实容貌与声线演绎可导演的表演——自然停顿、会心轻笑与台词同步的手势表达",
+      "一次扫描即可自由切换演播室与每期服装、零串音双人对话以及 15–30 秒连续长镜头"
+    ],
+    "personas": [
+      {
+        "id": "creators",
+        "tag": "零重拍 · 多机位",
+        "title": "播客主理人与社媒创作者",
+        "description": "整季只需整理一次仪容。直接通过脚本导演停顿、轻笑与 45° 侧机位切换——或上传 StreamYard/OBS 分屏与 PiP 直播片段，自动衔接分身开场钩子与 9:16 竖屏短视频。"
+      },
+      {
+        "id": "realEstate",
+        "tag": "1 次扫描 → 50 套房源",
+        "title": "房产经纪人与视频服务商 (VSP)",
+        "description": "通过二维码为经纪人扫描一次，即可用其真实容貌与声音批量生成数十条房源开场、市场播报与 70 种语言买家导览，无需反复预约拍摄。"
+      },
+      {
+        "id": "memoirs",
+        "tag": "授权认证传承",
+        "title": "视频回忆录与家族故事",
+        "description": "在明确语音授权下，一次采集家人的真实声线与神态，将温暖的开场寄语与旁白章节融入珍藏级家庭纪录片。"
+      }
+    ],
+    "safeguardTitle": "隐私隔离与授权验证：",
+    "safeguardBody": "每位主持人、经纪人及家庭成员的数字身份均需明确口头声音与肖像授权，严格隔离存储于您的专属连贯性保险库，绝不跨账号共享。基于第一方 Google Cloud Vertex AI 构建。",
+    "ctaStart": "启动工作室 ({price})",
+    "ctaPrelaunch": "申请预发布体验",
+    "ctaVsp": "探索 VSP 方案",
+    "ctaCreators": "探索创作者工作室"
   }
 }

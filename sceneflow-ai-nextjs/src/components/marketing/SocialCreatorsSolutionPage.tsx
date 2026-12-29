@@ -19,6 +19,7 @@ import { FinalCTA } from '@/app/components/FinalCTA'
 import { Footer } from '@/app/components/Footer'
 import { IndieCreatorMonetizationSection } from '@/components/landing/IndieCreatorMonetizationSection'
 import { DesktopCameraStudioSpotlightStrip } from '@/components/landing/DesktopCameraStudioSpotlightStrip'
+import { HostAvatarContinuitySpotlight } from '@/components/landing/HostAvatarContinuitySpotlight'
 import { CreatorAutomationSuiteSpotlight } from '@/components/landing/CreatorAutomationSuiteSpotlight'
 import { CreatorProductionSpectrumSection } from '@/components/marketing/CreatorProductionSpectrumSection'
 import { SeriesToPromoWalkthroughSection } from '@/components/landing/SeriesToPromoWalkthroughSection'
@@ -214,6 +215,7 @@ export function SocialCreatorsSolutionPage() {
 
       {/* Built-In Desktop Camera, Teleprompter, Continuity Sets & Broadcast Voice Studio */}
       <DesktopCameraStudioSpotlightStrip hideCreatorsLink />
+      <HostAvatarContinuitySpotlight context="creators" />
       <CreatorAutomationSuiteSpotlight hideCreatorsLink />
 
       {/* Interactive Mix Dial, 60-Min Showrunner Timeline & Editorial Illustration Trust */}

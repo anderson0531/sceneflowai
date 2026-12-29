@@ -140,6 +140,7 @@ export const LANDING_ACTS_COPY = {
       fullWalkthrough: 'Live Concept → Promo Proof',
       threeSteps: '3-Step Workflow',
       recordingStudio: 'Recording & 2K Host',
+      hostAvatars: 'Host & Agent Avatars',
       creatorAutomation: 'Creator Automation',
       creditPricing: 'Credit Pricing',
       storyboard: '30-Min Storyboard',
@@ -1679,4 +1680,54 @@ export const CREATOR_AUTOMATION_SPOTLIGHT_COPY = {
   ctaCreators: 'Explore Creator Studio',
   ctaStart: 'Launch Creator Suite ({price})',
   ctaPrelaunch: 'Request Pre-Launch Access',
+} as const
+
+export const HOST_AVATAR_SPOTLIGHT_COPY = {
+  ariaLabel: 'Groom Once, Film Forever Digital Host and Agent Avatar Continuity',
+  liveBadge: 'Live Now · QR 3-Angle Scan & Voice Clone',
+  comingSoonBadge: 'Coming Soon · Next-Gen Vertex Avatar Preview',
+  headlineLead: 'Groom Once. Film an Entire Season —',
+  headlineAccent: 'With Your Exact Face & Voice.',
+  subtitle:
+    'Skip repeat lighting checks, camera framing, and endless retakes. Enroll once via a 30-second mobile QR scan to power multi-cam podcasts, real estate agent walkthroughs, and consent-verified family memoirs—architected natively for Google Vertex AI.',
+  liveTierTitle: 'Live Now in Studio',
+  liveTierItems: [
+    'QR "Groom Once" mobile capture (0° front + ±45° side plates + spoken voice calibration)',
+    '2K Multi-Cam Virtual Studio, uploaded OBS/StreamYard Split & PiP clip support, and 720p Draft QA',
+  ],
+  comingSoonTierTitle: 'Coming Soon · Next-Gen Vertex Avatar',
+  comingSoonTierItems: [
+    'Directable acting in your exact face & voice—natural pauses, subtle chuckles, and gesture-synced delivery',
+    'Swap studios & episode wardrobes from one scan, zero-bleed 2-host banter, and 15–30s continuous takes',
+  ],
+  personas: [
+    {
+      id: 'creators',
+      tag: 'Zero Retakes · Multi-Cam',
+      title: 'Podcast Hosts & Social Creators',
+      description:
+        'Prep once for the whole season. Direct pauses, chuckles, and 45° B-cam cuts from script—or upload live StreamYard/OBS split & PiP clips and wrap them with cloned hooks and 9:16 Shorts.',
+    },
+    {
+      id: 'realEstate',
+      tag: '1 Scan → 50 Listings',
+      title: 'Real Estate Agents & VSPs',
+      description:
+        'Scan an agent or broker once via QR and deliver dozens of listing walkthrough intros, market updates, and 70-language buyer tours in their exact face and voice—without scheduling repeat shoots.',
+    },
+    {
+      id: 'memoirs',
+      tag: 'Consent-Verified Legacy',
+      title: 'Video Memoirs & Family Stories',
+      description:
+        'With explicit spoken consent, capture a family member’s authentic voice and presence once to weave warm personal introductions and narrated chapters into heirloom documentary keepsakes.',
+    },
+  ],
+  safeguardTitle: 'Private & Consent-Verified by Design:',
+  safeguardBody:
+    'Every host, agent, and family identity requires explicit spoken voice & likeness consent, remains isolated inside your private Continuity Vault, and is never shared across external accounts. Built on first-party Google Cloud Vertex AI.',
+  ctaStart: 'Launch Studio ({price})',
+  ctaPrelaunch: 'Request Pre-Launch Access',
+  ctaVsp: 'Explore VSP Solutions',
+  ctaCreators: 'Explore Creator Studio',
 } as const

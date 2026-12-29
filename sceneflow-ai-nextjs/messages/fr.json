@@ -2618,7 +2618,8 @@
         "studioAtlas": "Atlas de studio interactif",
         "recordingStudio": "Enregistrement et hôte 2K",
         "creatorAutomation": "Automatisation pour les créateurs",
-        "creditPricing": "Tarifs et crédits"
+        "creditPricing": "Tarifs et crédits",
+        "hostAvatars": "Avatars Présentateur & Agent"
       }
     }
   },
@@ -6784,5 +6785,49 @@
     },
     "showMorePillars": "Afficher les 8 automatisations",
     "showFewerPillars": "Afficher les 4 premiers"
+  },
+  "hostAvatarSpotlight": {
+    "ariaLabel": "Préparez-vous une fois, filmez toute une saison — Continuité d’Avatars Présentateur & Agent",
+    "liveBadge": "Disponible · Scan QR 3 Angles & Clonage Vocal",
+    "comingSoonBadge": "Bientôt · Aperçu Vertex Avatar Nouvelle Génération",
+    "headlineLead": "Préparez-vous Une Fois. Filmez Toute Une Saison —",
+    "headlineAccent": "Avec Votre Visage et Votre Voix Exacts.",
+    "subtitle": "Oubliez les réglages d’éclairage répétés, les cadrages et les prises ratées. Un seul scan QR mobile de 30 secondes alimente vos podcasts multicaméras, visites immobilières d’agents et mémoires familiales avec consentement vérifié—conçu nativement pour Google Vertex AI.",
+    "liveTierTitle": "Disponible Dès Aujourd’hui dans le Studio",
+    "liveTierItems": [
+      "Capture mobile QR « Préparez-vous une fois » (face 0° + profils ±45° + calibration vocale naturelle)",
+      "Studio Virtuel Multicaméra 2K, prise en charge des clips Split & PiP importés d’OBS/StreamYard et QA automatique 720p"
+    ],
+    "comingSoonTierTitle": "Bientôt · Vertex Avatar Nouvelle Génération",
+    "comingSoonTierItems": [
+      "Jeu d’acteur dirigeable avec votre vrai visage et votre voix—pauses naturelles, sourires discrets et gestes synchronisés au dialogue",
+      "Changez de studio et de tenue par épisode depuis un seul scan, duos à 2 animateurs sans mélange de voix et plans continus de 15–30 s"
+    ],
+    "personas": [
+      {
+        "id": "creators",
+        "tag": "Zéro Reprise · Multicaméra",
+        "title": "Animateurs de Podcast & Créateurs",
+        "description": "Préparez-vous une seule fois pour toute la saison. Dirigez pauses, rires légers et plans B à 45° depuis le script—ou importez vos clips Split/PiP StreamYard/OBS avec accroches clonées et Shorts 9:16."
+      },
+      {
+        "id": "realEstate",
+        "tag": "1 Scan → 50 Biens",
+        "title": "Agents Immobiliers & Agences VSP",
+        "description": "Scannez un agent une seule fois par QR pour générer des dizaines d’intros de biens, bilans marché et visites acheteurs en 70 langues avec son visage et sa voix exacts, sans nouveau tournage."
+      },
+      {
+        "id": "memoirs",
+        "tag": "Patrimoine avec Consentement",
+        "title": "Mémoires Vidéo & Histoires Familiales",
+        "description": "Avec consentement oral explicite, capturez une fois la voix et la présence authentiques d’un proche pour intégrer des introductions chaleureuses et chapitres narrés dans un film familial."
+      }
+    ],
+    "safeguardTitle": "Privé et Vérifié par Consentement :",
+    "safeguardBody": "Chaque identité d’animateur, d’agent ou de proche exige un consentement oral explicite pour la voix et l’image, reste isolée dans votre Coffre de Continuité privé et n’est jamais partagée hors de votre compte. Propulsé par Google Cloud Vertex AI.",
+    "ctaStart": "Lancer le Studio ({price})",
+    "ctaPrelaunch": "Demander un Accès Anticipé",
+    "ctaVsp": "Découvrir les Solutions VSP",
+    "ctaCreators": "Découvrir le Studio Créateurs"
   }
 }

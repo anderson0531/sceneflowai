@@ -2620,7 +2620,8 @@
         "studioAtlas": "Atlas de estudio interactivo",
         "recordingStudio": "Grabación y anfitrión 2K",
         "creatorAutomation": "Automatización para creadores",
-        "creditPricing": "Precios y créditos"
+        "creditPricing": "Precios y créditos",
+        "hostAvatars": "Avatares de Anfitrión y Agente"
       }
     }
   },
@@ -6786,5 +6787,49 @@
     },
     "showMorePillars": "Mostrar las 8 automatizaciones",
     "showFewerPillars": "Mostrar los 4 mejores"
+  },
+  "hostAvatarSpotlight": {
+    "ariaLabel": "Continuidad de Avatares Digitales de Anfitrión y Agente: arréglate una vez, graba toda la temporada",
+    "liveBadge": "Disponible Ahora · Escaneo QR 3 Ángulos y Clonación de Voz",
+    "comingSoonBadge": "Próximamente · Vista Previa de Vertex Avatar",
+    "headlineLead": "Arréglate Una Vez. Graba Toda Una Temporada —",
+    "headlineAccent": "Con Tu Rostro y Voz Exactos.",
+    "subtitle": "Evita repetir pruebas de iluminación, encuadres y tomas fallidas. Regístrate una vez con un escaneo QR móvil de 30 segundos para crear podcasts multicámara, recorridos inmobiliarios con agentes y memorias familiares con consentimiento verificado, diseñado de forma nativa para Google Vertex AI.",
+    "liveTierTitle": "Disponible Ahora en el Estudio",
+    "liveTierItems": [
+      "Captura móvil QR \"Arréglate Una Vez\" (frente 0° + perfiles ±45° + calibración de voz hablada)",
+      "Estudio Virtual Multicámara 2K, soporte para clips subidos Split y PiP de OBS/StreamYard y QA automático en 720p"
+    ],
+    "comingSoonTierTitle": "Próximamente · Vertex Avatar de Nueva Generación",
+    "comingSoonTierItems": [
+      "Actuación dirigible con tu rostro y voz exactos: pausas naturales, risas sutiles y gestos sincronizados con el diálogo",
+      "Cambia de estudio y vestuario por episodio desde un solo escaneo, diálogo de 2 anfitriones sin mezcla de voces y tomas continuas de 15–30 s"
+    ],
+    "personas": [
+      {
+        "id": "creators",
+        "tag": "Cero Repeticiones · Multicámara",
+        "title": "Anfitriones de Podcast y Creadores",
+        "description": "Arréglate una vez para toda la temporada. Dirige pausas, sonrisas y planos B a 45° desde el guion, o sube clips en vivo divididos o PiP de StreamYard/OBS con ganchos clonados y Shorts 9:16."
+      },
+      {
+        "id": "realEstate",
+        "tag": "1 Escaneo → 50 Propiedades",
+        "title": "Agentes Inmobiliarios y Agencias VSP",
+        "description": "Escanea a un agente una vez por QR y produce decenas de introducciones de propiedades, reportes de mercado y recorridos en 70 idiomas con su rostro y voz exactos sin agendar más rodajes."
+      },
+      {
+        "id": "memoirs",
+        "tag": "Legado con Consentimiento",
+        "title": "Videomemorias e Historias Familiares",
+        "description": "Con consentimiento hablado explícito, captura una sola vez la voz y presencia auténticas de un ser querido para integrar introducciones cálidas y capítulos narrados en documentales familiares."
+      }
+    ],
+    "safeguardTitle": "Privado y Verificado por Consentimiento:",
+    "safeguardBody": "Cada identidad de anfitrión, agente o familiar requiere consentimiento explícito de voz e imagen, permanece aislada en tu Bóveda de Continuidad privada y nunca se comparte con cuentas externas. Desarrollado sobre Google Cloud Vertex AI.",
+    "ctaStart": "Iniciar Estudio ({price})",
+    "ctaPrelaunch": "Solicitar Acceso Anticipado",
+    "ctaVsp": "Explorar Soluciones VSP",
+    "ctaCreators": "Explorar Estudio de Creadores"
   }
 }
