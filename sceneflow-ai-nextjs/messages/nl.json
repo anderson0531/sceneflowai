@@ -2513,7 +2513,7 @@
   "hero": {
     "eyebrow": "AI FILM- & VIDEOPRODUCTIESTUDIO · CREATORS & WHITE-LABEL AANBIEDERS",
     "headline": "Regisseer Lange AI-Films & Klantvideo’s — Geautomatiseerd van Script tot 4K.",
-    "subheadline": "Eén studio met vergrendelde continuïteit van script tot 4K-master in 70+ talen. Produceer eigen films en series als Creator — of run een 100% white-label videobedrijf voor klanten.",
+    "subheadline": "Het orkestratie- en automatiseringsplatform voor langlopende videoproducties met 200–300+ shots: films, series en klantproducties. Verbind Seriebeheer, Blueprint-optimalisatie, Audience Resonance, Production Agent, Flow Director en Screening Room in 70+ talen.",
     "ctaPrimaryLaunch": "Start Studio ($9)",
     "ctaSupportingLine": "De alles-in-één studio om je verhalen te creëren, te exporteren en te verspreiden. Download een master en verstuur deze waarheen je maar wilt — of publiceer langere versies en hoofdstukken op {longForm} en promoot trailers op {shorts}.",
     "ctaNetworkInvite": "Uitmuntende projecten kunnen zich aanmelden voor het SceneFlow-netwerk, dat uitsluitend op uitnodiging toegankelijk is.",
@@ -2606,9 +2606,9 @@
     },
     "howItWorks": {
       "actNumber": "Akte 2",
-      "eyebrow": "Hoe SceneFlow werkt",
-      "headline": "Automatische piloot van script tot 4K-master — met regie per shot.",
-      "summary": "Ga in minder dan 30 minuten van concept naar een deelbaar 16:9-storyboard, laat scènes automatisch produceren en verfijn elk shot wanneer je precisie wenst.",
+      "eyebrow": "Orkestratie & Automatisering voor Langlopende Producties",
+      "headline": "Orkestreer 200–300 Shots Automatisch — Met Regiecontrole per Shot.",
+      "summary": "Ga verder dan losse clip-prompts. Beheer volledige series, optimaliseer concepten in Blueprint, toets tempo met Audience Resonance, draai parallelle Production Agent-golven, controleer continuïteit in Flow Director en review in Screening Room.",
       "quickLinks": {
         "fullWalkthrough": "Liveconcept → Promoproef",
         "threeSteps": "Werkstroom in drie stappen",
@@ -2619,7 +2619,8 @@
         "recordingStudio": "Opname & 2K-host",
         "creatorAutomation": "Creator-automatisering",
         "creditPricing": "Credits & prijzen",
-        "hostAvatars": "Host- & Makelaar-Avatars"
+        "hostAvatars": "Host- & Makelaar-Avatars",
+        "longformOrchestration": "200–300 Shot Orkestratie"
       }
     }
   },
@@ -6829,5 +6830,70 @@
     "ctaPrelaunch": "Vraag Voorvertoning Aan",
     "ctaVsp": "Ontdek VSP-Oplossingen",
     "ctaCreators": "Ontdek Creator Studio"
+  },
+  "longformOrchestration": {
+    "ariaLabel": "Langlopende videoproductie-orkestratie en automatisering voor 200 tot 300 shots",
+    "eyebrow": "Voorbij Losse Clipgenerators · Gebouwd voor 200–300+ Shots",
+    "headlineLead": "Clipgenerators lossen 1 shot op.",
+    "headlineAccent": "SceneFlow orkestreert 200–300.",
+    "subtitle": "Iedereen kan met AI een script schrijven en een paar losse clips prompten. Bij een echte serie, documentaire of klantfilm van 200–300 shots stort handmatig prompten in door afwijkingen, retakes en spreadsheetchaos. SceneFlow is het orkestratie- en automatiseringsplatform dat generatieve video omzet in een complete studio.",
+    "manualTitle": "Los AI-Script + Afzonderlijke Clipgenerators",
+    "manualBadge": "Onwerkbaar Boven ~20 Shots",
+    "manualPoints": [
+      "Handmatig prompts kopiëren over 200–300 shots zonder vaste Seriebijbel of cast-vergrendeling",
+      "Afwijkende gezichten, kleding, decors en vlak tempo pas zichtbaar nadat rendercredits op zijn",
+      "Losse audiosporen, blinde herpogingen en rommelige bestandslinks in plaats van gestructureerde review"
+    ],
+    "platformTitle": "SceneFlow Langlopend Productieplatform",
+    "platformBadge": "Geautomatiseerde 200–300+ Shot Studio",
+    "platformPoints": [
+      "Seriebeheer & Continuity Vault houden cast, locaties, kleding en canon over hele seizoenen vast",
+      "Blueprint-optimalisatie + Audience Resonance in de productie valideren verhaal en tempo vóór 4K-kosten",
+      "Production Agent, Flow Director & Screening Room automatiseren batches, shot-QA en klantoplevering"
+    ],
+    "chainTitle": "Eén Verbonden Orkestratie-Stack van 6 Pijlers",
+    "pillars": [
+      {
+        "id": "series",
+        "step": "01",
+        "title": "Seriebeheer",
+        "description": "Seriebijbel over meerdere afleveringen, verhaallijnen & gedeelde Continuity Vault."
+      },
+      {
+        "id": "blueprint",
+        "step": "02",
+        "title": "Blueprint-optimalisatie",
+        "description": "Zet ruwe ideeën snel om in gestructureerde scripts, gescoorde treatments & 16:9-storyboards."
+      },
+      {
+        "id": "resonance",
+        "step": "03",
+        "title": "Audience Resonance",
+        "description": "Tempo-, emotieboog- en retentiescores direct ingebouwd in elke productiescène."
+      },
+      {
+        "id": "agent",
+        "step": "04",
+        "title": "Production Agent",
+        "description": "Parallelle batches voor dialoog, voice-over, SFX, muziek, stills & 720p-concepten op volgorde."
+      },
+      {
+        "id": "flowDirector",
+        "step": "05",
+        "title": "Flow Director",
+        "description": "Visuele continuïteits-QA per shot, gerichte pickups & 0-credit Mixer-correcties vóór 4K."
+      },
+      {
+        "id": "screeningRoom",
+        "step": "06",
+        "title": "Screening Room",
+        "description": "Review met tijdstempels, white-label klantportalen, 70+ talen nasynchronisatie & 4K-master."
+      }
+    ],
+    "thesisLead": "Generatieve modellen zijn de camera en filmrol —",
+    "thesisBody": "SceneFlow is de geautomatiseerde productiestudio die 200–300 shots orkestreert van eerste concept tot 4K-master.",
+    "ctaStart": "Start Studio ({price})",
+    "ctaPrelaunch": "Toegang vóór de lancering aanvragen",
+    "ctaWalkthrough": "Bekijk Concept → Master Bewijs"
   }
 }

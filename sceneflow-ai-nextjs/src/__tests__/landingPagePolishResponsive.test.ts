@@ -12,6 +12,7 @@ import enMessages from '../../messages/en.json'
 import { LANDING_TRANSLATE_LANGUAGES } from '@/config/landingTranslateLanguages'
 import { mergeMessages } from '@/i18n/mergeMessages'
 import { PricingTierGrid } from '@/components/landing/PricingTierGrid'
+import { LongformOrchestrationSpotlight } from '@/components/landing/LongformOrchestrationSpotlight'
 import { HowItWorksThreeStepSection } from '@/components/landing/HowItWorksThreeStepSection'
 import { SceneProductionLineSection } from '@/components/landing/SceneProductionLineSection'
 import { DualTrackGatewayStrip } from '@/components/landing/DualTrackGatewayStrip'
@@ -156,6 +157,44 @@ describe('Landing Page Polish, Responsive UI & 5-Stage Pipeline', () => {
     expect(proClasses).not.toContain('hover:text-white')
     expect(proClasses).not.toContain('border-slate-700')
     expect(operatorProBtn?.textContent?.trim()).toBe('Request Pre-Launch Access')
+  })
+
+  it('renders LongformOrchestrationSpotlight contrasting 1-shot clip generators vs 200-300 shot orchestration across all 14 locales without truncate', () => {
+    const src = readSource('src/components/landing/LongformOrchestrationSpotlight.tsx')
+    expect(src).not.toContain('truncate')
+
+    renderElement(
+      React.createElement(
+        NextIntlClientProvider,
+        { locale: 'en', messages: enMessages },
+        React.createElement(LongformOrchestrationSpotlight)
+      )
+    )
+
+    const section = container?.querySelector('[data-testid="longform-orchestration-spotlight"]')
+    expect(section).toBeTruthy()
+    const text = section?.textContent ?? ''
+    expect(text).toContain('200–300')
+    expect(text).toContain('Series Management')
+    expect(text).toContain('Blueprint Optimization')
+    expect(text).toContain('Audience Resonance')
+    expect(text).toContain('Production Agent')
+    expect(text).toContain('Flow Director')
+    expect(text).toContain('Screening Room')
+
+    for (const { code } of LANDING_TRANSLATE_LANGUAGES) {
+      renderElement(
+        React.createElement(
+          NextIntlClientProvider,
+          { locale: code, messages: loadMergedMessages(code) },
+          React.createElement(LongformOrchestrationSpotlight)
+        )
+      )
+      const locSection = container?.querySelector('[data-testid="longform-orchestration-spotlight"]')
+      expect(locSection, `${code} LongformOrchestrationSpotlight`).toBeTruthy()
+      expect((locSection?.querySelector('h2')?.textContent ?? '').trim().length).toBeGreaterThan(8)
+      expect(locSection?.querySelectorAll('h3').length).toBe(6)
+    }
   })
 
   it('illustrates the 5-Stage Pipeline (1. Prep -> 2. Sound -> 3. Visuals -> 4. Review -> 5. Deliver) directly in Act 02 and wires stage click handoff', () => {

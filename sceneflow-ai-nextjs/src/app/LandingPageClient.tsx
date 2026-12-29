@@ -7,6 +7,7 @@ import { Header } from './components/Header'
 import { ImaginePossibilitiesHero } from '@/components/landing/ImaginePossibilitiesHero'
 import { AudiencePathwaysSection } from '@/components/landing/AudiencePathwaysSection'
 import { LandingActDivider } from '@/components/landing/LandingActDivider'
+import { LongformOrchestrationSpotlight } from '@/components/landing/LongformOrchestrationSpotlight'
 import { SeriesToPromoWalkthroughSection } from '@/components/landing/SeriesToPromoWalkthroughSection'
 import { HowItWorksThreeStepSection } from '@/components/landing/HowItWorksThreeStepSection'
 import StudioGuidedTourSection from '@/components/landing/StudioGuidedTourSection'
@@ -118,22 +119,23 @@ export default function LandingPageClient() {
       {/* ACT 2 · PLAYABLE PROOF — 6 Formats Built on One Continuity Engine */}
       <ProductionExamplesSection />
 
-      {/* ACT 3 · HOW SCENEFLOW AUTOMATION WORKS — Audience Resonance, Concurrent Agent & Flow Director QA */}
+      {/* ACT 3 · HOW SCENEFLOW AUTOMATION WORKS — Longform 200-300 Shot Orchestration, Audience Resonance, Production Agent, Flow Director & Screening Room */}
       <LandingActDivider
         id="how-it-works"
         actNumber={trAct('howItWorks.actNumber', 'How It Works')}
-        eyebrow={trAct('howItWorks.eyebrow', 'Automated Production Studio')}
+        eyebrow={trAct('howItWorks.eyebrow', 'Longform Production Orchestration & Automation')}
         headline={trAct(
           'howItWorks.headline',
-          'Autopilot From Script to 4K Master — With Shot-by-Shot Director Control.'
+          'Orchestrate 200–300 Shots Automatically — With Shot-by-Shot Director Control.'
         )}
         summary={trAct(
           'howItWorks.summary',
-          'Optimize scripts with Audience Resonance, draft fast in concurrent Production Agent waves, audit continuity with Flow Director QA, and upscale locked winners to 1080p or 4K.'
+          'Move beyond one-off clip prompting. Manage full series, optimize concepts in Blueprint, validate pacing with Audience Resonance, run concurrent Production Agent waves, audit continuity in Flow Director, and review in Screening Room.'
         )}
         accent="violet"
         showNvidiaBadge
         quickLinks={[
+          { id: 'longform-orchestration', label: trAct('howItWorks.quickLinks.longformOrchestration', '200–300 Shot Orchestration') },
           { id: 'how-it-works-steps', label: trAct('howItWorks.quickLinks.threeSteps', '3-Step Workflow') },
           { id: 'full-walkthrough-proof', label: trAct('howItWorks.quickLinks.fullWalkthrough', 'Live Concept → Promo Proof') },
           { id: 'desktop-camera-studio', label: trAct('howItWorks.quickLinks.recordingStudio', 'Recording & 2K Host') },
@@ -142,6 +144,7 @@ export default function LandingPageClient() {
           { id: 'credit-pricing', label: trAct('howItWorks.quickLinks.creditPricing', 'Credit Pricing') },
         ]}
       />
+      <LongformOrchestrationSpotlight />
       <HowItWorksThreeStepSection
         showDeepDive={showStudioDeepDive}
         onToggleDeepDive={() => setShowStudioDeepDive((prev) => !prev)}

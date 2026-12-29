@@ -2513,7 +2513,7 @@
   "hero": {
     "eyebrow": "STUDIO DI PRODUZIONE FILM & VIDEO AI · CREATOR E WHITE-LABEL",
     "headline": "Dirigi Film AI Lungometraggi e Video per Clienti — Automatizzati dallo Script al 4K.",
-    "subheadline": "Un unico studio a continuità bloccata dallo script al master 4K in oltre 70 lingue. Produci film e serie originali come Creator o gestisci uno studio video clienti 100% white-label.",
+    "subheadline": "La piattaforma di orchestrazione e automazione per produzioni video longform da 200–300+ inquadrature: film, serie e progetti clienti. Unifica Gestione Serie, ottimizzazione Blueprint, Audience Resonance, Production Agent, Flow Director e Screening Room in oltre 70 lingue.",
     "ctaPrimaryLaunch": "Launch Studio (9 $)",
     "ctaSupportingLine": "Lo studio all-in-one per creare, esportare e distribuire le tue storie. Scarica un master e invialo ovunque, oppure pubblica versioni estese e capitoli su {longForm} e promuovi i trailer su {shorts}.",
     "ctaNetworkInvite": "I progetti di spicco possono candidarsi per entrare a far parte del network SceneFlow, accessibile solo su invito.",
@@ -2606,9 +2606,9 @@
     },
     "howItWorks": {
       "actNumber": "Atto 02",
-      "eyebrow": "Come funziona SceneFlow",
-      "headline": "Pilota automatico dallo script al master 4K — Con controllo inquadratura per inquadratura.",
-      "summary": "Passa dal concept a uno storyboard in formato 16:9 condivisibile in meno di 30 minuti, avvia la produzione automatizzata delle scene e rifinisci qualsiasi inquadratura quando desideri la massima precisione.",
+      "eyebrow": "Orchestrazione e Automazione di Produzioni Longform",
+      "headline": "Orchestra 200–300 Inquadrature in Automatico — Con Controllo Scena per Scena.",
+      "summary": "Supera i prompt isolati. Gestisci intere serie, ottimizza i concept in Blueprint, valida il ritmo con Audience Resonance, avvia batch paralleli con Production Agent, verifica la continuità in Flow Director e rivedi tutto in Screening Room.",
       "quickLinks": {
         "fullWalkthrough": "Concept dal vivo → Bozza promozionale",
         "threeSteps": "Flusso di lavoro in 3 fasi",
@@ -2619,7 +2619,8 @@
         "recordingStudio": "Registrazione e host 2K",
         "creatorAutomation": "Automazione per creator",
         "creditPricing": "Prezzi e crediti",
-        "hostAvatars": "Avatar Host e Agenti"
+        "hostAvatars": "Avatar Host e Agenti",
+        "longformOrchestration": "Orchestrazione 200–300 Shot"
       }
     }
   },
@@ -6829,5 +6830,70 @@
     "ctaPrelaunch": "Richiedi Accesso Anticipato",
     "ctaVsp": "Esplora Soluzioni VSP",
     "ctaCreators": "Esplora Studio Creator"
+  },
+  "longformOrchestration": {
+    "ariaLabel": "Orchestrazione e automazione per produzioni video longform da 200 a 300 inquadrature",
+    "eyebrow": "Oltre i Generatori di Clip · Progettato per 200–300+ Inquadrature",
+    "headlineLead": "I Generatori Risolvono 1 Scena.",
+    "headlineAccent": "SceneFlow Orchestra 200–300.",
+    "subtitle": "Chiunque può scrivere uno script con l’IA e generare poche clip una per una. Su una vera serie, un documentario o un film per clienti da 200–300 inquadrature, il prompting manuale crolla tra incoerenze, rifacimenti e caos di fogli di calcolo. SceneFlow è la piattaforma di orchestrazione che trasforma il video generativo in uno studio completo.",
+    "manualTitle": "Script IA + Generatori di Clip Isolati",
+    "manualBadge": "Insostenibile Oltre ~20 Inquadrature",
+    "manualPoints": [
+      "Copia e incolla manuale dei prompt su 200–300 inquadrature senza Bibbia di Serie né blocco del cast",
+      "Volti, abiti, set e ritmo fuori linea scoperti solo dopo aver speso crediti di rendering",
+      "Tracce audio scollegate, tentativi alla cieca e link sparsi al posto di una revisione strutturata"
+    ],
+    "platformTitle": "Piattaforma di Produzione Longform SceneFlow",
+    "platformBadge": "Studio Automatizzato 200–300+ Shot",
+    "platformPoints": [
+      "Gestione Serie e Continuity Vault mantengono cast, location, costumi e canone bloccati per tutta la stagione",
+      "Ottimizzazione Blueprint + Audience Resonance in fase di produzione validano storia e ritmo prima del 4K",
+      "Production Agent, Flow Director e Screening Room automatizzano batch, QA per inquadratura e consegna clienti"
+    ],
+    "chainTitle": "Uno Stack di Orchestrazione Connesso in 6 Pilastri",
+    "pillars": [
+      {
+        "id": "series",
+        "step": "01",
+        "title": "Gestione Serie",
+        "description": "Bibbia di Serie multi-episodio, archi narrativi e Continuity Vault condiviso."
+      },
+      {
+        "id": "blueprint",
+        "step": "02",
+        "title": "Ottimizzazione Blueprint",
+        "description": "Trasforma un’idea in script strutturati, trattamenti valutati e storyboard 16:9."
+      },
+      {
+        "id": "resonance",
+        "step": "03",
+        "title": "Audience Resonance",
+        "description": "Valutazione di ritmo, arco emotivo e retention integrata in ogni scena di produzione."
+      },
+      {
+        "id": "agent",
+        "step": "04",
+        "title": "Production Agent",
+        "description": "Ondate parallele di dialoghi, voce fuori campo, SFX, musica, frame e bozze 720p."
+      },
+      {
+        "id": "flowDirector",
+        "step": "05",
+        "title": "Flow Director",
+        "description": "QA visivo di continuità shot per shot, riprese mirate e fix nel Mixer a zero crediti."
+      },
+      {
+        "id": "screeningRoom",
+        "step": "06",
+        "title": "Screening Room",
+        "description": "Revisione con timestamp, portali white-label, doppiaggio in 70+ lingue ed export 4K."
+      }
+    ],
+    "thesisLead": "I modelli generativi sono la cinepresa e la pellicola —",
+    "thesisBody": "SceneFlow è lo studio automatizzato che orchestra 200–300 inquadrature dal primo concept al master 4K.",
+    "ctaStart": "Avvia lo Studio ({price})",
+    "ctaPrelaunch": "Richiedi l'accesso pre-lancio",
+    "ctaWalkthrough": "Guarda la Prova Concept → Master"
   }
 }

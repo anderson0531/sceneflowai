@@ -6,7 +6,7 @@ export const HERO_COPY = {
   eyebrow: 'AI FILM & VIDEO PRODUCTION STUDIO · CREATORS & WHITE-LABEL PROVIDERS',
   headline: 'Direct Full-Length AI Films & Client Videos — Automated From Script to 4K.',
   subheadline:
-    'One continuity-locked studio from script to 4K master in 70+ languages. Produce original films and series as a Creator—or power a 100% white-label client video business.',
+    'The longform video production orchestration and automation platform for 200–300+ shot films, series, and client productions. Unify Series Management, Blueprint optimization, Audience Resonance, Production Agent, Flow Director, and Screening Room in 70+ languages.',
   ctaPrimaryLaunch: 'Launch Studio ($9)',
   ctaSupportingLine:
     'The all-in-one studio to craft, export, and distribute your stories. Download a master and ship anywhere — or publish long-form cuts and chapters to {longForm}, and promote trailers on {shorts}.',

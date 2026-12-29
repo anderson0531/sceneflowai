@@ -2515,7 +2515,7 @@
   "hero": {
     "eyebrow": "ESTÚDIO DE PRODUÇÃO DE CINEMA E VÍDEO COM IA · CRIADORES E WHITE-LABEL",
     "headline": "Dirija Filmes de IA e Vídeos para Clientes — Automatizados do Roteiro ao 4K.",
-    "subheadline": "Um estúdio com continuidade travada do roteiro ao master 4K em mais de 70 idiomas. Produza filmes e séries originais como Criador—ou opere um negócio de vídeo 100% white-label para clientes.",
+    "subheadline": "A plataforma de orquestração e automação de produção de vídeo longo para filmes, séries e projetos de clientes com 200 a 300+ planos. Unifique Gestão de Séries, otimização Blueprint, Audience Resonance, Production Agent, Flow Director e Screening Room em mais de 70 idiomas.",
     "ctaPrimaryLaunch": "Launch Studio (US$ 9)",
     "ctaSupportingLine": "O estúdio completo para criar, exportar e distribuir suas histórias. Baixe um master e envie para qualquer lugar — ou publique cortes de longa duração e capítulos no {longForm} e promova trailers no {shorts}.",
     "ctaNetworkInvite": "Projetos de destaque podem se candidatar à rede SceneFlow, de acesso exclusivo mediante convite.",
@@ -2608,9 +2608,9 @@
     },
     "howItWorks": {
       "actNumber": "Ato 02",
-      "eyebrow": "Como o SceneFlow funciona",
-      "headline": "Piloto automático do roteiro ao master em 4K — com controle plano a plano.",
-      "summary": "Vá do conceito a um storyboard 16:9 compartilhável em menos de 30 minutos, execute a produção automatizada de cenas e refine qualquer tomada sempre que precisar de precisão.",
+      "eyebrow": "Orquestração e Automação de Produção em Formato Longo",
+      "headline": "Orquestre 200–300 Planos Automaticamente — Com Controle Plano a Plano.",
+      "summary": "Vá além de prompts isolados. Gerencie séries inteiras, otimize conceitos no Blueprint, valide o ritmo com Audience Resonance, execute lotes paralelos no Production Agent, audite a continuidade no Flow Director e revise na Screening Room.",
       "quickLinks": {
         "fullWalkthrough": "Conceito ao Vivo → Prova Promocional",
         "threeSteps": "Fluxo de trabalho de 3 etapas",
@@ -2621,7 +2621,8 @@
         "recordingStudio": "Gravação e Host 2K",
         "creatorAutomation": "Automação para Criadores",
         "creditPricing": "Preços e créditos",
-        "hostAvatars": "Avatares de Apresentador e Corretor"
+        "hostAvatars": "Avatares de Apresentador e Corretor",
+        "longformOrchestration": "Orquestração de 200–300 Planos"
       }
     }
   },
@@ -6831,5 +6832,70 @@
     "ctaPrelaunch": "Solicitar Acesso Antecipado",
     "ctaVsp": "Explorar Soluções VSP",
     "ctaCreators": "Explorar Estúdio de Criadores"
+  },
+  "longformOrchestration": {
+    "ariaLabel": "Orquestração e automação de produção de vídeo longo para produções de 200 a 300 planos",
+    "eyebrow": "Além dos Geradores de Clipes · Feito para 200–300+ Planos",
+    "headlineLead": "Geradores Resolvem 1 Plano.",
+    "headlineAccent": "O SceneFlow Orquestra 200–300.",
+    "subtitle": "Qualquer pessoa pode escrever um roteiro com IA e gerar alguns clipes um a um. Em uma série, documentário ou filme real de 200 a 300 planos, prompts manuais viram deriva visual, refilmagens e caos em planilhas. O SceneFlow é a plataforma de orquestração e automação que transforma vídeo generativo em um estúdio completo.",
+    "manualTitle": "Roteiro com IA + Geradores de Clipes Isolados",
+    "manualBadge": "Insustentável Acima de ~20 Planos",
+    "manualPoints": [
+      "Copiar e colar prompts manualmente em 200–300 planos sem Bíblia de Série ou trava de elenco",
+      "Rostos, figurinos, cenários e ritmo desalinhados descobertos só após gastar créditos de render",
+      "Faixas de áudio desconectadas, refilmagens às cegas e links bagunçados sem revisão estruturada"
+    ],
+    "platformTitle": "Plataforma de Produção Longa SceneFlow",
+    "platformBadge": "Estúdio Automatizado de 200–300+ Planos",
+    "platformPoints": [
+      "Gestão de Séries e Cofre de Continuidade travam elenco, locações, figurino e cânone em toda a temporada",
+      "Otimização Blueprint + Audience Resonance na etapa de produção validam história e ritmo antes do 4K",
+      "Production Agent, Flow Director e Screening Room automatizam lotes, QA plano a plano e entrega ao cliente"
+    ],
+    "chainTitle": "Uma Pilha Conectada de Orquestração em 6 Pilares",
+    "pillars": [
+      {
+        "id": "series",
+        "step": "01",
+        "title": "Gestão de Séries",
+        "description": "Bíblia de Série multi-episódio, arcos narrativos e Cofre de Continuidade compartilhado."
+      },
+      {
+        "id": "blueprint",
+        "step": "02",
+        "title": "Otimização Blueprint",
+        "description": "Transforme ideias em roteiros estruturados, tratamentos pontuados e storyboards 16:9."
+      },
+      {
+        "id": "resonance",
+        "step": "03",
+        "title": "Audience Resonance",
+        "description": "Pontuação de ritmo, arco emocional e retenção integrada a cada cena de produção."
+      },
+      {
+        "id": "agent",
+        "step": "04",
+        "title": "Production Agent",
+        "description": "Lotes paralelos gerando diálogos, narração, SFX, trilha, quadros e rascunhos 720p."
+      },
+      {
+        "id": "flowDirector",
+        "step": "05",
+        "title": "Flow Director",
+        "description": "QA visual de continuidade plano a plano, retoques precisos e ajustes no Mixer sem créditos."
+      },
+      {
+        "id": "screeningRoom",
+        "step": "06",
+        "title": "Screening Room",
+        "description": "Revisão com timestamps, portais white-label, dublagem em 70+ idiomas e master 4K."
+      }
+    ],
+    "thesisLead": "Modelos generativos são a câmera e o filme —",
+    "thesisBody": "o SceneFlow é o estúdio automatizado que orquestra 200–300 planos do primeiro conceito ao master 4K.",
+    "ctaStart": "Iniciar Estúdio ({price})",
+    "ctaPrelaunch": "Solicitar Acesso Antecipado",
+    "ctaWalkthrough": "Ver Prova de Conceito → Master"
   }
 }

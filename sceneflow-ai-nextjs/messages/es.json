@@ -2515,7 +2515,7 @@
   "hero": {
     "eyebrow": "ESTUDIO DE PRODUCCIÓN DE CINE Y VIDEO CON IA · CREADORES Y MARCA BLANCA",
     "headline": "Dirige Películas de IA y Videos para Clientes — Automatizados del Guion a 4K.",
-    "subheadline": "Un estudio con continuidad bloqueada del guion al máster 4K en más de 70 idiomas. Produce películas y series originales como Creador, o impulsa un negocio de video para clientes 100% marca blanca.",
+    "subheadline": "La plataforma de orquestación y automatización de producción de video de formato largo para películas, series y producciones de clientes de 200 a 300+ planos. Unifica Gestión de Series, optimización Blueprint, Audience Resonance, Production Agent, Flow Director y Screening Room en más de 70 idiomas.",
     "ctaPrimaryLaunch": "Launch Studio (9 $)",
     "ctaSupportingLine": "El estudio integral para crear, exportar y distribuir tus historias. Descarga un máster y envíalo a cualquier lugar, o publica versiones de larga duración y capítulos en {longForm} y promociona tráileres en {shorts}.",
     "ctaNetworkInvite": "Los proyectos destacados pueden solicitar su ingreso a la red SceneFlow, de acceso exclusivo por invitación.",
@@ -2608,9 +2608,9 @@
     },
     "howItWorks": {
       "actNumber": "Acto 02",
-      "eyebrow": "Cómo funciona SceneFlow",
-      "headline": "Piloto automático desde el guion hasta el máster en 4K, con control plano a plano.",
-      "summary": "Pasa del concepto a un guion gráfico en formato 16:9 listo para compartir en menos de 30 minutos, ejecuta la producción automatizada de escenas y perfecciona cualquier plano cuando busques precisión.",
+      "eyebrow": "Orquestación y Automatización de Producción de Formato Largo",
+      "headline": "Orquesta 200–300 Planos Automáticamente — Con Control Plano a Plano.",
+      "summary": "Ve más allá de los prompts sueltos. Gestiona series completas, optimiza conceptos en Blueprint, valida el ritmo con Audience Resonance, ejecuta oleadas paralelas con Production Agent, audita la continuidad en Flow Director y revisa en Screening Room.",
       "quickLinks": {
         "fullWalkthrough": "Concepto en vivo → Prueba promocional",
         "threeSteps": "Flujo de trabajo de 3 pasos",
@@ -2621,7 +2621,8 @@
         "recordingStudio": "Grabación y anfitrión 2K",
         "creatorAutomation": "Automatización para creadores",
         "creditPricing": "Precios y créditos",
-        "hostAvatars": "Avatares de Anfitrión y Agente"
+        "hostAvatars": "Avatares de Anfitrión y Agente",
+        "longformOrchestration": "Orquestación de 200–300 Planos"
       }
     }
   },
@@ -6831,5 +6832,70 @@
     "ctaPrelaunch": "Solicitar Acceso Anticipado",
     "ctaVsp": "Explorar Soluciones VSP",
     "ctaCreators": "Explorar Estudio de Creadores"
+  },
+  "longformOrchestration": {
+    "ariaLabel": "Orquestación y automatización de producción de video largo para producciones de 200 a 300 planos",
+    "eyebrow": "Más Allá de los Generadores de Clips · Diseñado para 200–300+ Planos",
+    "headlineLead": "Los Generadores Resuelven 1 Plano.",
+    "headlineAccent": "SceneFlow Orquesta 200–300.",
+    "subtitle": "Cualquiera puede redactar un guion con IA y generar algunos clips uno por uno. En una serie, documental o película de cliente real de 200 a 300 planos, el prompting manual colapsa en inconsistencias, repeticiones y caos de hojas de cálculo. SceneFlow es la plataforma de orquestación y automatización que convierte el video generativo en un estudio completo.",
+    "manualTitle": "Guion con IA + Generadores de Clips Aislados",
+    "manualBadge": "Insostenible Más Allá de ~20 Planos",
+    "manualPoints": [
+      "Copiar y pegar prompts manualmente en 200–300 planos sin Biblia de Serie ni bloqueo de reparto",
+      "Rostros, vestuarios, locaciones y ritmo desalineados que se descubren tras quemar créditos",
+      "Pistas de audio desconectadas, repeticiones a ciegas y enlaces caóticos en lugar de revisión estructurada"
+    ],
+    "platformTitle": "Plataforma de Producción Larga SceneFlow",
+    "platformBadge": "Estudio Automatizado de 200–300+ Planos",
+    "platformPoints": [
+      "Gestión de Series y Bóveda de Continuidad bloquean reparto, locaciones, vestuario y canon en toda la temporada",
+      "Optimización Blueprint + Audience Resonance en etapa de producción validan historia y ritmo antes del render 4K",
+      "Production Agent, Flow Director y Screening Room automatizan lotes, control de calidad plano a plano y entrega"
+    ],
+    "chainTitle": "Una Pila Conectada de Orquestación en 6 Pilares",
+    "pillars": [
+      {
+        "id": "series",
+        "step": "01",
+        "title": "Gestión de Series",
+        "description": "Biblia de Serie multi-episodio, arcos narrativos y Bóveda de Continuidad compartida."
+      },
+      {
+        "id": "blueprint",
+        "step": "02",
+        "title": "Optimización Blueprint",
+        "description": "Convierte ideas en guiones estructurados, tratamientos puntuados y storyboards 16:9."
+      },
+      {
+        "id": "resonance",
+        "step": "03",
+        "title": "Audience Resonance",
+        "description": "Evaluación de ritmo, arco emocional y retención integrada en cada escena de producción."
+      },
+      {
+        "id": "agent",
+        "step": "04",
+        "title": "Production Agent",
+        "description": "Oleadas concurrentes de diálogo, voz en off, SFX, música, fotogramas y borradores 720p."
+      },
+      {
+        "id": "flowDirector",
+        "step": "05",
+        "title": "Flow Director",
+        "description": "QA visual de continuidad plano a plano, tomas puntuales y ajustes en Mixer sin créditos."
+      },
+      {
+        "id": "screeningRoom",
+        "step": "06",
+        "title": "Screening Room",
+        "description": "Revisión con marcas de tiempo, portales marca blanca, doblaje en 70+ idiomas y máster 4K."
+      }
+    ],
+    "thesisLead": "Los modelos generativos son la cámara y la película —",
+    "thesisBody": "SceneFlow es el estudio de producción automatizado que orquesta 200–300 planos desde la idea hasta el máster 4K.",
+    "ctaStart": "Iniciar Estudio ({price})",
+    "ctaPrelaunch": "Solicitar Acceso Anticipado",
+    "ctaWalkthrough": "Ver Prueba de Concepto → Máster"
   }
 }

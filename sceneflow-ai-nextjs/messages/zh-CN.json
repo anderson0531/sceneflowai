@@ -2515,7 +2515,7 @@
   "hero": {
     "eyebrow": "AI 影视制作工作室 · 创作者与白标服务商双模式",
     "headline": "执导长片 AI 电影与客户视频 — 从剧本到 4K 全流程自动化。",
-    "subheadline": "从剧本到 70+ 语言 4K 母带的一体化连贯性工作室。作为创作者制作原创影片与剧集，或作为 100% 白标后端运营高利润客户视频工作室。",
+    "subheadline": "专为 200–300+ 镜头电影、剧集与客户项目打造的长视频制片编排与自动化平台。在一个系统中贯通剧集管理、Blueprint 概念优化、Audience Resonance、Production Agent、Flow Director 与 Screening Room，支持 70+ 种语言。",
     "ctaPrimaryLaunch": "Launch Studio（9美元）",
     "ctaSupportingLine": "这是一个集创作、导出与分发故事于一体的一站式工作室。您可以下载母版并分发至任意平台，也可以将长片剪辑版及分章节内容发布至 {longForm}，同时在 {shorts} 上推广预告片。",
     "ctaNetworkInvite": "表现出色的项目可申请加入仅限受邀者参与的 SceneFlow 网络。",
@@ -2608,9 +2608,9 @@
     },
     "howItWorks": {
       "actNumber": "第二幕",
-      "eyebrow": "SceneFlow 的工作原理",
-      "headline": "从剧本到 4K 成片的自动化流程——实现逐镜头精准掌控。",
-      "summary": "从构思到生成可分享的 16:9 分镜脚本，全程不到 30 分钟；既可实现场景自动制作，也能在需要精准把控时随时精细调整任意镜头。",
+      "eyebrow": "长视频制片编排与自动化",
+      "headline": "自动编排 200–300 个镜头 — 同时保留逐镜导演控制权。",
+      "summary": "超越单条片段提示词。统一管理多集剧集、在 Blueprint 中优化创意与剧本、通过 Audience Resonance 验证节奏、由 Production Agent 并发批量生成、在 Flow Director 中逐镜质检并在 Screening Room 完成审片。",
       "quickLinks": {
         "fullWalkthrough": "实景概念 → 宣传样稿",
         "threeSteps": "三步工作流程",
@@ -2621,7 +2621,8 @@
         "recordingStudio": "录制与 2K 主持人",
         "creatorAutomation": "创作者自动化",
         "creditPricing": "积分与定价",
-        "hostAvatars": "主持人与经纪人数字分身"
+        "hostAvatars": "主持人与经纪人数字分身",
+        "longformOrchestration": "200–300 镜头编排"
       }
     }
   },
@@ -6831,5 +6832,70 @@
     "ctaPrelaunch": "申请预发布体验",
     "ctaVsp": "探索 VSP 方案",
     "ctaCreators": "探索创作者工作室"
+  },
+  "longformOrchestration": {
+    "ariaLabel": "面向 200 至 300 镜头项目的长视频制片编排与自动化平台",
+    "eyebrow": "超越独立片段生成工具 · 专为 200–300+ 镜头长片打造",
+    "headlineLead": "片段生成器只能搞定 1 个镜头。",
+    "headlineAccent": "SceneFlow 编排整部 200–300 镜长片。",
+    "subtitle": "任何人都可以用 AI 写剧本并逐条提示生成几个片段。但在真实的 200–300 镜头剧集、纪录片或客户成片中，手动逐镜提示会迅速陷入角色漂移、返工与表格混乱。SceneFlow 是将生成式视频转化为完整自动化制片厂的长视频编排平台。",
+    "manualTitle": "独立 AI 剧本 + 单条片段生成器",
+    "manualBadge": "超过约 20 个镜头即难以为继",
+    "manualPoints": [
+      "在 200–300 个镜头间手动复制粘贴提示词，缺乏统一的剧集圣经与角色锁定",
+      "消耗大量算力积分后才发现人物面容、服装、场景漂移与节奏失衡",
+      "音轨割裂、盲目重抽片段，只能靠零散网盘链接和邮件反复沟通修改"
+    ],
+    "platformTitle": "SceneFlow 长视频制片编排平台",
+    "platformBadge": "自动化 200–300+ 镜头制片厂",
+    "platformPoints": [
+      "剧集管理与连续性资产库跨多集锁定角色、场景、服装与世界观设定",
+      "Blueprint 概念优化 + 制作阶段 Audience Resonance 在投入 4K 渲染前验证叙事与节奏",
+      "Production Agent、Flow Director 与 Screening Room 自动化并发制片、逐镜质检与客户交付"
+    ],
+    "chainTitle": "六大核心支柱组成的一体化编排引擎",
+    "pillars": [
+      {
+        "id": "series",
+        "step": "01",
+        "title": "剧集管理",
+        "description": "跨整季的多集剧集圣经、剧情弧线与共享连续性资产库。"
+      },
+      {
+        "id": "blueprint",
+        "step": "02",
+        "title": "Blueprint 概念优化",
+        "description": "快速将原始创意转化为结构化剧本、评分大纲与 16:9 故事板。"
+      },
+      {
+        "id": "resonance",
+        "step": "03",
+        "title": "Audience Resonance",
+        "description": "内置于制作阶段的逐场节奏、情感曲线与观众留存诊断。"
+      },
+      {
+        "id": "agent",
+        "step": "04",
+        "title": "Production Agent",
+        "description": "按连续性顺序并发批量生成对白、旁白、音效、配乐、关键帧与 720p 样片。"
+      },
+      {
+        "id": "flowDirector",
+        "step": "05",
+        "title": "Flow Director",
+        "description": "4K 渲染前的逐镜视觉连续性 QA、定向补拍与零积分 Mixer 微调。"
+      },
+      {
+        "id": "screeningRoom",
+        "step": "06",
+        "title": "Screening Room",
+        "description": "带时间轴批注的团队与白标客户审片、70+ 语言配音及 4K 母版导出。"
+      }
+    ],
+    "thesisLead": "生成式模型是摄影机与胶片 —",
+    "thesisBody": "SceneFlow 则是将 200–300 个镜头从概念一路编排至 4K 母版的自动化制片厂。",
+    "ctaStart": "启动工作室 ({price})",
+    "ctaPrelaunch": "申请抢先体验资格",
+    "ctaWalkthrough": "观看概念 → 母版实录"
   }
 }

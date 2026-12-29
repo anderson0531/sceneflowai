@@ -2513,7 +2513,7 @@
   "hero": {
     "eyebrow": "AI 영화·영상 제작 스튜디오 · 크리에이터 & 화이트라벨 사업자",
     "headline": "장편 AI 영화와 클라이언트 영상을 연출하세요 — 대본부터 4K까지 자동화.",
-    "subheadline": "대본부터 70+개 언어 4K 마스터까지 연속성이 고정되는 하나의 스튜디오. 크리에이터로 오리지널 작품을 제작하거나 100% 화이트라벨 클라이언트 영상 사업을 운영하세요.",
+    "subheadline": "200~300개 이상의 샷으로 구성된 장편 영화, 시리즈 및 클라이언트 영상을 위한 롱폼 프로덕션 오케스트레이션·자동화 플랫폼. 시리즈 관리, Blueprint 최적화, Audience Resonance, Production Agent, Flow Director, Screening Room을 70개 이상 언어로 통합하세요.",
     "ctaPrimaryLaunch": "Studio 시작하기 ($9)",
     "ctaSupportingLine": "스토리를 제작, 내보내기 및 배포할 수 있는 올인원 스튜디오입니다. 마스터 파일을 다운로드하여 어디로든 전송하거나, 장편 컷과 챕터를 {longForm}에 게시하고 {shorts}에서 예고편을 홍보할 수 있습니다.",
     "ctaNetworkInvite": "우수한 프로젝트는 초청제로 운영되는 SceneFlow 네트워크에 지원할 수 있습니다.",
@@ -2606,9 +2606,9 @@
     },
     "howItWorks": {
       "actNumber": "제2막",
-      "eyebrow": "SceneFlow의 작동 방식",
-      "headline": "스크립트부터 4K 마스터까지 자동화 — 샷 단위의 정교한 연출 제어와 함께.",
-      "summary": "30분 이내에 아이디어 단계에서 공유 가능한 16:9 스토리보드까지 완성하고, 장면 생성을 자동화하며, 정교함이 필요한 순간에는 언제든 특정 샷을 세밀하게 다듬을 수 있습니다.",
+      "eyebrow": "롱폼 프로덕션 오케스트레이션 및 자동화",
+      "headline": "200~300개 샷을 자동 오케스트레이션 — 샷별 디렉터 제어까지 그대로.",
+      "summary": "단발성 클립 프롬프트를 넘어서세요. 전체 시리즈를 관리하고 Blueprint에서 기획을 최적화하며 Audience Resonance로 페이싱을 검증하고, Production Agent 병렬 배치, Flow Director 연속성 QA, Screening Room 리뷰까지 연결합니다.",
       "quickLinks": {
         "fullWalkthrough": "라이브 컨셉 → 프로모션 시안",
         "threeSteps": "3단계 워크플로",
@@ -2619,7 +2619,8 @@
         "recordingStudio": "녹화 및 2K 호스트",
         "creatorAutomation": "크리에이터 자동화",
         "creditPricing": "크레딧 요금",
-        "hostAvatars": "호스트 및 에이전트 아바타"
+        "hostAvatars": "호스트 및 에이전트 아바타",
+        "longformOrchestration": "200~300샷 오케스트레이션"
       }
     }
   },
@@ -6829,5 +6830,70 @@
     "ctaPrelaunch": "사전 출시 액세스 신청",
     "ctaVsp": "VSP 솔루션 보기",
     "ctaCreators": "크리에이터 스튜디오 보기"
+  },
+  "longformOrchestration": {
+    "ariaLabel": "200~300샷 제작을 위한 롱폼 비디오 프로덕션 오케스트레이션 및 자동화",
+    "eyebrow": "단일 클립 생성기를 넘어 · 200~300+ 샷 프로덕션 전용",
+    "headlineLead": "클립 생성기는 1개 샷을 해결합니다.",
+    "headlineAccent": "SceneFlow는 200~300개 샷을 지휘합니다.",
+    "subtitle": "누구나 AI로 대본을 쓰고 몇 개의 클립을 하나씩 생성할 수 있습니다. 하지만 200~300개 샷 규모의 실제 시리즈, 다큐멘터리, 클라이언트 영상에서는 수동 프롬프트가 일관성 붕괴와 재촬영, 스프레드시트 혼란으로 무너집니다. SceneFlow는 생성형 비디오를 엔드투엔드 스튜디오로 바꾸는 롱폼 오케스트레이션 플랫폼입니다.",
+    "manualTitle": "독립형 AI 대본 + 단일 클립 생성기",
+    "manualBadge": "~20샷 이상에서는 지속 불가능",
+    "manualPoints": [
+      "공유 시리즈 바이블이나 캐스트 고정 없이 200~300개 샷에 수동 복사·붙여넣기 프롬프팅",
+      "렌더 크레딧을 소진한 뒤에야 드러나는 얼굴·의상·배경 불일치와 늘어진 페이싱",
+      "분리된 오디오 트랙, 감에 의존한 재촬영, 체계적 리뷰 대신 뒤엉킨 파일 공유 링크"
+    ],
+    "platformTitle": "SceneFlow 롱폼 프로덕션 플랫폼",
+    "platformBadge": "자동화된 200~300+ 샷 스튜디오",
+    "platformPoints": [
+      "시리즈 관리 및 Continuity Vault가 전 에피소드에서 인물·로케이션·의상·설정을 일관되게 고정",
+      "Blueprint 기획 최적화 + 프로덕션 단계 Audience Resonance로 4K 렌더링 전 스토리와 페이싱 검증",
+      "Production Agent, Flow Director, Screening Room이 배치 생성·샷별 QA·클라이언트 납품을 자동화"
+    ],
+    "chainTitle": "하나로 연결된 6대 핵심 오케스트레이션 스택",
+    "pillars": [
+      {
+        "id": "series",
+        "step": "01",
+        "title": "시리즈 관리",
+        "description": "다중 에피소드 시리즈 바이블, 스토리 아크 및 시즌 전체 공유 Continuity Vault."
+      },
+      {
+        "id": "blueprint",
+        "step": "02",
+        "title": "Blueprint 최적화",
+        "description": "초기 아이디어를 구조화된 대본, 점수화된 트리트먼트, 16:9 스토리보드로 빠르게 전환."
+      },
+      {
+        "id": "resonance",
+        "step": "03",
+        "title": "Audience Resonance",
+        "description": "모든 제작 장면에 내장된 페이싱, 감정선 및 시청자 유지율 진단."
+      },
+      {
+        "id": "agent",
+        "step": "04",
+        "title": "Production Agent",
+        "description": "대사, 내레이션, SFX, 음악, 스틸 및 720p 초안을 연속성 순서대로 병렬 배치 생성."
+      },
+      {
+        "id": "flowDirector",
+        "step": "05",
+        "title": "Flow Director",
+        "description": "4K 전 샷별 시각 연속성 QA, 정밀 재촬영 및 0크레딧 Mixer 보정."
+      },
+      {
+        "id": "screeningRoom",
+        "step": "06",
+        "title": "Screening Room",
+        "description": "타임스탬프 팀·화이트라벨 고객 리뷰, 70+ 언어 더빙 및 4K 마스터 출력."
+      }
+    ],
+    "thesisLead": "생성형 모델은 카메라와 필름입니다 —",
+    "thesisBody": "SceneFlow는 첫 콘셉트부터 최종 4K 마스터까지 200~300개 샷을 오케스트레이션하는 자동화 스튜디오입니다.",
+    "ctaStart": "스튜디오 시작 ({price})",
+    "ctaPrelaunch": "사전 출시 액세스 요청",
+    "ctaWalkthrough": "콘셉트 → 마스터 실증 보기"
   }
 }

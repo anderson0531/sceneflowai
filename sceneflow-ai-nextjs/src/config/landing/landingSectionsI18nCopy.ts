@@ -132,11 +132,12 @@ export const LANDING_ACTS_COPY = {
   },
   howItWorks: {
     actNumber: 'Act 02',
-    eyebrow: 'How SceneFlow Works',
-    headline: 'Autopilot From Script to 4K Master — With Shot-by-Shot Director Control.',
+    eyebrow: 'Longform Production Orchestration & Automation',
+    headline: 'Orchestrate 200–300 Shots Automatically — With Shot-by-Shot Director Control.',
     summary:
-      'Go from concept to a shareable 16:9 storyboard in under 30 minutes, run automated scene production, and refine any shot whenever you want precision.',
+      'Move beyond one-off clip prompting. Manage full series, optimize concepts in Blueprint, validate pacing with Audience Resonance, run concurrent Production Agent waves, audit continuity in Flow Director, and review in Screening Room.',
     quickLinks: {
+      longformOrchestration: '200–300 Shot Orchestration',
       fullWalkthrough: 'Live Concept → Promo Proof',
       threeSteps: '3-Step Workflow',
       recordingStudio: 'Recording & 2K Host',
@@ -1730,4 +1731,72 @@ export const HOST_AVATAR_SPOTLIGHT_COPY = {
   ctaPrelaunch: 'Request Pre-Launch Access',
   ctaVsp: 'Explore VSP Solutions',
   ctaCreators: 'Explore Creator Studio',
+} as const
+
+export const LONGFORM_ORCHESTRATION_COPY = {
+  ariaLabel: 'Longform Video Production Orchestration and Automation for 200 to 300 Shot Productions',
+  eyebrow: 'Beyond Standalone Clip Generators · Built for 200–300+ Shot Productions',
+  headlineLead: 'Clip Generators Solve 1 Shot.',
+  headlineAccent: 'SceneFlow Orchestrates 200–300.',
+  subtitle:
+    'Anyone can draft a script with AI and prompt a few clips one by one. On a real 200–300 shot series, documentary, or client film, manual prompting breaks down into drift, retakes, and spreadsheet chaos. SceneFlow is the longform production orchestration and automation platform that turns generative video into an end-to-end studio.',
+  manualTitle: 'Standalone AI Script + Clip Generators',
+  manualBadge: 'Unsustainable Past ~20 Shots',
+  manualPoints: [
+    'Manual copy-paste prompting across 200–300 shots with no persistent Series Bible or cast lock',
+    'Drifting faces, wardrobes, sets, and flat pacing discovered only after burning render credits',
+    'Disconnected audio stems, blind retakes, and chaotic file links instead of structured review',
+  ],
+  platformTitle: 'SceneFlow Longform Production Platform',
+  platformBadge: 'Automated 200–300+ Shot Studio',
+  platformPoints: [
+    'Series Management & Continuity Vault keep cast, locations, wardrobes, and canon locked across every episode',
+    'Blueprint concept optimization + production-stage Audience Resonance validate story and pacing before 4K spend',
+    'Production Agent, Flow Director, and Screening Room automate batch waves, shot-by-shot QA, and client delivery',
+  ],
+  chainTitle: 'One Connected 6-Pillar Orchestration Stack',
+  pillars: [
+    {
+      id: 'series',
+      step: '01',
+      title: 'Series Management',
+      description: 'Multi-episode Series Bible, canon arcs & shared Continuity Vault across entire seasons.',
+    },
+    {
+      id: 'blueprint',
+      step: '02',
+      title: 'Blueprint Optimization',
+      description: 'Turn rough concepts into structured scripts, scored treatments & 16:9 storyboards fast.',
+    },
+    {
+      id: 'resonance',
+      step: '03',
+      title: 'Audience Resonance',
+      description: 'Production-stage pacing, emotional arc & retention scoring built into every scene.',
+    },
+    {
+      id: 'agent',
+      step: '04',
+      title: 'Production Agent',
+      description: 'Concurrent batch waves generating dialogue, VO, SFX, score, stills & 720p drafts in order.',
+    },
+    {
+      id: 'flowDirector',
+      step: '05',
+      title: 'Flow Director',
+      description: 'Shot-by-shot visual continuity QA, targeted pickups & zero-credit Mixer fixes before 4K.',
+    },
+    {
+      id: 'screeningRoom',
+      step: '06',
+      title: 'Screening Room',
+      description: 'Timestamped team & white-label client review, 70+ language dubbing & 4K master export.',
+    },
+  ],
+  thesisLead: 'Generative models are the camera and film stock —',
+  thesisBody:
+    'SceneFlow is the automated production studio that orchestrates 200–300 shots from first concept to final 4K master.',
+  ctaStart: 'Launch Studio ({price})',
+  ctaPrelaunch: 'Request Pre-Launch Access',
+  ctaWalkthrough: 'Watch Concept → Master Proof',
 } as const

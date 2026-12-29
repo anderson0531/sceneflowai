@@ -2513,7 +2513,7 @@
   "hero": {
     "eyebrow": "AI映像制作スタジオ · クリエイター＆ホワイトラベル事業者向け",
     "headline": "長編AI映画とクライアント映像を演出 — 脚本から4Kまで自動化。",
-    "subheadline": "脚本から70言語以上の4Kマスターまで一貫性を固定する制作スタジオ。クリエイターとしてオリジナル作品を制作するか、100%自社ブランドのクライアント映像ビジネスを運営できます。",
+    "subheadline": "200〜300カット以上の長編映画・シリーズ・クライアント映像のための長尺映像制作オーケストレーション＆自動化プラットフォーム。シリーズ管理、Blueprint構成最適化、Audience Resonance、Production Agent、Flow Director、Screening Roomを70以上の言語で統合。",
     "ctaPrimaryLaunch": "Launch Studio（9ドル）",
     "ctaSupportingLine": "ストーリーの制作、書き出し、配信をこれ一つで行えるオールインワン・スタジオです。マスターをダウンロードしてあらゆる場所へ展開できるほか、長尺のカットやチャプターを{longForm}で公開したり、{shorts}で予告編をプロモーションしたりすることも可能です。",
     "ctaNetworkInvite": "際立ったプロジェクトは、招待制の「SceneFlow Network」への参加を申請できます。",
@@ -2606,9 +2606,9 @@
     },
     "howItWorks": {
       "actNumber": "第2幕",
-      "eyebrow": "SceneFlowの仕組み",
-      "headline": "脚本から4Kマスターまでを自動化 — ショット単位の制御を実現。",
-      "summary": "コンセプトから共有可能な16:9の絵コンテまでを30分以内に作成し、シーン生成を自動化しつつ、精度が求められる場面ではいつでも各ショットを微調整できます。",
+      "eyebrow": "長尺映像制作オーケストレーション＆自動化",
+      "headline": "200〜300カットを自動オーケストレーション — 1カット単位の監督制御も自在に。",
+      "summary": "単発クリップ生成から脱却。シリーズ全体を一元管理し、Blueprintで企画を最適化、Audience Resonanceでテンポを検証、Production Agentで並列生成、Flow Directorで連続性を監査し、Screening Roomでレビューできます。",
       "quickLinks": {
         "fullWalkthrough": "ライブ・コンセプト → プロモーション用試作",
         "threeSteps": "3ステップのワークフロー",
@@ -2619,7 +2619,8 @@
         "recordingStudio": "録画・2Kホスト",
         "creatorAutomation": "クリエイター・オートメーション",
         "creditPricing": "クレジット料金",
-        "hostAvatars": "ホスト＆エージェントアバター"
+        "hostAvatars": "ホスト＆エージェントアバター",
+        "longformOrchestration": "200〜300カット統合制作"
       }
     }
   },
@@ -6829,5 +6830,70 @@
     "ctaPrelaunch": "先行アクセスを申請",
     "ctaVsp": "VSP向け機能を見る",
     "ctaCreators": "クリエイタースタジオを見る"
+  },
+  "longformOrchestration": {
+    "ariaLabel": "200〜300カット制作向け長尺映像オーケストレーションおよび自動化プラットフォーム",
+    "eyebrow": "単発クリップ生成を超えて · 200〜300カット以上の長尺制作に特化",
+    "headlineLead": "クリップ生成ツールは1カットを解決。",
+    "headlineAccent": "SceneFlowは200〜300カットを統合指揮。",
+    "subtitle": "AIで脚本を書き、数本のクリップを1本ずつプロンプト生成するのは誰でもできます。しかし200〜300カットに及ぶ本格的なシリーズ、ドキュメンタリー、クライアント映像では手動プロンプトは破綻します。SceneFlowは生成AI映像を一貫した制作スタジオへ昇華する長尺オーケストレーション＆自動化プラットフォームです。",
+    "manualTitle": "単体AI脚本 ＋ 単発クリップ生成ツール",
+    "manualBadge": "約20カットを超えると運用破綻",
+    "manualPoints": [
+      "シリーズバイブルやキャスト固定なしに200〜300カットへ手作業でプロンプトをコピペ",
+      "クレジット消費後に初めて発覚する顔・衣装・背景のブレと単調なテンポ",
+      "バラバラの音声ステム、手探りの再生成、整理されない共有リンクとメールでの修正依頼"
+    ],
+    "platformTitle": "SceneFlow 長尺制作オーケストレーション基盤",
+    "platformBadge": "200〜300+カット自動制作スタジオ",
+    "platformPoints": [
+      "シリーズ管理とContinuity Vaultが全話を通じてキャスト・ロケ地・衣装・設定を厳密に固定",
+      "Blueprint最適化＋制作段階のAudience Resonanceで4K書き出し前に物語とテンポを検証",
+      "Production Agent・Flow Director・Screening Roomが並列生成・カット別QA・納品を自動化"
+    ],
+    "chainTitle": "6つの柱が連動する長尺オーケストレーション基盤",
+    "pillars": [
+      {
+        "id": "series",
+        "step": "01",
+        "title": "シリーズ管理",
+        "description": "複数話のシリーズバイブル、物語アーク、シーズン共通のContinuity Vaultを一元管理。"
+      },
+      {
+        "id": "blueprint",
+        "step": "02",
+        "title": "Blueprint最適化",
+        "description": "原案から構造化脚本、スコア付きトリートメント、16:9絵コンテを短時間で生成。"
+      },
+      {
+        "id": "resonance",
+        "step": "03",
+        "title": "Audience Resonance",
+        "description": "制作ステージの各シーンに組み込まれたテンポ・感情曲線・視聴維持スコア診断。"
+      },
+      {
+        "id": "agent",
+        "step": "04",
+        "title": "Production Agent",
+        "description": "セリフ・ナレーション・効果音・BGM・静止画・720p下書きを連続性順に並列バッチ生成。"
+      },
+      {
+        "id": "flowDirector",
+        "step": "05",
+        "title": "Flow Director",
+        "description": "4K前のカット別ビジュアル連続性QA、ピンポイント撮り直し、0クレジットMixer調整。"
+      },
+      {
+        "id": "screeningRoom",
+        "step": "06",
+        "title": "Screening Room",
+        "description": "タイムコード付きチーム＆ホワイトラベル顧客レビュー、70+言語吹替、4Kマスター出力。"
+      }
+    ],
+    "thesisLead": "生成モデルはカメラとフィルム —",
+    "thesisBody": "SceneFlowは最初の構想から4Kマスターまで200〜300カットを自動統括する制作スタジオです。",
+    "ctaStart": "スタジオを起動 ({price})",
+    "ctaPrelaunch": "ローンチ前のアクセスをリクエストする",
+    "ctaWalkthrough": "構想 → マスター実証を見る"
   }
 }

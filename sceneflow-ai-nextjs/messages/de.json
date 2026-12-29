@@ -2513,7 +2513,7 @@
   "hero": {
     "eyebrow": "KI-FILM- & VIDEOPRODUKTIONSSTUDIO · CREATORS & WHITE-LABEL-ANBIETER",
     "headline": "Inszeniere Langform-KI-Filme & Kunden-Videos — Automatisiert vom Skript bis 4K.",
-    "subheadline": "Ein kontiniuierliches Studio vom Drehbuch bis zum 4K-Master in über 70 Sprachen. Produziere eigene Filme und Serien als Creator — oder betreibe ein 100 % White-Label-Videogeschäft für Kunden.",
+    "subheadline": "Die Orchestrierungs- und Automatisierungsplattform für Langform-Videoproduktionen mit 200–300+ Einstellungen. Vereinen Sie Serienmanagement, Blueprint-Optimierung, Audience Resonance, Production Agent, Flow Director und Screening Room in über 70 Sprachen.",
     "ctaPrimaryLaunch": "Launch Studio (9 $)",
     "ctaSupportingLine": "Das All-in-One-Studio, um Ihre Geschichten zu erstellen, zu exportieren und zu verbreiten. Laden Sie ein Master herunter und versenden Sie es an einen beliebigen Ort – oder veröffentlichen Sie Langfassungen und Kapitel auf {longForm} und bewerben Sie Trailer auf {shorts}.",
     "ctaNetworkInvite": "Herausragende Projekte können sich für das nur auf Einladung zugängliche SceneFlow-Netzwerk bewerben.",
@@ -2606,9 +2606,9 @@
     },
     "howItWorks": {
       "actNumber": "Akt 02",
-      "eyebrow": "Funktionsweise von SceneFlow",
-      "headline": "Autopilot vom Skript bis zum 4K-Master – mit Shot-für-Shot-Regie.",
-      "summary": "Erstellen Sie in unter 30 Minuten aus einem Konzept ein teilbares 16:9-Storyboard, nutzen Sie die automatisierte Szenenproduktion und verfeinern Sie jede Einstellung, wann immer es auf Präzision ankommt.",
+      "eyebrow": "Langform-Produktionsorchestrierung & Automatisierung",
+      "headline": "200–300 Einstellungen automatisch orchestrieren — mit Regiekontrolle pro Shot.",
+      "summary": "Gehen Sie über einzelnes Clip-Prompting hinaus. Steuern Sie ganze Serien, optimieren Sie Konzepte in Blueprint, prüfen Sie das Pacing mit Audience Resonance, starten Sie parallele Production-Agent-Wellen, sichern Sie Kontinuität mit Flow Director und prüfen Sie im Screening Room.",
       "quickLinks": {
         "fullWalkthrough": "Live-Konzept → Promo-Entwurf",
         "threeSteps": "3-stufiger Arbeitsablauf",
@@ -2619,7 +2619,8 @@
         "recordingStudio": "Aufnahme & 2K-Host",
         "creatorAutomation": "Creator-Automatisierung",
         "creditPricing": "Credits & Preise",
-        "hostAvatars": "Host- & Makler-Avatare"
+        "hostAvatars": "Host- & Makler-Avatare",
+        "longformOrchestration": "200–300-Shot-Orchestrierung"
       }
     }
   },
@@ -6829,5 +6830,70 @@
     "ctaPrelaunch": "Vorabzugang anfragen",
     "ctaVsp": "VSP-Lösungen entdecken",
     "ctaCreators": "Creator Studio entdecken"
+  },
+  "longformOrchestration": {
+    "ariaLabel": "Langform-Videoproduktionsorchestrierung und Automatisierung für 200 bis 300 Einstellungen",
+    "eyebrow": "Mehr als einzelne Clip-Generatoren · Gebaut für 200–300+ Shots",
+    "headlineLead": "Clip-Generatoren lösen 1 Shot.",
+    "headlineAccent": "SceneFlow orchestriert 200–300.",
+    "subtitle": "Jeder kann mit KI ein Skript schreiben und einzelne Clips nacheinander prompten. Bei einer echten Serie, Dokumentation oder Kundenproduktion mit 200–300 Einstellungen zerbricht manuelles Prompting an Drift, Nachdrehs und Tabellenchaos. SceneFlow ist die Langform-Orchestrierungs- und Automatisierungsplattform für echte Studioproduktionen.",
+    "manualTitle": "Isoliertes KI-Skript + einzelne Clip-Generatoren",
+    "manualBadge": "Ab ~20 Shots kaum noch beherrschbar",
+    "manualPoints": [
+      "Manuelles Copy-Paste-Prompting über 200–300 Shots ohne gemeinsame Serienbibel oder Cast-Lock",
+      "Abdriftende Gesichter, Outfits, Sets und flaches Pacing erst nach Verbrauch der Render-Credits sichtbar",
+      "Getrennte Audiospuren, blinde Neuversuche und unübersichtliche Dateilinks statt strukturiertem Review"
+    ],
+    "platformTitle": "SceneFlow Langform-Produktionsplattform",
+    "platformBadge": "Automatisiertes 200–300+ Shot Studio",
+    "platformPoints": [
+      "Serienmanagement & Continuity Vault halten Cast, Locations, Garderobe und Kanon über ganze Staffeln stabil",
+      "Blueprint-Konzeptoptimierung + Audience Resonance in der Produktion prüfen Story & Pacing vor 4K-Kosten",
+      "Production Agent, Flow Director & Screening Room automatisieren Batch-Wellen, Shot-QA und Kundenabnahme"
+    ],
+    "chainTitle": "Ein vernetzter 6-Säulen-Orchestrierungs-Stack",
+    "pillars": [
+      {
+        "id": "series",
+        "step": "01",
+        "title": "Serienmanagement",
+        "description": "Episodenübergreifende Serienbibel, Handlungsbögen & geteilter Continuity Vault."
+      },
+      {
+        "id": "blueprint",
+        "step": "02",
+        "title": "Blueprint-Optimierung",
+        "description": "Rohkonzepte schnell in strukturierte Skripte, bewertete Treatments & 16:9-Storyboards verwandeln."
+      },
+      {
+        "id": "resonance",
+        "step": "03",
+        "title": "Audience Resonance",
+        "description": "Pacing-, Emotions- und Bindungs-Scoring direkt in jeder Produktionsszene."
+      },
+      {
+        "id": "agent",
+        "step": "04",
+        "title": "Production Agent",
+        "description": "Parallele Batch-Wellen für Dialog, VO, SFX, Musik, Stills & 720p-Entwürfe in Reihenfolge."
+      },
+      {
+        "id": "flowDirector",
+        "step": "05",
+        "title": "Flow Director",
+        "description": "Visuelle Kontinuitäts-QA pro Shot, gezielte Korrekturen & 0-Credit-Mixer-Fixes vor 4K."
+      },
+      {
+        "id": "screeningRoom",
+        "step": "06",
+        "title": "Screening Room",
+        "description": "Zeitcodiertes Team- & White-Label-Kundenreview, 70+ Sprachen & 4K-Master-Export."
+      }
+    ],
+    "thesisLead": "Generative Modelle sind Kamera und Filmmaterial —",
+    "thesisBody": "SceneFlow ist das automatisierte Produktionsstudio, das 200–300 Einstellungen vom Konzept bis zum 4K-Master orchestriert.",
+    "ctaStart": "Studio starten ({price})",
+    "ctaPrelaunch": "Zugang vor dem Start anfordern",
+    "ctaWalkthrough": "Konzept → Master-Beweis ansehen"
   }
 }

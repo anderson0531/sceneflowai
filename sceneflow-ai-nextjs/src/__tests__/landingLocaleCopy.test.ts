@@ -154,6 +154,13 @@ describe('landing locale copy', () => {
       'solutionPages.vsp.headlineAccent',
       'solutionPages.creators.headlineAccent',
       'solutionPages.filmmakers.headlineAccent',
+      'hero.subheadline',
+      'landingActs.howItWorks.headline',
+      'landingActs.howItWorks.quickLinks.longformOrchestration',
+      'longformOrchestration.headlineAccent',
+      'longformOrchestration.manualTitle',
+      'longformOrchestration.platformTitle',
+      'longformOrchestration.ctaStart',
     ] as const
     for (const code of ['es', 'pt', 'hi', 'zh-CN', 'ar', 'th', 'ja', 'ko', 'de', 'fr', 'it', 'nl', 'ru']) {
       const localeMessages = JSON.parse(readFileSync(join(ROOT, `${code}.json`), 'utf8')) as Record<

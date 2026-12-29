@@ -2513,7 +2513,7 @@
   "hero": {
     "eyebrow": "STUDIO DE PRODUCTION FILM & VIDÉO IA · CRÉATEURS & MARQUE BLANCHE",
     "headline": "Réalisez des Films IA Longs & Vidéos Clients — Automatisés du Scénario à la 4K.",
-    "subheadline": "Un studio à continuité verrouillée du scénario au master 4K en plus de 70 langues. Produisez des films et séries originales en tant que Créateur — ou opérez un studio vidéo client 100 % marque blanche.",
+    "subheadline": "La plateforme d’orchestration et d’automatisation de production vidéo longue durée pour films, séries et productions clients de 200 à 300+ plans. Unifiez Gestion de Séries, optimisation Blueprint, Audience Resonance, Production Agent, Flow Director et Screening Room dans plus de 70 langues.",
     "ctaPrimaryLaunch": "Launch Studio (9 $)",
     "ctaSupportingLine": "Le studio tout-en-un pour créer, exporter et diffuser vos histoires. Téléchargez un master et expédiez-le partout — ou publiez des versions longues et des chapitres sur {longForm}, et faites la promotion de bandes-annonces sur {shorts}.",
     "ctaNetworkInvite": "Les projets remarquables peuvent poser leur candidature pour rejoindre le réseau SceneFlow, accessible uniquement sur invitation.",
@@ -2606,9 +2606,9 @@
     },
     "howItWorks": {
       "actNumber": "Acte 02",
-      "eyebrow": "Fonctionnement de SceneFlow",
-      "headline": "Pilotage automatique du scénario au master 4K — avec un contrôle plan par plan.",
-      "summary": "Passez du concept à un storyboard 16:9 partageable en moins de 30 minutes, lancez la production automatisée des scènes et peaufinez n'importe quel plan lorsque vous avez besoin de précision.",
+      "eyebrow": "Orchestration et Automatisation de Production Longue Durée",
+      "headline": "Orchestrez 200–300 Plans Automatiquement — Avec un Contrôle Plan par Plan.",
+      "summary": "Dépassez les prompts isolés. Pilotez des séries entières, optimisez vos concepts dans Blueprint, validez le rythme avec Audience Resonance, lancez des vagues parallèles via Production Agent, contrôlez la continuité dans Flow Director et validez dans Screening Room.",
       "quickLinks": {
         "fullWalkthrough": "Concept en direct → Maquette promotionnelle",
         "threeSteps": "Flux de travail en 3 étapes",
@@ -2619,7 +2619,8 @@
         "recordingStudio": "Enregistrement et hôte 2K",
         "creatorAutomation": "Automatisation pour les créateurs",
         "creditPricing": "Tarifs et crédits",
-        "hostAvatars": "Avatars Présentateur & Agent"
+        "hostAvatars": "Avatars Présentateur & Agent",
+        "longformOrchestration": "Orchestration 200–300 Plans"
       }
     }
   },
@@ -6829,5 +6830,70 @@
     "ctaPrelaunch": "Demander un Accès Anticipé",
     "ctaVsp": "Découvrir les Solutions VSP",
     "ctaCreators": "Découvrir le Studio Créateurs"
+  },
+  "longformOrchestration": {
+    "ariaLabel": "Orchestration et automatisation de production vidéo longue durée pour 200 à 300 plans",
+    "eyebrow": "Au-Delà des Générateurs de Clips · Conçu pour 200–300+ Plans",
+    "headlineLead": "Les Générateurs Règlent 1 Plan.",
+    "headlineAccent": "SceneFlow Orchestre 200–300 Plans.",
+    "subtitle": "Tout le monde peut écrire un script par IA et prompter quelques clips un par un. Sur une vraie série, un documentaire ou un film client de 200 à 300 plans, le prompting manuel s’effondre en dérives, reprises et chaos de tableurs. SceneFlow est la plateforme d’orchestration qui transforme la vidéo générative en studio complet.",
+    "manualTitle": "Script IA + Générateurs de Clips Isolés",
+    "manualBadge": "Intenable Au-Delà de ~20 Plans",
+    "manualPoints": [
+      "Copier-coller manuel de prompts sur 200–300 plans sans Bible de Série ni verrouillage de casting",
+      "Visages, costumes, décors et rythme incohérents découverts après avoir dépensé vos crédits",
+      "Pistes audio séparées, reprises à l’aveugle et liens éparpillés au lieu d’une revue structurée"
+    ],
+    "platformTitle": "Plateforme de Production Longue SceneFlow",
+    "platformBadge": "Studio Automatisé 200–300+ Plans",
+    "platformPoints": [
+      "Gestion de Séries & Coffre de Continuité verrouillent visages, décors, costumes et canon sur toute la saison",
+      "Optimisation Blueprint + Audience Resonance en production valident l’histoire et le rythme avant le 4K",
+      "Production Agent, Flow Director et Screening Room automatisent les lots, la QA plan par plan et la livraison"
+    ],
+    "chainTitle": "Une Chaîne d’Orchestration Connectée en 6 Piliers",
+    "pillars": [
+      {
+        "id": "series",
+        "step": "01",
+        "title": "Gestion de Séries",
+        "description": "Bible de Série multi-épisodes, arcs narratifs et Coffre de Continuité partagé."
+      },
+      {
+        "id": "blueprint",
+        "step": "02",
+        "title": "Optimisation Blueprint",
+        "description": "Transformez vos idées en scripts structurés, traitements notés et storyboards 16:9."
+      },
+      {
+        "id": "resonance",
+        "step": "03",
+        "title": "Audience Resonance",
+        "description": "Analyse du rythme, de l’arc émotionnel et de la rétention intégrée à chaque scène."
+      },
+      {
+        "id": "agent",
+        "step": "04",
+        "title": "Production Agent",
+        "description": "Vagues concurrentes de dialogues, voix off, SFX, musique, images fixes et brouillons 720p."
+      },
+      {
+        "id": "flowDirector",
+        "step": "05",
+        "title": "Flow Director",
+        "description": "QA visuelle de continuité plan par plan, retouches ciblées et corrections Mixer sans crédit."
+      },
+      {
+        "id": "screeningRoom",
+        "step": "06",
+        "title": "Screening Room",
+        "description": "Revue horodatée équipe et portails marque blanche, doublage 70+ langues et master 4K."
+      }
+    ],
+    "thesisLead": "Les modèles génératifs sont la caméra et la pellicule —",
+    "thesisBody": "SceneFlow est le studio automatisé qui orchestre 200–300 plans du premier concept jusqu’au master 4K.",
+    "ctaStart": "Lancer le Studio ({price})",
+    "ctaPrelaunch": "Demander un accès avant le lancement",
+    "ctaWalkthrough": "Voir la Preuve Concept → Master"
   }
 }
