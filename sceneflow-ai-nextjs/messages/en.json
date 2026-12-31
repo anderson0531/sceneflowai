@@ -2610,19 +2610,84 @@
       "headline": "Orchestrate 200–300 Shots Automatically — With Shot-by-Shot Director Control.",
       "summary": "Move beyond one-off clip prompting. Manage full series, optimize concepts in Blueprint, validate pacing with Audience Resonance, run concurrent Production Agent waves, audit continuity in Flow Director, and review in Screening Room.",
       "quickLinks": {
+        "longformOrchestration": "200–300 Shot Orchestration",
         "fullWalkthrough": "Live Concept → Promo Proof",
         "threeSteps": "3-Step Workflow",
         "recordingStudio": "Recording & 2K Host",
-        "hostAvatars": "Host & Agent Avatars",
+        "hostAvatars": "Founder Avatar Podcast (15m)",
         "creatorAutomation": "Creator Automation",
         "creditPricing": "Credit Pricing",
         "storyboard": "30-Min Storyboard",
         "studioTour": "4-Room Studio Tour",
         "productionLine": "5-Stage Pipeline",
-        "studioAtlas": "Interactive Studio Atlas",
-        "longformOrchestration": "200–300 Shot Orchestration"
+        "studioAtlas": "Interactive Studio Atlas"
       }
     }
+  },
+  "longformOrchestration": {
+    "ariaLabel": "Longform Video Production Orchestration and Automation for 200 to 300 Shot Productions",
+    "eyebrow": "Beyond Standalone Clip Generators · Built for 200–300+ Shot Productions",
+    "headlineLead": "Clip Generators Solve 1 Shot.",
+    "headlineAccent": "SceneFlow Orchestrates 200–300.",
+    "subtitle": "Anyone can draft a script with AI and prompt a few clips one by one. On a real 200–300 shot series, documentary, or client film, manual prompting breaks down into drift, retakes, and spreadsheet chaos. SceneFlow is the longform production orchestration and automation platform that turns generative video into an end-to-end studio.",
+    "manualTitle": "Standalone AI Script + Clip Generators",
+    "manualBadge": "Unsustainable Past ~20 Shots",
+    "manualPoints": [
+      "Manual copy-paste prompting across 200–300 shots with no persistent Series Bible or cast lock",
+      "Drifting faces, wardrobes, sets, and flat pacing discovered only after burning render credits",
+      "Disconnected audio stems, blind retakes, and chaotic file links instead of structured review"
+    ],
+    "platformTitle": "SceneFlow Longform Production Platform",
+    "platformBadge": "Automated 200–300+ Shot Studio",
+    "platformPoints": [
+      "Series Management & Continuity Vault keep cast, locations, wardrobes, and canon locked across every episode",
+      "Blueprint concept optimization + production-stage Audience Resonance validate story and pacing before 4K spend",
+      "Production Agent, Flow Director, and Screening Room automate batch waves, shot-by-shot QA, and client delivery"
+    ],
+    "chainTitle": "One Connected 6-Pillar Orchestration Stack",
+    "pillars": [
+      {
+        "id": "series",
+        "step": "01",
+        "title": "Series Management",
+        "description": "Multi-episode Series Bible, canon arcs & shared Continuity Vault across entire seasons."
+      },
+      {
+        "id": "blueprint",
+        "step": "02",
+        "title": "Blueprint Optimization",
+        "description": "Turn rough concepts into structured scripts, scored treatments & 16:9 storyboards fast."
+      },
+      {
+        "id": "resonance",
+        "step": "03",
+        "title": "Audience Resonance",
+        "description": "Production-stage pacing, emotional arc & retention scoring built into every scene."
+      },
+      {
+        "id": "agent",
+        "step": "04",
+        "title": "Production Agent",
+        "description": "Concurrent batch waves generating dialogue, VO, SFX, score, stills & 720p drafts in order."
+      },
+      {
+        "id": "flowDirector",
+        "step": "05",
+        "title": "Flow Director",
+        "description": "Shot-by-shot visual continuity QA, targeted pickups & zero-credit Mixer fixes before 4K."
+      },
+      {
+        "id": "screeningRoom",
+        "step": "06",
+        "title": "Screening Room",
+        "description": "Timestamped team & white-label client review, 70+ language dubbing & 4K master export."
+      }
+    ],
+    "thesisLead": "Generative models are the camera and film stock —",
+    "thesisBody": "SceneFlow is the automated production studio that orchestrates 200–300 shots from first concept to final 4K master.",
+    "ctaStart": "Launch Studio ({price})",
+    "ctaPrelaunch": "Request Pre-Launch Access",
+    "ctaWalkthrough": "Watch Concept → Master Proof"
   },
   "audienceSolutions": {
     "ariaLabel": "Choose Your SceneFlow Solution",
@@ -2724,21 +2789,56 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Groom Once, Film Forever Digital Host and Agent Avatar Continuity",
-    "liveBadge": "Live Now · QR 3-Angle Scan & Voice Clone",
-    "comingSoonBadge": "Coming Soon · Next-Gen Vertex Avatar Preview",
+    "liveBadge": "Live Proof · 15-Min Founder Avatar Episode + 50s Short",
+    "comingSoonBadge": "Next-Gen · 15–30s Continuous & Multi-Host Takes",
     "headlineLead": "Groom Once. Film an Entire Season —",
     "headlineAccent": "With Your Exact Face & Voice.",
-    "subtitle": "Skip repeat lighting checks, camera framing, and endless retakes. Enroll once via a 30-second mobile QR scan to power multi-cam podcasts, real estate agent walkthroughs, and consent-verified family memoirs—architected natively for Google Vertex AI.",
-    "liveTierTitle": "Live Now in Studio",
+    "subtitle": "Judge the likeness and voice consistency yourself below: watch SceneFlow Founder Brian Anderson host a full 15-minute podcast episode built from modular 10-second Avatar cuts, Google Flow visual illustrations, and matched voice synthesis — plus its 50-second vertical YouTube Short.",
+    "liveTierTitle": "Proven Live Today in Studio",
     "liveTierItems": [
-      "QR \"Groom Once\" mobile capture (0° front + ±45° side plates + spoken voice calibration)",
-      "2K Multi-Cam Virtual Studio, uploaded OBS/StreamYard Split & PiP clip support, and 720p Draft QA"
+      "Modular 10s Avatar Podcast workflow proven above: locked founder face, SM7B studio continuity, native Avatar audio & seamlessly matched Cloned Voice B-roll",
+      "QR \"Groom Once\" mobile enrollment (0° front + ±45° plates + voice calibration), 2K Multi-Cam Virtual Studio, OBS/StreamYard Split & PiP support, and 9:16 Shorts"
     ],
-    "comingSoonTierTitle": "Coming Soon · Next-Gen Vertex Avatar",
+    "comingSoonTierTitle": "Next-Gen Vertex Avatar Roadmap",
     "comingSoonTierItems": [
-      "Directable acting in your exact face & voice—natural pauses, subtle chuckles, and gesture-synced delivery",
-      "Swap studios & episode wardrobes from one scan, zero-bleed 2-host banter, and 15–30s continuous takes"
+      "Extended 15–30s continuous unbroken host takes with gesture-synced acting directly from script notes",
+      "One-click episode wardrobe & studio swaps from a single scan plus zero-bleed 2-host studio banter"
     ],
+    "podcastProof": {
+      "badge": "Live Founder Proof · Ep. 01",
+      "episodeHeader": "SceneFlow Podcast: Top 10 AI Milestones of 2026 & 2027 Outlook",
+      "youtubeCta": "Watch on SceneFlow YouTube",
+      "youtubeShortsCta": "Watch Vertical Promo on YouTube",
+      "formatSwitcherAria": "Choose video format",
+      "mobilePromoTab": "50s Vertical Promo (9:16)",
+      "mobileFullTab": "Full Episode ({duration})",
+      "companionTabsAria": "Episode companion panel",
+      "railPromoTab": "50s Promo (9:16)",
+      "railChaptersTab": "Chapters ({count})",
+      "playEpisodeAria": "Play full 15-minute Founder Avatar Podcast episode",
+      "playFullCta": "Watch Full Founder Avatar Episode ({duration})",
+      "hostCaption": "Hosted by Brian Anderson (Founder) · Consistent Face & Voice · 10s Cuts",
+      "xrayAvatarLabel": "10s AVATAR · Native Studio Audio",
+      "xrayBrollLabel": "10s FLOW B-ROLL · Matched Cloned Voice",
+      "scrubberAria": "Podcast chapter timeline scrubber",
+      "prevChapter": "Previous chapter",
+      "nextChapter": "Next chapter",
+      "toggleCaptions": "Toggle English captions",
+      "proofJumpsHeading": "Verify in 1 Click · Curated Avatar Proof Moments",
+      "inspectClipRecipe": "Inspect Active 10s Clip Prompt",
+      "hideClipRecipe": "Hide Clip Prompt",
+      "recipeVisualLabel": "Direction:",
+      "promoTitle": "50-Second Vertical Promo (9:16)",
+      "promoSubtitle": "Short on time? Watch the 50s YouTube Shorts / Reels hook first, then dive into the full 15-minute episode.",
+      "promoVideoAria": "50-second vertical promo for SceneFlow Podcast Episode 1",
+      "playPromoAria": "Play 50-second vertical podcast promo",
+      "playPromoCta": "Play 50s Promo",
+      "switchToFullCta": "Watch Full Episode ({duration})",
+      "statAvatarCuts": "{count} × 10s Native Avatar Cuts",
+      "statBrollCuts": "{count} × 10s Flow B-Roll + Cloned VO",
+      "statMusicBed": "4 Unified 108 BPM Stems (D minor / F major)",
+      "formatDeliveryNote": "WebM (VP9) + MP4 · Streamed via CDN"
+    },
     "personas": [
       {
         "id": "creators",
@@ -3664,7 +3764,10 @@
     },
     "liveBadge": "Live",
     "liveBannerLead": "15-Chapter Blueprint Storyboard Player & Screening Room Live Today",
-    "liveBannerTail": "Launch a live Shared Blueprint Player now; full-motion 4K masters scale on signoff."
+    "liveBannerTail": "Launch a live Shared Blueprint Player now; full-motion 4K masters scale on signoff.",
+    "founderPodcastProofBadge": "Live Founder Avatar Proof",
+    "founderPodcastProofTitle": "Watch Brian Anderson’s 15-Min AI Avatar Podcast + 50s Vertical Short",
+    "founderPodcastProofCta": "Watch 15-Min Episode"
   },
   "blueprintSpotlight": {
     "badge": "Shared Blueprint & 15-Chapter Storyboard Player",
@@ -4508,7 +4611,12 @@
       }
     ],
     "quote": "“SceneFlow Studio is the commercial showcase for Google’s generative AI video capabilities. Our success directly validates Veo 3.1, Imagen 3, and Gemini 3.1 Pro as production-ready creative tools.”",
-    "attribution": "— Brian Anderson, Founder"
+    "attribution": "— Brian Anderson, Founder",
+    "podcastProofBadge": "Live Founder Avatar Proof · Episode 01",
+    "podcastProofTitle": "Watch Brian’s Digital Avatar Host the 15-Minute SceneFlow Podcast",
+    "podcastProofBody": "See a consistent match of Brian’s likeness and voice across 90 modular 10-second cuts (native studio Avatar shots + Google Flow B-roll + cloned narration) alongside its 50-second YouTube Shorts promo.",
+    "podcastProofCta": "Watch 15-Min Episode & 50s Short",
+    "podcastYoutubeCta": "SceneFlow YouTube Channel"
   },
   "twoModes": {
     "eyebrow": "The friction we remove",
@@ -6830,70 +6938,5 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "expandVideo": "Expand Video"
-  },
-  "longformOrchestration": {
-    "ariaLabel": "Longform Video Production Orchestration and Automation for 200 to 300 Shot Productions",
-    "eyebrow": "Beyond Standalone Clip Generators · Built for 200–300+ Shot Productions",
-    "headlineLead": "Clip Generators Solve 1 Shot.",
-    "headlineAccent": "SceneFlow Orchestrates 200–300.",
-    "subtitle": "Anyone can draft a script with AI and prompt a few clips one by one. On a real 200–300 shot series, documentary, or client film, manual prompting breaks down into drift, retakes, and spreadsheet chaos. SceneFlow is the longform production orchestration and automation platform that turns generative video into an end-to-end studio.",
-    "manualTitle": "Standalone AI Script + Clip Generators",
-    "manualBadge": "Unsustainable Past ~20 Shots",
-    "manualPoints": [
-      "Manual copy-paste prompting across 200–300 shots with no persistent Series Bible or cast lock",
-      "Drifting faces, wardrobes, sets, and flat pacing discovered only after burning render credits",
-      "Disconnected audio stems, blind retakes, and chaotic file links instead of structured review"
-    ],
-    "platformTitle": "SceneFlow Longform Production Platform",
-    "platformBadge": "Automated 200–300+ Shot Studio",
-    "platformPoints": [
-      "Series Management & Continuity Vault keep cast, locations, wardrobes, and canon locked across every episode",
-      "Blueprint concept optimization + production-stage Audience Resonance validate story and pacing before 4K spend",
-      "Production Agent, Flow Director, and Screening Room automate batch waves, shot-by-shot QA, and client delivery"
-    ],
-    "chainTitle": "One Connected 6-Pillar Orchestration Stack",
-    "pillars": [
-      {
-        "id": "series",
-        "step": "01",
-        "title": "Series Management",
-        "description": "Multi-episode Series Bible, canon arcs & shared Continuity Vault across entire seasons."
-      },
-      {
-        "id": "blueprint",
-        "step": "02",
-        "title": "Blueprint Optimization",
-        "description": "Turn rough concepts into structured scripts, scored treatments & 16:9 storyboards fast."
-      },
-      {
-        "id": "resonance",
-        "step": "03",
-        "title": "Audience Resonance",
-        "description": "Production-stage pacing, emotional arc & retention scoring built into every scene."
-      },
-      {
-        "id": "agent",
-        "step": "04",
-        "title": "Production Agent",
-        "description": "Concurrent batch waves generating dialogue, VO, SFX, score, stills & 720p drafts in order."
-      },
-      {
-        "id": "flowDirector",
-        "step": "05",
-        "title": "Flow Director",
-        "description": "Shot-by-shot visual continuity QA, targeted pickups & zero-credit Mixer fixes before 4K."
-      },
-      {
-        "id": "screeningRoom",
-        "step": "06",
-        "title": "Screening Room",
-        "description": "Timestamped team & white-label client review, 70+ language dubbing & 4K master export."
-      }
-    ],
-    "thesisLead": "Generative models are the camera and film stock —",
-    "thesisBody": "SceneFlow is the automated production studio that orchestrates 200–300 shots from first concept to final 4K master.",
-    "ctaStart": "Launch Studio ({price})",
-    "ctaPrelaunch": "Request Pre-Launch Access",
-    "ctaWalkthrough": "Watch Concept → Master Proof"
   }
 }

@@ -116,8 +116,9 @@ export default function LandingPageClient() {
         <span id="for-filmmakers" />
       </div>
 
-      {/* ACT 2 · PLAYABLE PROOF — 6 Formats Built on One Continuity Engine */}
+      {/* ACT 2 · PLAYABLE PROOF — 6 Formats Built on One Continuity Engine + Live 15-Min Founder Avatar Podcast Proof */}
       <ProductionExamplesSection />
+      <HostAvatarContinuitySpotlight context="home" />
 
       {/* ACT 3 · HOW SCENEFLOW AUTOMATION WORKS — Longform 200-300 Shot Orchestration, Audience Resonance, Production Agent, Flow Director & Screening Room */}
       <LandingActDivider
@@ -139,7 +140,7 @@ export default function LandingPageClient() {
           { id: 'how-it-works-steps', label: trAct('howItWorks.quickLinks.threeSteps', '3-Step Workflow') },
           { id: 'full-walkthrough-proof', label: trAct('howItWorks.quickLinks.fullWalkthrough', 'Live Concept → Promo Proof') },
           { id: 'desktop-camera-studio', label: trAct('howItWorks.quickLinks.recordingStudio', 'Recording & 2K Host') },
-          { id: 'host-avatar-continuity', label: trAct('howItWorks.quickLinks.hostAvatars', 'Host & Agent Avatars') },
+          { id: 'host-avatar-continuity', label: trAct('howItWorks.quickLinks.hostAvatars', 'Founder Avatar Podcast (15m)') },
           { id: 'creator-automation-suite', label: trAct('howItWorks.quickLinks.creatorAutomation', 'Creator Automation') },
           { id: 'credit-pricing', label: trAct('howItWorks.quickLinks.creditPricing', 'Credit Pricing') },
         ]}
@@ -168,9 +169,6 @@ export default function LandingPageClient() {
 
       {/* BUILT-IN DESKTOP CAMERA, TELEPROMPTER & 2K HOST STUDIO — 1080p WebGL Recording + Zero-Retake Host Plates */}
       <DesktopCameraStudioSpotlightStrip />
-
-      {/* GROOM ONCE, FILM FOREVER — Digital Host & Agent Avatar Continuity (Live QR 3-Angle + Coming Soon Vertex Avatar Preview) */}
-      <HostAvatarContinuitySpotlight context="home" />
 
       {/* 8-PILLAR CREATOR AUTOMATION SUITE — Anti-Slop 2K Packaging Lab, 3-Cam Virtual Studio, Retention Director, Rough-Cut, Captions, 9:16 Shorts & Global Autopilot */}
       <CreatorAutomationSuiteSpotlight />

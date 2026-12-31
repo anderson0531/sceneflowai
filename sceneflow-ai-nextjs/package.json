@@ -64,7 +64,8 @@
                 "walkthrough:deep-capture": "tsx scripts/capture-deep-dive-walkthroughs.ts",
                 "walkthrough:deep-audio": "tsx scripts/produce-deep-dive-walkthroughs.ts --audio-only",
                 "walkthrough:deep-produce": "tsx scripts/produce-deep-dive-walkthroughs.ts",
-                "walkthrough:deep-publish": "tsx scripts/produce-deep-dive-walkthroughs.ts --publish-only"
+                "walkthrough:deep-publish": "tsx scripts/produce-deep-dive-walkthroughs.ts --publish-only",
+                "podcast:publish-media": "tsx scripts/publish-founder-podcast-media.ts"
         },
         "dependencies": {
                 "@ai-sdk/google": "^3.0.57",

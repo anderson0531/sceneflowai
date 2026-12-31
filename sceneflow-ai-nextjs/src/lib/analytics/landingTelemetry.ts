@@ -60,8 +60,16 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
     shortLabel: '6 Formats',
   },
   {
-    id: 'longform-differentiation',
+    id: 'host-avatar-continuity',
     order: 4,
+    act: 'act-1',
+    actLabel: 'Act 1 · What It Is',
+    label: 'Founder Avatar Podcast Proof (15m + 50s)',
+    shortLabel: 'Avatar Podcast',
+  },
+  {
+    id: 'longform-differentiation',
+    order: 5,
     act: 'act-1',
     actLabel: 'Act 1 · What It Is',
     label: 'Longform Continuity Craft',
@@ -69,7 +77,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'how-it-works',
-    order: 5,
+    order: 6,
     act: 'act-2',
     actLabel: 'Act 2 · How It Works',
     label: 'Act 2 · How SceneFlow Works',
@@ -77,7 +85,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'full-walkthrough-proof',
-    order: 6,
+    order: 7,
     act: 'act-2',
     actLabel: 'Act 2 · How It Works',
     label: 'Live Proof Walkthrough Suite (4 Tracks)',
@@ -85,7 +93,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'how-it-works-steps',
-    order: 7,
+    order: 8,
     act: 'act-2',
     actLabel: 'Act 2 · How It Works',
     label: '3-Step Studio Workflow',
@@ -93,7 +101,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'shared-blueprint-player',
-    order: 8,
+    order: 9,
     act: 'act-2',
     actLabel: 'Act 2 · How It Works',
     label: '30-Min Blueprint Storyboard',
@@ -101,7 +109,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'studio-tour',
-    order: 9,
+    order: 10,
     act: 'act-2',
     actLabel: 'Act 2 · How It Works',
     label: 'Expanded Studio Tour (4 Rooms)',
@@ -110,7 +118,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'scene-production-line',
-    order: 10,
+    order: 11,
     act: 'act-2',
     actLabel: 'Act 2 · How It Works',
     label: 'Expanded 5-Stage Pipeline',
@@ -119,7 +127,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'key-features',
-    order: 11,
+    order: 12,
     act: 'act-2',
     actLabel: 'Act 2 · How It Works',
     label: 'Expanded Studio Feature Atlas',
@@ -128,7 +136,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'monetize',
-    order: 12,
+    order: 13,
     act: 'act-3',
     actLabel: 'Act 3 · Monetize',
     label: 'Act 3 · Dual-Track Monetization Gateway',
@@ -136,7 +144,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'indie-creator-monetization',
-    order: 13,
+    order: 14,
     act: 'act-3',
     actLabel: 'Act 3 · Monetize',
     label: 'Path 1 · Indie Creators & Smart TV',
@@ -145,7 +153,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'white-label-studios',
-    order: 14,
+    order: 15,
     act: 'act-3',
     actLabel: 'Act 3 · Monetize',
     label: 'Path 2 · White-Label Video Studios',
@@ -154,7 +162,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'pricing',
-    order: 15,
+    order: 16,
     act: 'act-4',
     actLabel: 'Act 4 · Pricing & Action',
     label: 'Credit Pricing & Plans',
@@ -162,7 +170,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'trust-safety',
-    order: 16,
+    order: 17,
     act: 'act-4',
     actLabel: 'Act 4 · Pricing & Action',
     label: 'Trust, IP & Safeguards',
@@ -170,7 +178,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'for-filmmakers',
-    order: 17,
+    order: 18,
     act: 'act-4',
     actLabel: 'Act 4 · Pricing & Action',
     label: 'For Filmmakers',
@@ -178,7 +186,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'team',
-    order: 18,
+    order: 19,
     act: 'act-4',
     actLabel: 'Act 4 · Pricing & Action',
     label: 'Founder & Vision',
@@ -186,7 +194,7 @@ export const LANDING_SECTIONS: readonly LandingSectionSpec[] = [
   },
   {
     id: 'final-cta',
-    order: 19,
+    order: 20,
     act: 'act-4',
     actLabel: 'Act 4 · Pricing & Action',
     label: 'Final Call to Action',
@@ -205,6 +213,8 @@ export const VALID_WALKTHROUGH_TRACK_IDS = new Set<string>([
   'automation',
   'review',
   'director',
+  'avatar-podcast-full',
+  'avatar-podcast-promo',
 ])
 
 export const WALKTHROUGH_TELEMETRY_DOM_EVENT = 'sf:walkthrough-telemetry'
@@ -377,7 +387,9 @@ export function sanitizeTelemetryEvent(
     } else {
       milestonePct = 0
     }
-    sectionId = 'full-walkthrough-proof'
+    sectionId = candidateTrack.startsWith('avatar-podcast')
+      ? 'host-avatar-continuity'
+      : 'full-walkthrough-proof'
   }
 
   const deviceCandidate = input.deviceType as LandingDeviceType | undefined

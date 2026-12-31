@@ -2621,7 +2621,7 @@
         "recordingStudio": "Gravação e Host 2K",
         "creatorAutomation": "Automação para Criadores",
         "creditPricing": "Preços e créditos",
-        "hostAvatars": "Avatares de Apresentador e Corretor",
+        "hostAvatars": "Podcast Avatar do Fundador (15m)",
         "longformOrchestration": "Orquestração de 200–300 Planos"
       }
     }
@@ -3472,7 +3472,10 @@
     },
     "liveBadge": "Ao vivo",
     "liveBannerLead": "Player de Storyboard e Sala de Exibição do Blueprint de 15 Capítulos: Disponível Hoje",
-    "liveBannerTail": "Inicie agora um player Shared Blueprint em tempo real; masters 4K de movimento contínuo são redimensionados na aprovação final."
+    "liveBannerTail": "Inicie agora um player Shared Blueprint em tempo real; masters 4K de movimento contínuo são redimensionados na aprovação final.",
+    "founderPodcastProofBadge": "Prova ao Vivo · Avatar do Fundador",
+    "founderPodcastProofTitle": "Assista ao podcast de 15 min com Avatar IA de Brian Anderson + Short vertical de 50s",
+    "founderPodcastProofCta": "Assistir episódio de 15 min"
   },
   "blueprintSpotlight": {
     "badge": "Blueprint Compartilhado e Player de Storyboard de 15 Capítulos",
@@ -4316,7 +4319,12 @@
       }
     ],
     "quote": "O SceneFlow Studio é a vitrine comercial das capacidades de vídeo com IA generativa do Google. Nosso sucesso valida diretamente o Veo 3.1, o Imagen 3 e o Gemini 3.1 Pro como ferramentas criativas prontas para produção.",
-    "attribution": "— Brian Anderson, Fundador"
+    "attribution": "— Brian Anderson, Fundador",
+    "podcastProofBadge": "Prova ao Vivo do Avatar do Fundador · Episódio 01",
+    "podcastProofTitle": "Assista ao Avatar digital de Brian apresentar o Podcast SceneFlow de 15 minutos",
+    "podcastProofBody": "Veja a correspondência consistente da imagem e da voz de Brian em 90 cortes modulares de 10 segundos (takes nativos de Avatar no estúdio + B-roll do Google Flow + narração clonada) junto com a promo vertical de 50 segundos para YouTube Shorts.",
+    "podcastProofCta": "Assistir episódio de 15 min e Short de 50s",
+    "podcastYoutubeCta": "Canal do YouTube da SceneFlow"
   },
   "twoModes": {
     "eyebrow": "O atrito que eliminamos",
@@ -6791,20 +6799,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Continuidade de Avatares Digitais de Apresentador e Corretor: prepare-se uma vez, grave a temporada inteira",
-    "liveBadge": "Disponível Agora · Escaneamento QR 3 Ângulos e Clonagem de Voz",
-    "comingSoonBadge": "Em Breve · Prévia Vertex Avatar de Nova Geração",
+    "liveBadge": "Prova ao Vivo · Episódio Avatar de 15 min + Short de 50s",
+    "comingSoonBadge": "Próxima Geração · Takes contínuos de 15–30s e 2 apresentadores",
     "headlineLead": "Prepare-se Uma Vez. Grave Uma Temporada Inteira —",
     "headlineAccent": "Com Seu Rosto e Voz Exatos.",
-    "subtitle": "Elimine ajustes repetidos de iluminação, enquadramento e regravações. Cadastre-se uma vez com um escaneamento QR móvel de 30 segundos para podcasts multicâmera, tours imobiliários com corretores e memórias familiares com consentimento verificado, nativo para Google Vertex AI.",
-    "liveTierTitle": "Disponível Agora no Estúdio",
+    "subtitle": "Julgue você mesmo a consistência de rosto e voz abaixo: assista ao fundador da SceneFlow, Brian Anderson, apresentar um episódio completo de 15 minutos montado com cortes modulares de Avatar de 10 segundos, ilustrações Google Flow e voz sintetizada idêntica — mais seu YouTube Short vertical de 50 segundos.",
+    "liveTierTitle": "Comprovado ao Vivo Hoje no Studio",
     "liveTierItems": [
-      "Captura móvel QR \"Prepare-se Uma Vez\" (frente 0° + laterais ±45° + calibração de voz falada)",
-      "Estúdio Virtual Multicâmera 2K, suporte a clipes Split e PiP enviados do OBS/StreamYard e QA automático em 720p"
+      "Fluxo modular de Podcast Avatar em cortes de 10s comprovado acima: rosto do fundador fixo, continuidade de estúdio SM7B, áudio nativo do Avatar e B-roll com voz clonada perfeitamente casada",
+      "Cadastro móvel via QR \"Prepare uma vez\" (0° frontal + ±45° + calibração vocal), Estúdio Virtual 2K Multicâmera, suporte a OBS/StreamYard Split e PiP, e Shorts 9:16"
     ],
-    "comingSoonTierTitle": "Em Breve · Vertex Avatar de Nova Geração",
+    "comingSoonTierTitle": "Roadmap Vertex Avatar de Próxima Geração",
     "comingSoonTierItems": [
-      "Atuação dirigível com seu rosto e voz exatos: pausas naturais, risos sutis e gestos sincronizados com a fala",
-      "Troque estúdios e figurinos por episódio a partir de um único escaneamento, bate-papo de 2 apresentadores sem mistura de voz e tomadas contínuas de 15–30s"
+      "Takes contínuos estendidos de 15–30s sem cortes com atuação e gestos sincronizados direto das notas do roteiro",
+      "Troca de figurino e estúdio em um clique a partir de um único escaneamento, além de diálogo entre 2 apresentadores sem vazamento"
     ],
     "personas": [
       {
@@ -6831,7 +6839,42 @@
     "ctaStart": "Abrir Estúdio ({price})",
     "ctaPrelaunch": "Solicitar Acesso Antecipado",
     "ctaVsp": "Explorar Soluções VSP",
-    "ctaCreators": "Explorar Estúdio de Criadores"
+    "ctaCreators": "Explorar Estúdio de Criadores",
+    "podcastProof": {
+      "badge": "Prova do Fundador · Ep. 01",
+      "episodeHeader": "SceneFlow Podcast: Top 10 Marcos da IA em 2026 e Perspectivas 2027",
+      "youtubeCta": "Assistir no YouTube da SceneFlow",
+      "youtubeShortsCta": "Assistir promo vertical no YouTube",
+      "formatSwitcherAria": "Escolher formato de vídeo",
+      "mobilePromoTab": "Promo vertical 50s (9:16)",
+      "mobileFullTab": "Episódio completo ({duration})",
+      "companionTabsAria": "Painel complementar do episódio",
+      "railPromoTab": "Promo 50s (9:16)",
+      "railChaptersTab": "Capítulos ({count})",
+      "playEpisodeAria": "Reproduzir episódio completo de 15 minutos do Podcast Avatar do Fundador",
+      "playFullCta": "Assistir episódio completo do Avatar ({duration})",
+      "hostCaption": "Apresentado por Brian Anderson (Fundador) · Rosto e voz consistentes · Cortes de 10s",
+      "xrayAvatarLabel": "AVATAR 10s · Áudio nativo de estúdio",
+      "xrayBrollLabel": "B-ROLL FLOW 10s · Voz clonada combinada",
+      "scrubberAria": "Linha do tempo por capítulos do podcast",
+      "prevChapter": "Capítulo anterior",
+      "nextChapter": "Próximo capítulo",
+      "toggleCaptions": "Alternar legendas em inglês",
+      "proofJumpsHeading": "Verifique em 1 clique · Momentos-chave do Avatar",
+      "inspectClipRecipe": "Inspecionar prompt do clipe de 10s ativo",
+      "hideClipRecipe": "Ocultar prompt do clipe",
+      "recipeVisualLabel": "Direção:",
+      "promoTitle": "Promo vertical de 50 segundos (9:16)",
+      "promoSubtitle": "Sem tempo agora? Assista primeiro ao gancho de 50s para YouTube Shorts/Reels e depois mergulhe no episódio completo de 15 minutos.",
+      "promoVideoAria": "Promo vertical de 50 segundos do Episódio 1 do SceneFlow Podcast",
+      "playPromoAria": "Reproduzir promo vertical de 50 segundos",
+      "playPromoCta": "Reproduzir promo de 50s",
+      "switchToFullCta": "Assistir episódio completo ({duration})",
+      "statAvatarCuts": "{count} × cortes nativos de Avatar (10s)",
+      "statBrollCuts": "{count} × B-Roll Flow + voz clonada (10s)",
+      "statMusicBed": "4 trilhas unificadas a 108 BPM (Ré menor / Fá maior)",
+      "formatDeliveryNote": "WebM (VP9) + MP4 · Streaming via CDN"
+    }
   },
   "longformOrchestration": {
     "ariaLabel": "Orquestração e automação de produção de vídeo longo para produções de 200 a 300 planos",

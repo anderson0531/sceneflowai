@@ -2621,7 +2621,7 @@
         "recordingStudio": "Grabación y anfitrión 2K",
         "creatorAutomation": "Automatización para creadores",
         "creditPricing": "Precios y créditos",
-        "hostAvatars": "Avatares de Anfitrión y Agente",
+        "hostAvatars": "Pódcast Avatar del Fundador (15m)",
         "longformOrchestration": "Orquestación de 200–300 Planos"
       }
     }
@@ -3472,7 +3472,10 @@
     },
     "liveBadge": "En vivo",
     "liveBannerLead": "Reproductor de guion gráfico (Storyboard Player) de 15 capítulos y sala de proyección (Screening Room) disponibles hoy",
-    "liveBannerTail": "Inicie ahora un reproductor Blueprint compartido en tiempo real; los másteres 4K de movimiento completo se ajustan a la escala tras la aprobación final."
+    "liveBannerTail": "Inicie ahora un reproductor Blueprint compartido en tiempo real; los másteres 4K de movimiento completo se ajustan a la escala tras la aprobación final.",
+    "founderPodcastProofBadge": "Prueba en Vivo · Avatar del Fundador",
+    "founderPodcastProofTitle": "Mira el pódcast con Avatar IA de 15 min de Brian Anderson + Short vertical de 50 s",
+    "founderPodcastProofCta": "Ver episodio de 15 min"
   },
   "blueprintSpotlight": {
     "badge": "Blueprint compartido y reproductor de guion gráfico de 15 capítulos",
@@ -4316,7 +4319,12 @@
       }
     ],
     "quote": "“SceneFlow Studio es el escaparate comercial de las capacidades de vídeo con IA generativa de Google. Nuestro éxito valida directamente Veo 3.1, Imagen 3 y Gemini 3.1 Pro como herramientas creativas listas para producción.”",
-    "attribution": "— Brian Anderson, fundador"
+    "attribution": "— Brian Anderson, fundador",
+    "podcastProofBadge": "Prueba en Vivo del Avatar del Fundador · Episodio 01",
+    "podcastProofTitle": "Mira al Avatar digital de Brian presentar el pódcast SceneFlow de 15 minutos",
+    "podcastProofBody": "Comprueba la fidelidad constante del rostro y la voz de Brian en 90 cortes modulares de 10 segundos (tomas de Avatar en estudio con audio nativo + B-roll de Google Flow + narración clonada) junto con su promo vertical de 50 segundos para YouTube Shorts.",
+    "podcastProofCta": "Ver episodio de 15 min y Short de 50 s",
+    "podcastYoutubeCta": "Canal de YouTube de SceneFlow"
   },
   "twoModes": {
     "eyebrow": "La fricción que eliminamos",
@@ -6791,20 +6799,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Continuidad de Avatares Digitales de Anfitrión y Agente: arréglate una vez, graba toda la temporada",
-    "liveBadge": "Disponible Ahora · Escaneo QR 3 Ángulos y Clonación de Voz",
-    "comingSoonBadge": "Próximamente · Vista Previa de Vertex Avatar",
+    "liveBadge": "Prueba en Vivo · Episodio Avatar de 15 min + Short de 50 s",
+    "comingSoonBadge": "Próxima Gen · Tomas continuas de 15–30 s y doble presentador",
     "headlineLead": "Arréglate Una Vez. Graba Toda Una Temporada —",
     "headlineAccent": "Con Tu Rostro y Voz Exactos.",
-    "subtitle": "Evita repetir pruebas de iluminación, encuadres y tomas fallidas. Regístrate una vez con un escaneo QR móvil de 30 segundos para crear podcasts multicámara, recorridos inmobiliarios con agentes y memorias familiares con consentimiento verificado, diseñado de forma nativa para Google Vertex AI.",
-    "liveTierTitle": "Disponible Ahora en el Estudio",
+    "subtitle": "Evalúa tú mismo la fidelidad de imagen y voz abajo: mira al fundador de SceneFlow, Brian Anderson, presentar un episodio completo de 15 minutos creado con cortes modulares de Avatar de 10 segundos, ilustraciones de Google Flow y síntesis de voz idéntica — además de su YouTube Short vertical de 50 segundos.",
+    "liveTierTitle": "Probado en Vivo Hoy en Studio",
     "liveTierItems": [
-      "Captura móvil QR \"Arréglate Una Vez\" (frente 0° + perfiles ±45° + calibración de voz hablada)",
-      "Estudio Virtual Multicámara 2K, soporte para clips subidos Split y PiP de OBS/StreamYard y QA automático en 720p"
+      "Flujo modular de pódcast Avatar de 10 s probado arriba: rostro del fundador bloqueado, continuidad de estudio SM7B, audio nativo del Avatar y B-roll con voz clonada sin costuras",
+      "Registro móvil QR \"Prepara una vez\" (tomas 0° frontal + ±45° + calibración de voz), Estudio Virtual 2K Multicámara, soporte OBS/StreamYard Split y PiP, y Shorts 9:16"
     ],
-    "comingSoonTierTitle": "Próximamente · Vertex Avatar de Nueva Generación",
+    "comingSoonTierTitle": "Hoja de Ruta Vertex Avatar de Próxima Generación",
     "comingSoonTierItems": [
-      "Actuación dirigible con tu rostro y voz exactos: pausas naturales, risas sutiles y gestos sincronizados con el diálogo",
-      "Cambia de estudio y vestuario por episodio desde un solo escaneo, diálogo de 2 anfitriones sin mezcla de voces y tomas continuas de 15–30 s"
+      "Tomas continuas extendidas de 15–30 s sin cortes con actuación y gestos sincronizados directamente desde notas del guion",
+      "Cambios de vestuario y estudio en un clic desde un solo escaneo, además de diálogos de 2 presentadores sin contaminación de audio"
     ],
     "personas": [
       {
@@ -6831,7 +6839,42 @@
     "ctaStart": "Iniciar Estudio ({price})",
     "ctaPrelaunch": "Solicitar Acceso Anticipado",
     "ctaVsp": "Explorar Soluciones VSP",
-    "ctaCreators": "Explorar Estudio de Creadores"
+    "ctaCreators": "Explorar Estudio de Creadores",
+    "podcastProof": {
+      "badge": "Prueba del Fundador · Ep. 01",
+      "episodeHeader": "Pódcast SceneFlow: Los 10 hitos de la IA en 2026 y perspectiva 2027",
+      "youtubeCta": "Ver en el YouTube de SceneFlow",
+      "youtubeShortsCta": "Ver promo vertical en YouTube",
+      "formatSwitcherAria": "Elegir formato de video",
+      "mobilePromoTab": "Promo vertical 50 s (9:16)",
+      "mobileFullTab": "Episodio completo ({duration})",
+      "companionTabsAria": "Panel complementario del episodio",
+      "railPromoTab": "Promo 50 s (9:16)",
+      "railChaptersTab": "Capítulos ({count})",
+      "playEpisodeAria": "Reproducir episodio completo de 15 minutos del pódcast Avatar del Fundador",
+      "playFullCta": "Ver episodio completo del Avatar ({duration})",
+      "hostCaption": "Presentado por Brian Anderson (Fundador) · Rostro y voz consistentes · Cortes de 10 s",
+      "xrayAvatarLabel": "AVATAR 10 s · Audio nativo de estudio",
+      "xrayBrollLabel": "B-ROLL FLOW 10 s · Voz clonada igualada",
+      "scrubberAria": "Línea de tiempo por capítulos del pódcast",
+      "prevChapter": "Capítulo anterior",
+      "nextChapter": "Capítulo siguiente",
+      "toggleCaptions": "Activar o desactivar subtítulos en inglés",
+      "proofJumpsHeading": "Verifica en 1 clic · Momentos clave del Avatar",
+      "inspectClipRecipe": "Inspeccionar prompt del clip de 10 s activo",
+      "hideClipRecipe": "Ocultar prompt del clip",
+      "recipeVisualLabel": "Dirección:",
+      "promoTitle": "Promo vertical de 50 segundos (9:16)",
+      "promoSubtitle": "¿Con poco tiempo? Mira primero el gancho vertical de 50 s para YouTube Shorts y Reels, y luego explora el episodio completo de 15 minutos.",
+      "promoVideoAria": "Promo vertical de 50 segundos del Episodio 1 del Pódcast SceneFlow",
+      "playPromoAria": "Reproducir promo vertical de 50 segundos",
+      "playPromoCta": "Reproducir promo de 50 s",
+      "switchToFullCta": "Ver episodio completo ({duration})",
+      "statAvatarCuts": "{count} × cortes nativos de Avatar (10 s)",
+      "statBrollCuts": "{count} × B-Roll Flow + voz clonada (10 s)",
+      "statMusicBed": "4 pistas unificadas a 108 BPM (Re menor / Fa mayor)",
+      "formatDeliveryNote": "WebM (VP9) + MP4 · Streaming vía CDN"
+    }
   },
   "longformOrchestration": {
     "ariaLabel": "Orquestación y automatización de producción de video largo para producciones de 200 a 300 planos",

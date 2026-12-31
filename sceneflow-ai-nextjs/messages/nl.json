@@ -2619,7 +2619,7 @@
         "recordingStudio": "Opname & 2K-host",
         "creatorAutomation": "Creator-automatisering",
         "creditPricing": "Credits & prijzen",
-        "hostAvatars": "Host- & Makelaar-Avatars",
+        "hostAvatars": "Oprichter Avatar-Podcast (15m)",
         "longformOrchestration": "200–300 Shot Orkestratie"
       }
     }
@@ -3470,7 +3470,10 @@
     },
     "liveBadge": "Live",
     "liveBannerLead": "Storyboard-speler met 15 hoofdstukken en screeningsruimte vandaag live",
-    "liveBannerTail": "Start nu een live Shared Blueprint-speler; full-motion 4K-masters schalen bij goedkeuring."
+    "liveBannerTail": "Start nu een live Shared Blueprint-speler; full-motion 4K-masters schalen bij goedkeuring.",
+    "founderPodcastProofBadge": "Live Bewijs · Oprichter-Avatar",
+    "founderPodcastProofTitle": "Bekijk Brian Andersons 15-min AI Avatar-podcast + 50s verticale Short",
+    "founderPodcastProofCta": "Bekijk aflevering (15 min)"
   },
   "blueprintSpotlight": {
     "badge": "Gedeelde Blueprint & Storyboard-speler met 15 hoofdstukken",
@@ -4314,7 +4317,12 @@
       }
     ],
     "quote": "“SceneFlow Studio is het commerciële uithangbord voor de generatieve AI-videomogelijkheden van Google. Ons succes bevestigt direct dat Veo 3.1, Imagen 3 en Gemini 3.1 Pro productieklare creatieve tools zijn.”",
-    "attribution": "— Brian Anderson, oprichter"
+    "attribution": "— Brian Anderson, oprichter",
+    "podcastProofBadge": "Live Oprichter-Avatar Bewijs · Aflevering 01",
+    "podcastProofTitle": "Bekijk Brians digitale Avatar als host van de 15-minuten SceneFlow Podcast",
+    "podcastProofBody": "Ervaar de consistente match van Brians gezicht en stem over 90 modulaire 10-seconden cuts (native studio-Avatarshots + Google Flow B-roll + gekloonde voice-over) plus de verticale 50-seconden YouTube Shorts-promo.",
+    "podcastProofCta": "Bekijk 15-min aflevering & 50s Short",
+    "podcastYoutubeCta": "SceneFlow YouTube-kanaal"
   },
   "twoModes": {
     "eyebrow": "De wrijving die we wegnemen",
@@ -6789,20 +6797,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Één keer klaarmaken, een heel seizoen opnemen — Digitale Host- & Makelaar-Avatar Continuïteit",
-    "liveBadge": "Nu Live · QR 3-Hoeken Scan & Stemklonen",
-    "comingSoonBadge": "Binnenkort · Next-Gen Vertex Avatar Preview",
+    "liveBadge": "Live Bewijs · 15-Min Oprichter-Avatar Aflevering + 50s Short",
+    "comingSoonBadge": "Next-Gen · 15–30s doorlopende takes & 2-host dialoog",
     "headlineLead": "Één Keer Klaarmaken. Een Heel Seizoen Filmen —",
     "headlineAccent": "Met Jouw Exacte Gezicht & Stem.",
-    "subtitle": "Sla herhaalde belichtingschecks, camerasetups en eindeloze retakes over. Registreer één keer via een mobiele QR-scan van 30 seconden voor multi-cam podcasts, makelaarstours en familiememoires met geverifieerde toestemming—native gebouwd voor Google Vertex AI.",
-    "liveTierTitle": "Nu Live in de Studio",
+    "subtitle": "Beoordeel zelf de beeld- en stemconsistentie hieronder: bekijk hoe SceneFlow-oprichter Brian Anderson een volledige podcastaflevering van 15 minuten presenteert, opgebouwd uit modulaire 10-seconden Avatar-cuts, Google Flow-illustraties en naadloos aansluitende stemkloning — plus de verticale 50-seconden YouTube Short.",
+    "liveTierTitle": "Vandaag Live Bewezen in Studio",
     "liveTierItems": [
-      "Mobiele QR-opname (0° frontaal + ±45° zijprofielen + warme spraakkalibratie)",
-      "2K Multi-Cam Virtual Studio, ondersteuning voor geüploade OBS/StreamYard Split- & PiP-clips en automatische 720p Draft QA"
+      "Boven bewezen modulaire 10s Avatar-podcastworkflow: vast gezicht van de oprichter, SM7B-studiocontinuïteit, native Avatar-audio en naadloze gekloonde B-roll voice-over",
+      "QR \"Eén keer klaarzetten\" mobiele scan (0° front + ±45° + stemkalibratie), 2K Multi-Cam Virtual Studio, OBS/StreamYard Split & PiP en 9:16 Shorts"
     ],
-    "comingSoonTierTitle": "Binnenkort · Next-Gen Vertex Avatar",
+    "comingSoonTierTitle": "Next-Gen Vertex Avatar Roadmap",
     "comingSoonTierItems": [
-      "Regisseerbaar acteerwerk met jouw echte gezicht en stem—natuurlijke pauzes, subtiele lachjes en dialogisch gesynchroniseerde gebaren",
-      "Wissel studio’s en outfits per aflevering vanuit één scan, storingsvrije 2-host gesprekken en ononderbroken takes van 15–30s"
+      "Verlengde 15–30s doorlopende host-takes zonder knip met gebarengesynchroniseerd spel rechtstreeks vanuit scriptnotities",
+      "Met één klik wisselen van studio en kleding uit één scan, plus overspraakvrije 2-host gesprekken"
     ],
     "personas": [
       {
@@ -6829,7 +6837,42 @@
     "ctaStart": "Start Studio ({price})",
     "ctaPrelaunch": "Vraag Voorvertoning Aan",
     "ctaVsp": "Ontdek VSP-Oplossingen",
-    "ctaCreators": "Ontdek Creator Studio"
+    "ctaCreators": "Ontdek Creator Studio",
+    "podcastProof": {
+      "badge": "Live Oprichter-Bewijs · Afl. 01",
+      "episodeHeader": "SceneFlow Podcast: Top 10 AI-mijlpalen van 2026 & vooruitblik 2027",
+      "youtubeCta": "Bekijk op SceneFlow YouTube",
+      "youtubeShortsCta": "Bekijk verticale promo op YouTube",
+      "formatSwitcherAria": "Kies videoformaat",
+      "mobilePromoTab": "50s Verticale Promo (9:16)",
+      "mobileFullTab": "Volledige aflevering ({duration})",
+      "companionTabsAria": "Aflevering-zijpaneel",
+      "railPromoTab": "50s Promo (9:16)",
+      "railChaptersTab": "Hoofdstukken ({count})",
+      "playEpisodeAria": "Speel volledige 15-minuten Oprichter Avatar Podcast af",
+      "playFullCta": "Bekijk volledige Avatar-aflevering ({duration})",
+      "hostCaption": "Gepresenteerd door Brian Anderson (Oprichter) · Consistente stem & beeld · 10s cuts",
+      "xrayAvatarLabel": "10s AVATAR · Native studio-audio",
+      "xrayBrollLabel": "10s FLOW B-ROLL · Aansluitende gekloonde stem",
+      "scrubberAria": "Podcast hoofdstukken tijdlijn",
+      "prevChapter": "Vorig hoofdstuk",
+      "nextChapter": "Volgend hoofdstuk",
+      "toggleCaptions": "Engelse ondertitels in-/uitschakelen",
+      "proofJumpsHeading": "Verifieer in 1 klik · Uitgelichte Avatar-bewijsmomenten",
+      "inspectClipRecipe": "Bekijk actieve 10s clip-prompt",
+      "hideClipRecipe": "Verberg clip-prompt",
+      "recipeVisualLabel": "Regie:",
+      "promoTitle": "50-Seconden Verticale Promo (9:16)",
+      "promoSubtitle": "Weinig tijd? Bekijk eerst de 50s YouTube Shorts / Reels-hook en duik daarna in de volledige 15-minuten aflevering.",
+      "promoVideoAria": "50-seconden verticale promo voor SceneFlow Podcast Aflevering 1",
+      "playPromoAria": "Speel 50-seconden verticale podcastpromo af",
+      "playPromoCta": "Speel 50s promo",
+      "switchToFullCta": "Bekijk volledige aflevering ({duration})",
+      "statAvatarCuts": "{count} × 10s native Avatar-cuts",
+      "statBrollCuts": "{count} × 10s Flow B-Roll + gekloonde VO",
+      "statMusicBed": "4 verenigde 108 BPM stems (D mineur / F majeur)",
+      "formatDeliveryNote": "WebM (VP9) + MP4 · Gestreamd via CDN"
+    }
   },
   "longformOrchestration": {
     "ariaLabel": "Langlopende videoproductie-orkestratie en automatisering voor 200 tot 300 shots",

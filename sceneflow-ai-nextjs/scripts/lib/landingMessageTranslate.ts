@@ -612,6 +612,7 @@ export const LANDING_NAMESPACES = [
   'trustExtras',
   'founderSection',
   'desktopStudioSpotlight',
+  'hostAvatarSpotlight',
   'creatorAutomationSpotlight',
 ] as const
 

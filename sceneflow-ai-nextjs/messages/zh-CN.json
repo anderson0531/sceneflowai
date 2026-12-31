@@ -2621,7 +2621,7 @@
         "recordingStudio": "录制与 2K 主持人",
         "creatorAutomation": "创作者自动化",
         "creditPricing": "积分与定价",
-        "hostAvatars": "主持人与经纪人数字分身",
+        "hostAvatars": "创始人数字人播客 (15分钟)",
         "longformOrchestration": "200–300 镜头编排"
       }
     }
@@ -3472,7 +3472,10 @@
     },
     "liveBadge": "直播",
     "liveBannerLead": "“15章蓝图”分镜播放器与放映室今日上线",
-    "liveBannerTail": "立即启动实时共享 Blueprint 播放器；全动态 4K 母版可在确认后进行缩放。"
+    "liveBannerTail": "立即启动实时共享 Blueprint 播放器；全动态 4K 母版可在确认后进行缩放。",
+    "founderPodcastProofBadge": "创始人数字人实拍实证",
+    "founderPodcastProofTitle": "观看 Brian Anderson 的 15 分钟 AI 数字人播客 + 50 秒竖屏短视频",
+    "founderPodcastProofCta": "观看 15 分钟完整节目"
   },
   "blueprintSpotlight": {
     "badge": "共享 Blueprint 与 15 章节分镜播放器",
@@ -4316,7 +4319,12 @@
       }
     ],
     "quote": "SceneFlow Studio 是 Google 生成式 AI 视频能力的商业展示平台。我们的成功有力地证明了 Veo 3.1、Imagen 3 和 Gemini 3.1 Pro 均已成为可投入生产的创意工具。",
-    "attribution": "—— Brian Anderson，创始人"
+    "attribution": "—— Brian Anderson，创始人",
+    "podcastProofBadge": "创始人数字人实证 · 第 01 期",
+    "podcastProofTitle": "观看 Brian 的数字分身主持 15 分钟 SceneFlow 播客",
+    "podcastProofBody": "亲眼见证 Brian 的形象与声音在 90 个模块化 10 秒镜头（原生演播室数字人画面 + Google Flow 视觉空镜 + 克隆旁白）及 50 秒 YouTube Shorts 竖屏预告片中的高度一致表现。",
+    "podcastProofCta": "观看 15 分钟正片与 50 秒预告",
+    "podcastYoutubeCta": "SceneFlow YouTube 频道"
   },
   "twoModes": {
     "eyebrow": "我们消除的阻力",
@@ -6791,20 +6799,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "一次妆造，拍摄整季 — 主持人与经纪人数字分身连贯性",
-    "liveBadge": "现已上线 · QR 三角度扫描与声音克隆",
-    "comingSoonBadge": "即将推出 · 新一代 Vertex Avatar 预览",
+    "liveBadge": "实拍实证 · 15 分钟创始人数字人正片 + 50 秒竖屏预告",
+    "comingSoonBadge": "下一代路线图 · 15–30 秒连续长镜头与双人主持",
     "headlineLead": "一次妆造，拍摄整季 —",
     "headlineAccent": "精准还原你的容貌与声音。",
-    "subtitle": "告别反复布光、机位调试与无尽重拍。只需一次 30 秒手机扫码录入，即可驱动多机位播客、房产经纪人导览与经授权确认的家庭回忆录——基于 Google Vertex AI 原生架构打造。",
-    "liveTierTitle": "工作室现已上线",
+    "subtitle": "直接在下方检验形象与声音的一致性：观看 SceneFlow 创始人 Brian Anderson 主持完整 15 分钟播客节目，由 10 秒模块化数字人镜头、Google Flow 视觉插画和无缝匹配的克隆配音构建，并附带 50 秒竖屏 YouTube Short 预告。",
+    "liveTierTitle": "今日已在 Studio 中实证落地",
     "liveTierItems": [
-      "QR「一次妆造」手机采集（0° 正面 + ±45° 侧面人像 + 语音校准）",
-      "2K 多机位虚拟演播室、支持上传 OBS/StreamYard 分屏与画中画（PiP）片段以及 720p 自动质检"
+      "上方实证的模块化 10 秒数字人播客流程：锁定创始人面容、SM7B 演播室连贯画面、数字人原生音频与无缝衔接的克隆语音空镜",
+      "二维码“一次妆造”手机采集（0° 正面 + ±45° 侧面与声纹校准）、2K 多机位虚拟演播室、OBS/StreamYard 分屏与画中画支持及 9:16 竖屏短视频"
     ],
-    "comingSoonTierTitle": "即将推出 · 新一代 Vertex Avatar",
+    "comingSoonTierTitle": "下一代 Vertex Avatar 路线图",
     "comingSoonTierItems": [
-      "用你的真实容貌与声线演绎可导演的表演——自然停顿、会心轻笑与台词同步的手势表达",
-      "一次扫描即可自由切换演播室与每期服装、零串音双人对话以及 15–30 秒连续长镜头"
+      "长达 15–30 秒的连续无剪辑主播镜头，直接根据脚本批注驱动自然手势与表情表演",
+      "一次扫描即可一键切换演播室与服装造型，并支持零串音双人主持对谈"
     ],
     "personas": [
       {
@@ -6831,7 +6839,42 @@
     "ctaStart": "启动工作室 ({price})",
     "ctaPrelaunch": "申请预发布体验",
     "ctaVsp": "探索 VSP 方案",
-    "ctaCreators": "探索创作者工作室"
+    "ctaCreators": "探索创作者工作室",
+    "podcastProof": {
+      "badge": "创始人实拍实证 · 第 01 期",
+      "episodeHeader": "SceneFlow 播客：2026 十大 AI 里程碑与 2027 展望",
+      "youtubeCta": "前往 SceneFlow YouTube 观看",
+      "youtubeShortsCta": "在 YouTube 观看竖屏预告",
+      "formatSwitcherAria": "选择视频格式",
+      "mobilePromoTab": "50 秒竖屏预告 (9:16)",
+      "mobileFullTab": "完整正片 ({duration})",
+      "companionTabsAria": "节目伴随面板",
+      "railPromoTab": "50 秒预告 (9:16)",
+      "railChaptersTab": "章节目录 ({count})",
+      "playEpisodeAria": "播放完整 15 分钟创始人数字人播客节目",
+      "playFullCta": "观看完整创始人数字人正片 ({duration})",
+      "hostCaption": "主讲人 Brian Anderson（创始人）· 形象声音始终如一 · 10 秒快切节奏",
+      "xrayAvatarLabel": "10 秒数字人 · 原生演播室音轨",
+      "xrayBrollLabel": "10 秒 FLOW 空镜 · 匹配克隆旁白",
+      "scrubberAria": "播客章节进度条",
+      "prevChapter": "上一章节",
+      "nextChapter": "下一章节",
+      "toggleCaptions": "切换英文字幕",
+      "proofJumpsHeading": "一键核验 · 精选数字人实证片段",
+      "inspectClipRecipe": "查看当前 10 秒镜头提示词",
+      "hideClipRecipe": "收起镜头提示词",
+      "recipeVisualLabel": "镜头导演指令：",
+      "promoTitle": "50 秒竖屏预告片 (9:16)",
+      "promoSubtitle": "时间有限？先看 50 秒 YouTube Shorts / Reels 竖屏精剪，再深入完整 15 分钟正片。",
+      "promoVideoAria": "SceneFlow 播客第 1 期 50 秒竖屏预告片",
+      "playPromoAria": "播放 50 秒竖屏播客预告",
+      "playPromoCta": "播放 50 秒预告",
+      "switchToFullCta": "观看完整正片 ({duration})",
+      "statAvatarCuts": "{count} 个 10 秒原生数字人镜头",
+      "statBrollCuts": "{count} 个 10 秒 Flow 空镜与克隆旁白",
+      "statMusicBed": "4 组统一 108 BPM 配乐音轨（D 小调 / F 大调）",
+      "formatDeliveryNote": "WebM (VP9) + MP4 · CDN 极速流式播放"
+    }
   },
   "longformOrchestration": {
     "ariaLabel": "面向 200 至 300 镜头项目的长视频制片编排与自动化平台",

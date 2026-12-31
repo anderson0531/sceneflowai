@@ -102,6 +102,7 @@ export function Header() {
       { elId: 'what-is-sceneflow', navId: 'what-is-sceneflow' },
       { elId: 'perspective-anchor', navId: 'what-is-sceneflow' },
       { elId: 'production-examples', navId: 'what-is-sceneflow' },
+      { elId: 'host-avatar-continuity', navId: 'what-is-sceneflow' },
       { elId: 'how-it-works', navId: 'how-it-works' },
       { elId: 'how-it-works-steps', navId: 'how-it-works' },
       { elId: 'shared-blueprint-player', navId: 'how-it-works' },

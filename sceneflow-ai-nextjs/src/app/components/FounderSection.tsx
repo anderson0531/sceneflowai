@@ -1,8 +1,22 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Linkedin, Mail, Award, Building2, GraduationCap, Cloud, Zap } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  Building2,
+  Cloud,
+  GraduationCap,
+  Linkedin,
+  Mail,
+  Play,
+  Youtube,
+  Zap,
+} from 'lucide-react';
+import { FOUNDER_PODCAST_META } from '@/config/landing/founderAvatarPodcast';
+import { FOUNDER_AVATAR_PODCAST_MANIFEST } from '@/config/landing/founderAvatarPodcastManifest';
 
 export function FounderSection() {
   const t = useTranslations('founderSection');
@@ -150,6 +164,56 @@ export function FounderSection() {
                     'He holds a Master of Science in Organizational Dynamics from the University of Pennsylvania and a BS in IT from Drexel University. With SceneFlow Studio, Brian is leveraging his deep expertise in cloud-native architecture and AI-powered productivity to deliver studio-grade film and series production at cloud scale.'
                   )}
                 </p>
+              </div>
+
+              {/* Live Founder Avatar Podcast Proof Callout */}
+              <div
+                data-testid="founder-avatar-podcast-callout"
+                className="mb-8 rounded-2xl border border-emerald-400/35 bg-gradient-to-r from-emerald-950/35 via-slate-900/90 to-cyan-950/35 p-4 sm:p-5"
+              >
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden />
+                      {tr('podcastProofBadge', 'Live Founder Avatar Proof · Episode 01')}
+                    </span>
+                    <h4 className="text-base font-bold text-white sm:text-lg">
+                      {tr(
+                        'podcastProofTitle',
+                        'Watch Brian’s Digital Avatar Host the 15-Minute SceneFlow Podcast'
+                      )}
+                    </h4>
+                    <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
+                      {tr(
+                        'podcastProofBody',
+                        'See a consistent match of Brian’s likeness and voice across 90 modular 10-second cuts (native studio Avatar shots + Google Flow B-roll + cloned narration) alongside its 50-second YouTube Shorts promo.'
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-2 shrink-0">
+                    <Link
+                      href="/#host-avatar-continuity"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/15 transition hover:brightness-110 whitespace-nowrap"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current shrink-0" aria-hidden />
+                      <span>{tr('podcastProofCta', 'Watch 15-Min Episode & 50s Short')}</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden />
+                    </Link>
+                    <a
+                      href={
+                        FOUNDER_AVATAR_PODCAST_MANIFEST.youtube.episodeUrl ||
+                        FOUNDER_PODCAST_META.youtubeChannelUrl
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/20 hover:text-white whitespace-nowrap"
+                    >
+                      <Youtube className="h-3.5 w-3.5 text-rose-400 shrink-0" aria-hidden />
+                      <span>{tr('podcastYoutubeCta', 'SceneFlow YouTube Channel')}</span>
+                    </a>
+                  </div>
+                </div>
               </div>
 
               {/* Highlights Grid */}

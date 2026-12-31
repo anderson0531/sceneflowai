@@ -2619,7 +2619,7 @@
         "recordingStudio": "녹화 및 2K 호스트",
         "creatorAutomation": "크리에이터 자동화",
         "creditPricing": "크레딧 요금",
-        "hostAvatars": "호스트 및 에이전트 아바타",
+        "hostAvatars": "창업자 아바타 팟캐스트 (15분)",
         "longformOrchestration": "200~300샷 오케스트레이션"
       }
     }
@@ -3470,7 +3470,10 @@
     },
     "liveBadge": "라이브",
     "liveBannerLead": "'15-Chapter Blueprint' 스토리보드 플레이어 및 상영관, 오늘 공개",
-    "liveBannerTail": "지금 라이브 Shared Blueprint 플레이어를 실행하세요. 승인 시 풀모션 4K 마스터가 스케일링됩니다."
+    "liveBannerTail": "지금 라이브 Shared Blueprint 플레이어를 실행하세요. 승인 시 풀모션 4K 마스터가 스케일링됩니다.",
+    "founderPodcastProofBadge": "라이브 창업자 아바타 실증",
+    "founderPodcastProofTitle": "Brian Anderson의 15분 AI 아바타 팟캐스트 + 50초 세로 쇼츠 보기",
+    "founderPodcastProofCta": "15분 본편 보기"
   },
   "blueprintSpotlight": {
     "badge": "공유 블루프린트 및 15개 챕터 스토리보드 플레이어",
@@ -4314,7 +4317,12 @@
       }
     ],
     "quote": "“SceneFlow Studio은 Google의 생성형 AI 비디오 기술력을 보여주는 상업용 쇼케이스입니다. 이번 성공은 Veo 3.1, Imagen 3, Gemini 3.1 Pro가 실무 제작에 즉시 투입 가능한 창작 도구임을 확실하게 입증합니다.”",
-    "attribution": "— 브라이언 앤더슨, 설립자"
+    "attribution": "— 브라이언 앤더슨, 설립자",
+    "podcastProofBadge": "라이브 창업자 아바타 실증 · 에피소드 01",
+    "podcastProofTitle": "Brian의 디지털 아바타가 진행하는 15분 SceneFlow 팟캐스트 보기",
+    "podcastProofBody": "90개의 10초 모듈형 컷(네이티브 스튜디오 아바타 샷 + Google Flow B-롤 + 클론 보이스 내레이션)과 50초 YouTube Shorts 세로 프로모에서 Brian의 얼굴과 목소리가 일관되게 유지되는 모습을 직접 확인하세요.",
+    "podcastProofCta": "15분 본편 및 50초 쇼츠 보기",
+    "podcastYoutubeCta": "SceneFlow YouTube 채널"
   },
   "twoModes": {
     "eyebrow": "우리가 제거하는 마찰",
@@ -6789,20 +6797,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "한 번의 준비로 시즌 전체 촬영 — 호스트 및 에이전트 아바타 연속성",
-    "liveBadge": "지금 사용 가능 · QR 3각도 스캔 & 음성 복제",
-    "comingSoonBadge": "출시 예정 · 차세대 Vertex Avatar 프리뷰",
+    "liveBadge": "실증 공개 · 15분 창업자 아바타 본편 + 50초 쇼츠",
+    "comingSoonBadge": "차세대 로드맵 · 15~30초 연속 테이크 및 2인 진행",
     "headlineLead": "한 번만 준비하세요. 시즌 전체를 촬영합니다 —",
     "headlineAccent": "당신의 실제 얼굴과 목소리 그대로.",
-    "subtitle": "매번 반복되는 조명 세팅, 카메라 구도, 끝없는 재촬영을 끝내세요. 30초 모바일 QR 스캔 한 번으로 멀티캠 팟캐스트, 부동산 에이전트 투어, 동의 검증된 가족 회고록까지 제작합니다—Google Vertex AI 네이티브 아키텍처.",
-    "liveTierTitle": "스튜디오에서 지금 바로 사용",
+    "subtitle": "아래에서 얼굴과 목소리의 일관성을 직접 확인하세요. SceneFlow 창업자 Brian Anderson이 10초 모듈형 아바타 컷, Google Flow 비주얼 일러스트, 매끄럽게 연결되는 클론 음성을 결합해 제작한 15분 팟캐스트 본편과 50초 세로 YouTube Short를 진행합니다.",
+    "liveTierTitle": "오늘 Studio에서 실증 완료",
     "liveTierItems": [
-      "QR \"한 번 준비\" 모바일 캡처 (정면 0° + 좌우 ±45° 플레이트 + 자연스러운 음성 캘리브레이션)",
-      "2K 멀티캠 가상 스튜디오, OBS/StreamYard 분할·PiP 업로드 클립 지원 및 720p 자동 드래프트 QA"
+      "위에서 실증된 10초 모듈형 아바타 팟캐스트 워크플로우: 창업자 얼굴 고정, SM7B 스튜디오 연속성, 네이티브 아바타 오디오와 클론 보이스 B-롤의 자연스러운 전환",
+      "QR \"단 한 번 준비\" 모바일 스캔(정면 0° + ±45° 측면 + 음성 보정), 2K 멀티캠 가상 스튜디오, OBS/StreamYard 분할 및 PiP 지원, 9:16 쇼츠"
     ],
-    "comingSoonTierTitle": "출시 예정 · 차세대 Vertex Avatar",
+    "comingSoonTierTitle": "차세대 Vertex Avatar 로드맵",
     "comingSoonTierItems": [
-      "내 얼굴과 목소리로 직접 연출하는 연기—자연스러운 휴지, 미소 섞인 웃음, 대사와 동기화된 손동작",
-      "단 한 번의 스캔으로 스튜디오와 의상 교체, 음성 섞임 없는 2인 진행, 15–30초 연속 테이크"
+      "스크립트 메모에서 제스처와 연기를 직접 동기화하는 15~30초 연속 무편집 호스트 테이크",
+      "단 한 번의 스캔으로 원클릭 의상·스튜디오 전환 및 오디오 간섭 없는 2인 진행 토크"
     ],
     "personas": [
       {
@@ -6829,7 +6837,42 @@
     "ctaStart": "스튜디오 시작 ({price})",
     "ctaPrelaunch": "사전 출시 액세스 신청",
     "ctaVsp": "VSP 솔루션 보기",
-    "ctaCreators": "크리에이터 스튜디오 보기"
+    "ctaCreators": "크리에이터 스튜디오 보기",
+    "podcastProof": {
+      "badge": "라이브 창업자 실증 · Ep. 01",
+      "episodeHeader": "SceneFlow Podcast: 2026년 AI 10대 이정표 및 2027년 전망",
+      "youtubeCta": "SceneFlow YouTube에서 보기",
+      "youtubeShortsCta": "YouTube에서 세로 프로모 보기",
+      "formatSwitcherAria": "비디오 형식 선택",
+      "mobilePromoTab": "50초 세로 프로모 (9:16)",
+      "mobileFullTab": "전체 에피소드 ({duration})",
+      "companionTabsAria": "에피소드 보조 패널",
+      "railPromoTab": "50초 프로모 (9:16)",
+      "railChaptersTab": "챕터 ({count})",
+      "playEpisodeAria": "15분 창업자 아바타 팟캐스트 전체 에피소드 재생",
+      "playFullCta": "창업자 아바타 전체 에피소드 보기 ({duration})",
+      "hostCaption": "진행: Brian Anderson (창업자) · 일관된 얼굴과 목소리 · 10초 컷 리듬",
+      "xrayAvatarLabel": "10초 아바타 · 네이티브 스튜디오 오디오",
+      "xrayBrollLabel": "10초 FLOW B-롤 · 매칭된 클론 보이스",
+      "scrubberAria": "팟캐스트 챕터 타임라인 스크러버",
+      "prevChapter": "이전 챕터",
+      "nextChapter": "다음 챕터",
+      "toggleCaptions": "영어 자막 전환",
+      "proofJumpsHeading": "1클릭 검증 · 주요 아바타 실증 순간",
+      "inspectClipRecipe": "현재 10초 클립 프롬프트 보기",
+      "hideClipRecipe": "클립 프롬프트 숨기기",
+      "recipeVisualLabel": "연출 지시:",
+      "promoTitle": "50초 세로 프로모 (9:16)",
+      "promoSubtitle": "시간이 부족하신가요? 50초 YouTube Shorts / Reels 훅 영상을 먼저 확인한 뒤 15분 본편을 감상해 보세요.",
+      "promoVideoAria": "SceneFlow Podcast 에피소드 1 50초 세로 프로모",
+      "playPromoAria": "50초 세로 팟캐스트 프로모 재생",
+      "playPromoCta": "50초 프로모 재생",
+      "switchToFullCta": "전체 에피소드 보기 ({duration})",
+      "statAvatarCuts": "{count} × 10초 네이티브 아바타 컷",
+      "statBrollCuts": "{count} × 10초 Flow B-롤 + 클론 VO",
+      "statMusicBed": "4개 통합 108 BPM 스템 (D minor / F major)",
+      "formatDeliveryNote": "WebM (VP9) + MP4 · CDN 스트리밍"
+    }
   },
   "longformOrchestration": {
     "ariaLabel": "200~300샷 제작을 위한 롱폼 비디오 프로덕션 오케스트레이션 및 자동화",

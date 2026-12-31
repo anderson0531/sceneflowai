@@ -17,6 +17,7 @@ import { formatLandingCurrency, localizeUsdText } from '@/lib/i18n/landingCurren
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
 import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
+import { FounderAvatarPodcastTheater } from '@/components/landing/FounderAvatarPodcastTheater'
 
 export const HOST_AVATAR_SPOTLIGHT_ID = 'host-avatar-continuity'
 
@@ -122,7 +123,12 @@ export function HostAvatarContinuitySpotlight({
               {prelaunchOnly ? (
                 <button
                   type="button"
-                  onClick={() => openPrelaunchAccessModal('host_avatar_spotlight')}
+                  onClick={() =>
+                    openPrelaunchAccessModal({
+                      tier: 'explorer',
+                      source: 'host-avatar-spotlight',
+                    })
+                  }
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 transition hover:brightness-110"
                 >
                   <span>{tr('ctaPrelaunch', fb.ctaPrelaunch)}</span>
@@ -148,7 +154,10 @@ export function HostAvatarContinuitySpotlight({
             </div>
           </div>
 
-          {/* Transparent Two-Tier Split: Live Now vs Coming Soon · Next-Gen Vertex Avatar */}
+          {/* Live Founder Proof Theater: 15:00 Full Avatar Episode (16:9) + 50s Vertical Promo (9:16) */}
+          <FounderAvatarPodcastTheater context={context} />
+
+          {/* Transparent Two-Tier Split: Proven Live Today vs Next-Gen Vertex Avatar Roadmap */}
           <div className="mt-6 grid grid-cols-1 gap-3.5 md:grid-cols-2">
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
