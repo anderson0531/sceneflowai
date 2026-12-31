@@ -65,7 +65,8 @@
                 "walkthrough:deep-audio": "tsx scripts/produce-deep-dive-walkthroughs.ts --audio-only",
                 "walkthrough:deep-produce": "tsx scripts/produce-deep-dive-walkthroughs.ts",
                 "walkthrough:deep-publish": "tsx scripts/produce-deep-dive-walkthroughs.ts --publish-only",
-                "podcast:publish-media": "tsx scripts/publish-founder-podcast-media.ts"
+                "podcast:publish-media": "tsx scripts/publish-founder-podcast-media.ts",
+                "podcast:produce-mla": "tsx scripts/produce-founder-podcast-mla.ts"
         },
         "dependencies": {
                 "@ai-sdk/google": "^3.0.57",

@@ -6859,7 +6859,7 @@
       "scrubberAria": "Línea de tiempo por capítulos del pódcast",
       "prevChapter": "Capítulo anterior",
       "nextChapter": "Capítulo siguiente",
-      "toggleCaptions": "Activar o desactivar subtítulos en inglés",
+      "toggleCaptions": "Activar o desactivar subtítulos (7 idiomas)",
       "proofJumpsHeading": "Verifica en 1 clic · Momentos clave del Avatar",
       "inspectClipRecipe": "Inspeccionar prompt del clip de 10 s activo",
       "hideClipRecipe": "Ocultar prompt del clip",
@@ -6873,7 +6873,8 @@
       "statAvatarCuts": "{count} × cortes nativos de Avatar (10 s)",
       "statBrollCuts": "{count} × B-Roll Flow + voz clonada (10 s)",
       "statMusicBed": "4 pistas unificadas a 108 BPM (Re menor / Fa mayor)",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · Streaming vía CDN"
+      "formatDeliveryNote": "Voz clonada en 7 idiomas · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count} idiomas · Voz clonada"
     }
   },
   "longformOrchestration": {

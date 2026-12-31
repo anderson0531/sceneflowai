@@ -6857,7 +6857,7 @@
       "scrubberAria": "팟캐스트 챕터 타임라인 스크러버",
       "prevChapter": "이전 챕터",
       "nextChapter": "다음 챕터",
-      "toggleCaptions": "영어 자막 전환",
+      "toggleCaptions": "자막 전환 (7개 언어)",
       "proofJumpsHeading": "1클릭 검증 · 주요 아바타 실증 순간",
       "inspectClipRecipe": "현재 10초 클립 프롬프트 보기",
       "hideClipRecipe": "클립 프롬프트 숨기기",
@@ -6871,7 +6871,8 @@
       "statAvatarCuts": "{count} × 10초 네이티브 아바타 컷",
       "statBrollCuts": "{count} × 10초 Flow B-롤 + 클론 VO",
       "statMusicBed": "4개 통합 108 BPM 스템 (D minor / F major)",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · CDN 스트리밍"
+      "formatDeliveryNote": "7개 언어 복제 음성 · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count}개 언어 · 복제 음성"
     }
   },
   "longformOrchestration": {

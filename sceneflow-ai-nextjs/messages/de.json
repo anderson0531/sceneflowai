@@ -6857,7 +6857,7 @@
       "scrubberAria": "Podcast-Kapitel-Zeitleiste",
       "prevChapter": "Vorheriges Kapitel",
       "nextChapter": "Nächstes Kapitel",
-      "toggleCaptions": "Englische Untertitel umschalten",
+      "toggleCaptions": "Untertitel umschalten (7 Sprachen)",
       "proofJumpsHeading": "In 1 Klick prüfen · Ausgewählte Avatar-Beweismomente",
       "inspectClipRecipe": "Aktiven 10s-Clip-Prompt prüfen",
       "hideClipRecipe": "Clip-Prompt ausblenden",
@@ -6871,7 +6871,8 @@
       "statAvatarCuts": "{count} × 10s native Avatar-Schnitte",
       "statBrollCuts": "{count} × 10s Flow B-Roll + Klonstimme",
       "statMusicBed": "4 abgestimmte 108-BPM-Stems (d-Moll / F-Dur)",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · CDN-Streaming"
+      "formatDeliveryNote": "Geklonte Stimme in 7 Sprachen · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count} Sprachen · Geklonte Stimme"
     }
   },
   "longformOrchestration": {

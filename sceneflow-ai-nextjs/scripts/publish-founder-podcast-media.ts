@@ -35,6 +35,7 @@ import {
   generatePodcastWebVtt,
   generateYoutubeChaptersText,
 } from '../src/config/landing/founderAvatarPodcast'
+import { FOUNDER_AVATAR_PODCAST_MANIFEST } from '../src/config/landing/founderAvatarPodcastManifest'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -544,14 +545,20 @@ async function stageUpload(): Promise<void> {
       })
     : SOURCE_URLS.fullMp4
 
+  const existing = FOUNDER_AVATAR_PODCAST_MANIFEST
   const manifestObj = {
     publishedAt: new Date().toISOString(),
     includesMidRollPromo: meta.includesMidRollPromo,
+    ...(existing.availableLocales ? { availableLocales: existing.availableLocales } : {}),
     fullEpisode: {
       mp4Url: fullMp4Url,
       webmUrl: fullWebmUrl,
       posterUrl: fullPosterUrl,
       captionsVttUrl,
+      ...(existing.fullEpisode.audioUrls ? { audioUrls: existing.fullEpisode.audioUrls } : {}),
+      ...(existing.fullEpisode.captionVttUrls
+        ? { captionVttUrls: existing.fullEpisode.captionVttUrls }
+        : {}),
       durationSec: meta.full.durationSec,
       width: meta.full.width,
       height: meta.full.height,
@@ -560,31 +567,52 @@ async function stageUpload(): Promise<void> {
       mp4Url: promoMp4Url,
       webmUrl: promoWebmUrl,
       posterUrl: promoPosterUrl,
-      captionsVttUrl: '',
+      captionsVttUrl: existing.verticalPromo.captionsVttUrl || '',
+      ...(existing.verticalPromo.audioUrls ? { audioUrls: existing.verticalPromo.audioUrls } : {}),
+      ...(existing.verticalPromo.captionVttUrls
+        ? { captionVttUrls: existing.verticalPromo.captionVttUrls }
+        : {}),
+      ...(existing.verticalPromo.videoUrlsByLocale
+        ? { videoUrlsByLocale: existing.verticalPromo.videoUrlsByLocale }
+        : {}),
       durationSec: meta.promo.durationSec,
       width: meta.promo.width,
       height: meta.promo.height,
     },
     youtube: {
       channelUrl: FOUNDER_PODCAST_META.youtubeChannelUrl,
-      episodeUrl: 'https://youtu.be/PA9o9Ror2zo',
-      shortUrl: 'https://youtube.com/shorts/WOufWa-kaWg',
+      episodeUrl: existing.youtube.episodeUrl || 'https://youtu.be/PA9o9Ror2zo',
+      shortUrl: existing.youtube.shortUrl || 'https://youtube.com/shorts/WOufWa-kaWg',
     },
   }
 
   const contents = `/**
  * Live Vercel Blob CDN manifest for Episode 1 of the SceneFlow Founder Avatar Podcast
- * and its 50-second 9:16 vertical YouTube Shorts promo.
+ * and its 50-second 9:16 vertical YouTube Shorts promo — including 7-language dubbed
+ * audio tracks (EN, ES, PT, HI, ZH, AR, TH), synced WebVTT captions, and localized
+ * 9:16 vertical promo masters.
  *
- * Auto-updated by \`scripts/publish-founder-podcast-media.ts\` with VP9/Opus \`.webm\`,
- * \`+faststart\` \`.mp4\`, \`.webp\` posters, \`.vtt\` captions, and exact probed runtimes.
+ * Auto-updated by \`scripts/publish-founder-podcast-media.ts\` and
+ * \`scripts/produce-founder-podcast-mla.ts\`.
  */
+import type { TrailerDubLocaleId } from '@/config/landing/productionPipelineDemo'
+
+export interface FounderAvatarPodcastLocaleVideo {
+  mp4Url: string
+  webmUrl: string
+}
 
 export interface FounderAvatarPodcastAsset {
   mp4Url: string
   webmUrl: string
   posterUrl: string
   captionsVttUrl: string
+  /** Time-locked alternate-language AAC (.m4a) tracks for live synced dub playback. */
+  audioUrls?: Partial<Record<TrailerDubLocaleId, string>>
+  /** Time-synced WebVTT subtitle tracks per supported landing video locale. */
+  captionVttUrls?: Partial<Record<TrailerDubLocaleId, string>>
+  /** Optional muxed per-locale video URLs (used on 50s vertical promo for native fullscreen audio). */
+  videoUrlsByLocale?: Partial<Record<TrailerDubLocaleId, FounderAvatarPodcastLocaleVideo>>
   durationSec: number
   width: number
   height: number
@@ -593,6 +621,7 @@ export interface FounderAvatarPodcastAsset {
 export interface FounderAvatarPodcastManifest {
   publishedAt: string
   includesMidRollPromo: boolean
+  availableLocales?: readonly TrailerDubLocaleId[]
   fullEpisode: FounderAvatarPodcastAsset
   verticalPromo: FounderAvatarPodcastAsset
   youtube: {

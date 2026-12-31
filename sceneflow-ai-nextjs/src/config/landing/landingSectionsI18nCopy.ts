@@ -1729,7 +1729,8 @@ export const HOST_AVATAR_SPOTLIGHT_COPY = {
     scrubberAria: 'Podcast chapter timeline scrubber',
     prevChapter: 'Previous chapter',
     nextChapter: 'Next chapter',
-    toggleCaptions: 'Toggle English captions',
+    toggleCaptions: 'Toggle closed captions (7 languages)',
+    multiLanguageBadge: '{count} Languages · Cloned Voice',
     proofJumpsHeading: 'Verify in 1 Click · Curated Avatar Proof Moments',
     inspectClipRecipe: 'Inspect Active 10s Clip Prompt',
     hideClipRecipe: 'Hide Clip Prompt',
@@ -1744,7 +1745,7 @@ export const HOST_AVATAR_SPOTLIGHT_COPY = {
     statAvatarCuts: '{count} × 10s Native Avatar Cuts',
     statBrollCuts: '{count} × 10s Flow B-Roll + Cloned VO',
     statMusicBed: '4 Unified 108 BPM Stems (D minor / F major)',
-    formatDeliveryNote: 'WebM (VP9) + MP4 · Streamed via CDN',
+    formatDeliveryNote: '7-Language Cloned Voice · WebM (VP9) + MP4 · CDN',
   },
   personas: [
     {

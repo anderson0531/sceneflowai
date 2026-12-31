@@ -6857,7 +6857,7 @@
       "scrubberAria": "Timeline dei capitoli del podcast",
       "prevChapter": "Capitolo precedente",
       "nextChapter": "Capitolo successivo",
-      "toggleCaptions": "Attiva/disattiva sottotitoli in inglese",
+      "toggleCaptions": "Attiva/disattiva sottotitoli (7 lingue)",
       "proofJumpsHeading": "Verifica in 1 clic · Momenti chiave dell’Avatar",
       "inspectClipRecipe": "Ispeziona il prompt della clip da 10s attiva",
       "hideClipRecipe": "Nascondi prompt della clip",
@@ -6871,7 +6871,8 @@
       "statAvatarCuts": "{count} × tagli Avatar nativi (10s)",
       "statBrollCuts": "{count} × B-Roll Flow + voce clonata (10s)",
       "statMusicBed": "4 stem unificati a 108 BPM (Re minore / Fa maggiore)",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · Streaming via CDN"
+      "formatDeliveryNote": "Voce clonata in 7 lingue · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count} lingue · Voce clonata"
     }
   },
   "longformOrchestration": {

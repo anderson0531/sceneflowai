@@ -6859,7 +6859,7 @@
       "scrubberAria": "पॉडकास्ट अध्याय टाइमलाइन स्क्रबर",
       "prevChapter": "पिछला अध्याय",
       "nextChapter": "अगला अध्याय",
-      "toggleCaptions": "अंग्रेज़ी कैप्शन टॉगल करें",
+      "toggleCaptions": "कैप्शन टॉगल करें (7 भाषाएँ)",
       "proofJumpsHeading": "1 क्लिक में परखें · प्रमुख अवतार प्रमाण क्षण",
       "inspectClipRecipe": "सक्रिय 10s क्लिप प्रॉम्प्ट देखें",
       "hideClipRecipe": "क्लिप प्रॉम्प्ट छिपाएं",
@@ -6873,7 +6873,8 @@
       "statAvatarCuts": "{count} × 10s नेटिव अवतार कट्स",
       "statBrollCuts": "{count} × 10s Flow बी-रोल + क्लोन VO",
       "statMusicBed": "4 एकीकृत 108 BPM स्टेम्स (D minor / F major)",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · CDN स्ट्रीमिंग"
+      "formatDeliveryNote": "7-भाषा क्लोन आवाज़ · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count} भाषाएँ · क्लोन की गई आवाज़"
     }
   },
   "longformOrchestration": {

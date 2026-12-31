@@ -6857,7 +6857,7 @@
       "scrubberAria": "Podcast hoofdstukken tijdlijn",
       "prevChapter": "Vorig hoofdstuk",
       "nextChapter": "Volgend hoofdstuk",
-      "toggleCaptions": "Engelse ondertitels in-/uitschakelen",
+      "toggleCaptions": "Ondertiteling in-/uitschakelen (7 talen)",
       "proofJumpsHeading": "Verifieer in 1 klik · Uitgelichte Avatar-bewijsmomenten",
       "inspectClipRecipe": "Bekijk actieve 10s clip-prompt",
       "hideClipRecipe": "Verberg clip-prompt",
@@ -6871,7 +6871,8 @@
       "statAvatarCuts": "{count} × 10s native Avatar-cuts",
       "statBrollCuts": "{count} × 10s Flow B-Roll + gekloonde VO",
       "statMusicBed": "4 verenigde 108 BPM stems (D mineur / F majeur)",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · Gestreamd via CDN"
+      "formatDeliveryNote": "Gekloonde stem in 7 talen · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count} talen · Gekloonde stem"
     }
   },
   "longformOrchestration": {

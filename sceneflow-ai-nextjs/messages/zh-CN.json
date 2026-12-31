@@ -6859,7 +6859,7 @@
       "scrubberAria": "播客章节进度条",
       "prevChapter": "上一章节",
       "nextChapter": "下一章节",
-      "toggleCaptions": "切换英文字幕",
+      "toggleCaptions": "切换字幕（7 种语言）",
       "proofJumpsHeading": "一键核验 · 精选数字人实证片段",
       "inspectClipRecipe": "查看当前 10 秒镜头提示词",
       "hideClipRecipe": "收起镜头提示词",
@@ -6873,7 +6873,8 @@
       "statAvatarCuts": "{count} 个 10 秒原生数字人镜头",
       "statBrollCuts": "{count} 个 10 秒 Flow 空镜与克隆旁白",
       "statMusicBed": "4 组统一 108 BPM 配乐音轨（D 小调 / F 大调）",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · CDN 极速流式播放"
+      "formatDeliveryNote": "7 种语言克隆人声 · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count} 种语言 · 克隆人声"
     }
   },
   "longformOrchestration": {

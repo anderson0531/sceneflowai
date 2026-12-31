@@ -6863,7 +6863,7 @@
       "scrubberAria": "แถบเลื่อนเวลาตามตอนย่อยของพอดแคสต์",
       "prevChapter": "ตอนย่อยก่อนหน้า",
       "nextChapter": "ตอนย่อยถัดไป",
-      "toggleCaptions": "เปิดหรือปิดคำบรรยายภาษาอังกฤษ",
+      "toggleCaptions": "เปิด/ปิดคำบรรยาย (7 ภาษา)",
       "proofJumpsHeading": "พิสูจน์ใน 1 คลิก · ช่วงเวลาไฮไลต์ของอวตาร",
       "inspectClipRecipe": "ดูพรอมต์ของคลิป 10 วิปัจจุบัน",
       "hideClipRecipe": "ซ่อนพรอมต์ของคลิป",
@@ -6877,7 +6877,8 @@
       "statAvatarCuts": "{count} × คัตอวตารเสียงเนทีฟ (10 วิ)",
       "statBrollCuts": "{count} × Flow B-Roll + เสียงโคลน (10 วิ)",
       "statMusicBed": "4 แทร็กดนตรี 108 BPM ที่กลมกลืน (D minor / F major)",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · สตรีมผ่าน CDN"
+      "formatDeliveryNote": "เสียงโคลน 7 ภาษา · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count} ภาษา · เสียงโคลน"
     }
   },
   "longformOrchestration": {

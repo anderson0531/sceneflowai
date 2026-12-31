@@ -1640,18 +1640,92 @@ export function findActivePodcastChapter(
   return chapters[0]
 }
 
+export interface PodcastPromoClip {
+  id: string
+  clipLabel: string
+  startSec: number
+  endSec: number
+  spokenText: string
+}
+
+/**
+ * Canonical 5-clip (50s) script for the 9:16 Vertical YouTube Shorts Promo
+ * of SceneFlow Podcast Episode 1. Powers English + 6-language dubbed audio
+ * and synced WebVTT captions.
+ */
+export const FOUNDER_PODCAST_PROMO_CLIPS: readonly PodcastPromoClip[] = [
+  {
+    id: 'promo-short-01',
+    clipLabel: 'PROMO 01',
+    startSec: 0,
+    endSec: 10,
+    spokenText:
+      "2026 didn't just upgrade AI—it cracked the ceiling on machine reasoning. From de novo enzymes to proofs humans can barely read.",
+  },
+  {
+    id: 'promo-short-02',
+    clipLabel: 'PROMO 02',
+    startSec: 10,
+    endSec: 20,
+    spokenText:
+      'In this episode, we count down the top ten AI milestones—and put every single breakthrough next to what the skeptics are flagging.',
+  },
+  {
+    id: 'promo-short-03',
+    clipLabel: 'PROMO 03',
+    startSec: 20,
+    endSec: 30,
+    spokenText:
+      'At number one: AI-driven mathematics. Models produced novel proofs spanning millions of steps—forcing science to separate proving a theorem from understanding it.',
+  },
+  {
+    id: 'promo-short-04',
+    clipLabel: 'PROMO 04',
+    startSec: 30,
+    endSec: 40,
+    spokenText:
+      'Then we map out 2027: the end of pilot theater, role rebundling, and why verifiable agent boundaries are becoming table stakes.',
+  },
+  {
+    id: 'promo-short-05',
+    clipLabel: 'PROMO 05',
+    startSec: 40,
+    endSec: 50,
+    spokenText:
+      'No hype—just capabilities, receipts, and real constraints. Watch the full episode of the SceneFlow Podcast now, and explore our workflow at sceneflowai.studio.',
+  },
+] as const
+
 export function generatePodcastWebVtt(options?: {
   includesMidRollPromo?: boolean
   actualDurationSec?: number
+  spokenTextByClipId?: Record<string, string>
 }): string {
   const timeline = buildFounderPodcastTimeline(options)
   const lines: string[] = ['WEBVTT', '']
   for (const clip of timeline.clips) {
     const start = formatVttTimestamp(clip.startSec + 0.15)
     const end = formatVttTimestamp(Math.max(clip.startSec + 1, clip.endSec - 0.35))
+    const text = options?.spokenTextByClipId?.[clip.id]?.trim() || clip.spokenText
     lines.push(`${clip.clipLabel}`)
     lines.push(`${start} --> ${end}`)
-    lines.push(clip.spokenText)
+    lines.push(text)
+    lines.push('')
+  }
+  return lines.join('\n')
+}
+
+export function generatePromoWebVtt(options?: {
+  spokenTextByClipId?: Record<string, string>
+}): string {
+  const lines: string[] = ['WEBVTT', '']
+  for (const clip of FOUNDER_PODCAST_PROMO_CLIPS) {
+    const start = formatVttTimestamp(clip.startSec + 0.15)
+    const end = formatVttTimestamp(Math.max(clip.startSec + 1, clip.endSec - 0.25))
+    const text = options?.spokenTextByClipId?.[clip.id]?.trim() || clip.spokenText
+    lines.push(`${clip.clipLabel}`)
+    lines.push(`${start} --> ${end}`)
+    lines.push(text)
     lines.push('')
   }
   return lines.join('\n')

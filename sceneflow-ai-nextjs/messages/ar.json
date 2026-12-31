@@ -6859,7 +6859,7 @@
       "scrubberAria": "شريط التمرير الزمني لفصول البودكاست",
       "prevChapter": "الفصل السابق",
       "nextChapter": "الفصل التالي",
-      "toggleCaptions": "تبديل الترجمة الإنجليزية",
+      "toggleCaptions": "تبديل الترجمة النصية (7 لغات)",
       "proofJumpsHeading": "تحقق بنقرة واحدة · أبرز لحظات إثبات الأفاتار",
       "inspectClipRecipe": "عرض موجه اللقطة الحالية (10 ثوانٍ)",
       "hideClipRecipe": "إخفاء موجه اللقطة",
@@ -6873,7 +6873,8 @@
       "statAvatarCuts": "{count} × لقطات أفاتار أصلية (10 ث)",
       "statBrollCuts": "{count} × مشاهد Flow + صوت مستنسخ (10 ث)",
       "statMusicBed": "4 مسارات موسيقية موحدة 108 BPM (ري الصغير / فا الكبير)",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · بث سريع عبر CDN"
+      "formatDeliveryNote": "صوت مستنسخ بـ 7 لغات · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count} لغات · صوت مستنسخ"
     }
   },
   "longformOrchestration": {

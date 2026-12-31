@@ -6857,7 +6857,7 @@
       "scrubberAria": "ポッドキャスト・チャプタータイムライン",
       "prevChapter": "前のチャプター",
       "nextChapter": "次のチャプター",
-      "toggleCaptions": "英語字幕を切り替え",
+      "toggleCaptions": "字幕の切り替え（7言語）",
       "proofJumpsHeading": "1クリックで検証 · アバター注目の実証シーン",
       "inspectClipRecipe": "再生中の10秒クリップ指示を見る",
       "hideClipRecipe": "クリップ指示を閉じる",
@@ -6871,7 +6871,8 @@
       "statAvatarCuts": "{count} × 10秒ネイティブアバターカット",
       "statBrollCuts": "{count} × 10秒 Flow Bロール＋クローン音声",
       "statMusicBed": "統一された4ステム 108 BPM BGM（Dマイナー / Fメジャー）",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · CDN ストリーミング"
+      "formatDeliveryNote": "7言語クローン音声 · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count}言語 · クローン音声"
     }
   },
   "longformOrchestration": {

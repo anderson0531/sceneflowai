@@ -6857,7 +6857,7 @@
       "scrubberAria": "Шкала глав подкаста",
       "prevChapter": "Предыдущая глава",
       "nextChapter": "Следующая глава",
-      "toggleCaptions": "Включить/выключить английские субтитры",
+      "toggleCaptions": "Переключить субтитры (7 языков)",
       "proofJumpsHeading": "Проверка в 1 клик · Ключевые моменты аватара",
       "inspectClipRecipe": "Показать промпт текущей 10-сек. сцены",
       "hideClipRecipe": "Скрыть промпт сцены",
@@ -6871,7 +6871,8 @@
       "statAvatarCuts": "{count} × 10 с нативных кадров аватара",
       "statBrollCuts": "{count} × 10 с Flow B-Roll + клон-голос",
       "statMusicBed": "4 единых стэма 108 BPM (ре минор / фа мажор)",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · Стриминг через CDN"
+      "formatDeliveryNote": "Клонированный голос на 7 языках · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count} языков · Клонированный голос"
     }
   },
   "longformOrchestration": {

@@ -6857,7 +6857,7 @@
       "scrubberAria": "Barre de chapitres du podcast",
       "prevChapter": "Chapitre précédent",
       "nextChapter": "Chapitre suivant",
-      "toggleCaptions": "Activer/désactiver les sous-titres anglais",
+      "toggleCaptions": "Activer/désactiver les sous-titres (7 langues)",
       "proofJumpsHeading": "Vérifiez en 1 clic · Moments clés de preuve Avatar",
       "inspectClipRecipe": "Inspecter le prompt du clip de 10 s actif",
       "hideClipRecipe": "Masquer le prompt du clip",
@@ -6871,7 +6871,8 @@
       "statAvatarCuts": "{count} × plans Avatar natifs (10 s)",
       "statBrollCuts": "{count} × B-Roll Flow + voix clonée (10 s)",
       "statMusicBed": "4 pistes unifiées 108 BPM (Ré mineur / Fa majeur)",
-      "formatDeliveryNote": "WebM (VP9) + MP4 · Streaming via CDN"
+      "formatDeliveryNote": "Voix clonée en 7 langues · WebM (VP9) + MP4 · CDN",
+      "multiLanguageBadge": "{count} langues · Voix clonée"
     }
   },
   "longformOrchestration": {

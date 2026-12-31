@@ -5,12 +5,17 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import enMessages from '../../messages/en.json'
+import esMessages from '../../messages/es.json'
+import zhMessages from '../../messages/zh-CN.json'
+import thMessages from '../../messages/th.json'
 import {
   buildFounderPodcastTimeline,
   findActivePodcastChapter,
   findActivePodcastClip,
   formatPodcastTimestamp,
+  FOUNDER_PODCAST_PROMO_CLIPS,
   generatePodcastWebVtt,
+  generatePromoWebVtt,
   generateYoutubeChaptersText,
 } from '@/config/landing/founderAvatarPodcast'
 import { FOUNDER_AVATAR_PODCAST_MANIFEST } from '@/config/landing/founderAvatarPodcastManifest'
@@ -90,6 +95,18 @@ describe('Founder Avatar Podcast timeline & metadata', () => {
     expect(yt).toContain('13:40 Behind This Episode')
     expect(formatPodcastTimestamp(900)).toBe('15:00')
     expect(formatPodcastTimestamp(930)).toBe('15:30')
+
+    expect(FOUNDER_PODCAST_PROMO_CLIPS).toHaveLength(5)
+    const promoVttEn = generatePromoWebVtt()
+    expect(promoVttEn.startsWith('WEBVTT')).toBe(true)
+    expect(promoVttEn).toContain('PROMO 01')
+    expect(promoVttEn).toContain('PROMO 05')
+    expect(promoVttEn).toContain('sceneflowai.studio')
+
+    const promoVttEs = generatePromoWebVtt({
+      spokenTextByClipId: { 'promo-short-01': '2026 rompió el techo del razonamiento.' },
+    })
+    expect(promoVttEs).toContain('2026 rompió el techo del razonamiento.')
   })
 })
 
@@ -126,6 +143,81 @@ describe('Founder Avatar Podcast landing page integration & rendering', () => {
     expect(html).toContain('Face &amp; Voice Lock')
     expect(html).toContain('30s Studio Mid-Roll')
     expect(html).toContain('How This Was Made')
+    expect(html).toContain('data-testid="podcast-multilanguage-badge"')
+    expect(html).toContain('7 Languages')
+    expect(html).toContain('ep01-es.vtt')
+    expect(html).toContain('ep01-th.vtt')
+    expect(html).toContain('promo-en.vtt')
+    expect(html).toContain('promo-th.vtt')
+  })
+
+  it('publishes multilanguage audio, caption, and localized 9:16 promo tracks and auto-selects visitor locale', () => {
+    expect(FOUNDER_AVATAR_PODCAST_MANIFEST.availableLocales).toEqual([
+      'en',
+      'es',
+      'pt',
+      'hi',
+      'zh',
+      'ar',
+      'th',
+    ])
+
+    for (const loc of ['en', 'es', 'pt', 'hi', 'zh', 'ar', 'th'] as const) {
+      expect(FOUNDER_AVATAR_PODCAST_MANIFEST.fullEpisode.captionVttUrls?.[loc]).toContain(
+        `ep01-${loc}.vtt`
+      )
+      expect(FOUNDER_AVATAR_PODCAST_MANIFEST.verticalPromo.captionVttUrls?.[loc]).toContain(
+        `promo-${loc}.vtt`
+      )
+      expect(FOUNDER_AVATAR_PODCAST_MANIFEST.verticalPromo.videoUrlsByLocale?.[loc]?.mp4Url).toBeTruthy()
+      expect(FOUNDER_AVATAR_PODCAST_MANIFEST.verticalPromo.videoUrlsByLocale?.[loc]?.webmUrl).toBeTruthy()
+    }
+
+    for (const loc of ['es', 'pt', 'hi', 'zh', 'ar'] as const) {
+      expect(FOUNDER_AVATAR_PODCAST_MANIFEST.fullEpisode.audioUrls?.[loc]).toContain(
+        `ep01-${loc}.m4a`
+      )
+    }
+    for (const loc of ['es', 'pt', 'hi', 'zh', 'ar', 'th'] as const) {
+      expect(FOUNDER_AVATAR_PODCAST_MANIFEST.verticalPromo.audioUrls?.[loc]).toContain(
+        `promo-${loc}.m4a`
+      )
+    }
+
+    // Verify visitor locale auto-resolves the localized muxed 9:16 promo sources (including zh-CN -> zh)
+    const esHtml = renderToStaticMarkup(
+      React.createElement(
+        NextIntlClientProvider,
+        { locale: 'es', messages: esMessages },
+        React.createElement(FounderAvatarPodcastTheater, { context: 'home' })
+      )
+    )
+    expect(esHtml).toContain('sceneflow-podcast-promo-9x16-es.webm')
+    expect(esHtml).toContain('sceneflow-podcast-promo-9x16-es.mp4')
+
+    const zhHtml = renderToStaticMarkup(
+      React.createElement(
+        NextIntlClientProvider,
+        { locale: 'zh-CN', messages: zhMessages },
+        React.createElement(FounderAvatarPodcastTheater, { context: 'home' })
+      )
+    )
+    expect(zhHtml).toContain('sceneflow-podcast-promo-9x16-zh.webm')
+    expect(zhHtml).toContain('sceneflow-podcast-promo-9x16-zh.mp4')
+
+    const thHtml = renderToStaticMarkup(
+      React.createElement(
+        NextIntlClientProvider,
+        { locale: 'th', messages: thMessages },
+        React.createElement(FounderAvatarPodcastTheater, { context: 'home' })
+      )
+    )
+    expect(thHtml).toContain('sceneflow-podcast-promo-9x16-th.webm')
+    expect(thHtml).toContain('sceneflow-podcast-promo-9x16-th.mp4')
+    // Auto-enables Thai closed captions on initial /th load whenever ep01-th.m4a is not yet published
+    if (!FOUNDER_AVATAR_PODCAST_MANIFEST.fullEpisode.audioUrls?.th) {
+      expect(thHtml).toContain('aria-pressed="true"')
+    }
   })
 
   it('embeds the theater inside HostAvatarContinuitySpotlight and promotes it right after ProductionExamplesSection on home', () => {
