@@ -18,6 +18,7 @@ import {
 import {
   assertOmniReferenceImagesAttached,
   buildOmniInteractionRequestBody,
+  type OmniAudioReference,
   compressVideoConditioningImageBuffer,
   extractVideoFromOmniInteraction,
   formatOmniDuration,
@@ -193,7 +194,9 @@ export interface VideoGenerationOptions {
   safetySetting?: 'block_most' | 'block_some' | 'block_few' | 'block_only_high' | 'block_none' // Vertex safetySetting
   startFrame?: string // Base64 or URL for I2V
   lastFrame?: string // For interpolation
-  referenceImages?: ReferenceImage[] // Up to 3 for Veo 3.1
+  referenceImages?: ReferenceImage[] // Up to 3 for Veo 3.1, up to 10 for Omni 1.2 Flash
+  /** Allowlist-gated speaker voice reference WAV/MP3 for Omni multimodal audio conditioning. */
+  audioReference?: OmniAudioReference | null
   /** Labeled plates that must be image parts in the Omni body. 0 skips the check. */
   requiredReferenceCount?: number
   sourceVideoUrl?: string // URL of video to extend (EXT mode) - Veo handles frame continuity automatically (legacy)
@@ -315,6 +318,7 @@ async function generateVideoWithOmniInteractions(
       startFrame: options.startFrame,
       lastFrame: options.lastFrame,
       referenceImages: options.referenceImages,
+      audioReference: options.audioReference,
       previousInteractionId,
       requiredReferenceCount: options.requiredReferenceCount,
     },
@@ -384,23 +388,31 @@ async function generateVideoWithOmniInteractions(
       const safetyHit =
         lower.includes('safety_settings') ||
         (lower.includes('unknown') && lower.includes('safety'))
+      const audioHit =
+        Boolean(omniBuildOptions.audioReference) &&
+        (lower.includes('audio') ||
+          lower.includes('allowlist') ||
+          lower.includes('not entitled') ||
+          lower.includes('unsupported mime'))
       const deliveryHit =
         lower.includes('delivery') ||
         lower.includes('unknown parameter') ||
         lower.includes('unknown field') ||
         lower.includes('unknown name')
-      // A non-safety 400 is not final until delivery is omitted. Safety is
+      // A non-safety 400 is not final until delivery/audio is omitted. Safety is
       // dropped only when the error names it. frame_rate, thinking_level, and
       // multi_shot are never sent.
       strippedUnsupported = true
       const retryOptions = {
         ...omniBuildOptions,
         omitSafetySettings: safetyHit || omniBuildOptions.omitSafetySettings === true,
-        omitDelivery: deliveryHit || !safetyHit,
+        omitAudioReference: audioHit || omniBuildOptions.omitAudioReference === true,
+        omitDelivery: deliveryHit || (!safetyHit && !audioHit),
       }
       console.warn(
         `[Omni Video] Interactions 400 — retrying without ${[
           retryOptions.omitSafetySettings ? 'safety_settings' : null,
+          retryOptions.omitAudioReference ? 'audioReference' : null,
           retryOptions.omitDelivery ? 'delivery' : null,
         ]
           .filter(Boolean)

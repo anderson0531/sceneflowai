@@ -12,6 +12,13 @@ import {
   HOST_GROOMING_PREP_ITEMS,
   type HostIdentityBundle,
 } from '@/lib/continuity/hostEnrollmentService'
+import {
+  buildAvatarLivenessConsentPhrase,
+  checkHandleSafetyPolicy,
+  generateAvatarVerificationCode,
+  normalizeAvatarHandle,
+} from '@/lib/avatar/avatarHandlePolicy'
+import { VoiceConsent } from '@/models/VoiceConsent'
 
 export const runtime = 'nodejs'
 
@@ -35,6 +42,7 @@ export async function POST(req: NextRequest) {
       projectId?: string
       characterId?: string
       characterName?: string
+      avatarHandle?: string
       locale?: string
       expiresInDays?: number
       legacyOwnerId?: string
@@ -83,6 +91,64 @@ export async function POST(req: NextRequest) {
       body.characterName || requestedChar?.name || 'Podcast Host'
     ).trim()
 
+    const existingBundle = (requestedChar?.hostIdentityBundle ||
+      null) as Partial<HostIdentityBundle> | null
+    const requestedHandleRaw =
+      typeof body.avatarHandle === 'string' && body.avatarHandle.trim()
+        ? body.avatarHandle.trim()
+        : existingBundle?.avatarHandle ||
+          (typeof requestedChar?.avatarHandle === 'string' ? requestedChar.avatarHandle : null)
+
+    const policyCheck = checkHandleSafetyPolicy({
+      handle: requestedHandleRaw,
+      displayName: characterName,
+    })
+    if (!policyCheck.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: policyCheck.code,
+          error: policyCheck.reason || 'Handle or name blocked by biometric safety policy',
+        },
+        { status: 400 }
+      )
+    }
+    const avatarHandle =
+      policyCheck.normalizedHandle || normalizeAvatarHandle(characterName) || '@me'
+
+    // Mint randomized liveness verification code + VoiceConsent record for anti-impersonation audit
+    const verificationCode =
+      existingBundle?.consent?.verificationCode || generateAvatarVerificationCode()
+    const livenessConsent = buildAvatarLivenessConsentPhrase({
+      actorName: characterName,
+      avatarHandle,
+      verificationCode,
+      locale: effectiveLocale,
+    })
+    let voiceConsentId: string | null = existingBundle?.consent?.voiceConsentId || null
+    if (!voiceConsentId) {
+      try {
+        const consentRow = await VoiceConsent.create({
+          user_id: access.billingOwnerUserId || actorUserId,
+          consent_type: 'voice_verified',
+          consent_status: 'pending',
+          actor_name: characterName,
+          consent_phrase: livenessConsent.fullScript,
+          verification_code: verificationCode,
+          sample_audio_urls: [],
+          ip_address:
+            req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+            req.headers.get('x-real-ip') ||
+            null,
+          user_agent: req.headers.get('user-agent')?.slice(0, 250) || null,
+          expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        })
+        voiceConsentId = consentRow.id
+      } catch (consentErr) {
+        console.warn('[Host Enrollment QR] VoiceConsent pre-registration skipped:', consentErr)
+      }
+    }
+
     const origin = req.headers.get('x-forwarded-host')
       ? `${req.headers.get('x-forwarded-proto') || 'https'}://${req.headers.get('x-forwarded-host')}`
       : new URL(req.url).origin
@@ -103,8 +169,6 @@ export async function POST(req: NextRequest) {
       hostEnrollmentCharacterName: characterName,
     })
 
-    const existingBundle = (requestedChar?.hostIdentityBundle ||
-      null) as Partial<HostIdentityBundle> | null
     const readiness = computeHostEnrollmentReadiness(existingBundle)
 
     return NextResponse.json({
@@ -115,6 +179,14 @@ export async function POST(req: NextRequest) {
       qrPayloadUrl: created.qrPayloadUrl || created.url,
       characterId,
       characterName,
+      avatarHandle,
+      libraryAssetId:
+        existingBundle?.libraryAssetId ||
+        (typeof requestedChar?.libraryAssetId === 'string' ? requestedChar.libraryAssetId : null),
+      voiceConsentId,
+      verificationCode,
+      livenessConsentScript: livenessConsent,
+      biometricStatus: existingBundle?.biometricStatus || 'draft',
       locale: effectiveLocale,
       readiness,
       prepChecklist: HOST_GROOMING_PREP_ITEMS,

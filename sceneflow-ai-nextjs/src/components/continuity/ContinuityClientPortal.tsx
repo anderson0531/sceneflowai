@@ -545,7 +545,7 @@ export function ContinuityClientPortal({ token }: { token: string }) {
                     </div>
                   )}
 
-                {allowUploads && (
+                {allowUploads && slot.slotType !== 'character_voice' && (
                   <div className="flex flex-wrap items-center gap-2">
                     {/* Gallery / File Picker (no forced `capture` attribute so iOS/Android Camera Roll works!) */}
                     <label
@@ -566,7 +566,7 @@ export function ContinuityClientPortal({ token }: { token: string }) {
                       <input
                         type="file"
                         accept="image/*"
-                        multiple
+                        multiple={slot.slotType !== 'host_angle'}
                         className="hidden"
                         disabled={isUploading}
                         onChange={(e) => {
@@ -576,7 +576,7 @@ export function ContinuityClientPortal({ token }: { token: string }) {
                       />
                     </label>
 
-                    {/* Direct Mobile Camera Snap Button */}
+                    {/* Direct Mobile Camera Snap Button (front selfie camera for face angles, rear camera for full-body/locations/props) */}
                     <label
                       title={formatPortalCopy(locale, 'cameraSnapLabel')}
                       className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 transition"
@@ -586,7 +586,13 @@ export function ContinuityClientPortal({ token }: { token: string }) {
                       <input
                         type="file"
                         accept="image/*"
-                        capture="environment"
+                        capture={
+                          slot.slotType === 'host_angle' &&
+                          (slot as { hostEnrollmentAngle?: string }).hostEnrollmentAngle !==
+                            'full_body_wardrobe'
+                            ? 'user'
+                            : 'environment'
+                        }
                         className="hidden"
                         disabled={isUploading}
                         onChange={(e) => {
@@ -598,11 +604,16 @@ export function ContinuityClientPortal({ token }: { token: string }) {
                   </div>
                 )}
 
-                {slot.slotType === 'character' && allowVoiceCapture && (
+                {(slot.slotType === 'character' || slot.slotType === 'character_voice') &&
+                  allowVoiceCapture && (
                   <ContinuityVoiceCaptureDrawer
                     token={token}
-                    characterSlotId={slot.slotId}
-                    characterName={slot.name}
+                    characterSlotId={
+                      slot.slotType === 'character_voice' && slot.parentId
+                        ? `character:${slot.parentId}`
+                        : slot.slotId
+                    }
+                    characterName={slot.parentName || slot.name}
                     locale={locale}
                     reviewerName={customerName}
                     characterPhotoUrl={slotUploads[0]?.blobUrl || slot.referenceImageUrl}
@@ -614,8 +625,8 @@ export function ContinuityClientPortal({ token }: { token: string }) {
                       setUploads((prev) => [submission, ...prev])
                       setUploadNotice(
                         submission.metadata?.voiceSource === 'photo_matched_ai'
-                          ? `AI voice matched from photo for ${slot.name}`
-                          : `Voice sample saved for ${slot.name}`
+                          ? `AI voice matched from photo for ${slot.parentName || slot.name}`
+                          : `Voice sample & spoken consent saved for ${slot.parentName || slot.name}`
                       )
                     }}
                   />

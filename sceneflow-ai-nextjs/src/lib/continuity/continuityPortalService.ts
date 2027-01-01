@@ -573,6 +573,7 @@ export async function createOrUpdateContinuityPortalLink(input: {
           characterName: hostCharName,
           existingBundle: (resolvedHostChar?.hostIdentityBundle ||
             null) as Partial<HostIdentityBundle> | null,
+          includeFullBodyWardrobe: true,
         })
       : []
   const existingSlotIds = new Set(enrollmentSlots.map((s) => s.slotId))

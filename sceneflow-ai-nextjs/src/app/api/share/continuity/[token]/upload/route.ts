@@ -7,6 +7,11 @@ import { getLatestCustomerConsent } from '@/lib/producer/producerProfileService'
 import { sanitizeCustomerImageUpload } from '@/lib/producer/quarantineCheck'
 import { ensureProducerPlatformSchema } from '@/lib/database/migrateProducerPlatform'
 import { notifyUser } from '@/lib/jobs/jobService'
+import { parseHostAngleSlotId } from '@/lib/continuity/hostEnrollmentService'
+import {
+  normalizeAvatarHandle,
+  validateAvatarPlateQuality,
+} from '@/lib/avatar/avatarHandlePolicy'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -19,6 +24,7 @@ const VALID_SLOT_TYPES = new Set<ContinuitySlotType>([
   'location',
   'location_version',
   'prop',
+  'host_angle',
 ])
 
 export async function POST(req: NextRequest, ctx: RouteCtx) {
@@ -110,6 +116,48 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
       )
     }
 
+    // High-resolution mobile capture quality gate for verified @handle avatar plates
+    const parsedHostAngle = slotType === 'host_angle' ? parseHostAngleSlotId(slotId) : null
+    const avatarHandleRaw = formData.get('avatarHandle')
+    const normalizedAvatarHandle =
+      typeof avatarHandleRaw === 'string' ? normalizeAvatarHandle(avatarHandleRaw) : null
+    let plateDimensions:
+      | { width: number; height: number; bytes: number; passed: boolean }
+      | undefined
+
+    if (slotType === 'host_angle') {
+      try {
+        const { default: sharp } = await import('sharp')
+        const meta = await sharp(sanitized.sanitizedBuffer).metadata()
+        const quality = validateAvatarPlateQuality({
+          width: meta.width ?? 0,
+          height: meta.height ?? 0,
+          bytes: sanitized.sanitizedBuffer.length,
+        })
+        if (!quality.passed) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: 'AVATAR_PLATE_LOW_QUALITY',
+              error:
+                quality.reason ||
+                'Photo resolution is too low for high-fidelity likeness lock. Retake with your mobile camera.',
+              plateDimensions: quality,
+            },
+            { status: 422 }
+          )
+        }
+        plateDimensions = {
+          width: quality.width,
+          height: quality.height,
+          bytes: quality.bytes,
+          passed: true,
+        }
+      } catch (qualityErr) {
+        console.warn('[Continuity Upload] Unable to inspect host_angle dimensions:', qualityErr)
+      }
+    }
+
     const safeSlotSegment = slotId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80)
     const blobKey = `projects/${session.project_id}/client-continuity/${safeSlotSegment}-${Date.now()}.jpg`
     const blob = await put(blobKey, sanitized.sanitizedBuffer, {
@@ -137,6 +185,14 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
         mediaKind: 'image',
         ...(compassDirection ? { compassDirection } : {}),
         ...(propertyCategory ? { propertyCategory } : {}),
+        ...(parsedHostAngle
+          ? {
+              targetCharacterId: parsedHostAngle.characterId,
+              hostEnrollmentAngle: parsedHostAngle.angle,
+            }
+          : {}),
+        ...(plateDimensions ? { plateDimensions } : {}),
+        ...(normalizedAvatarHandle ? { avatarHandle: normalizedAvatarHandle } : {}),
       },
       quarantine_status: sanitized.quarantine.status,
       quarantine_reason: sanitized.quarantine.reason || null,

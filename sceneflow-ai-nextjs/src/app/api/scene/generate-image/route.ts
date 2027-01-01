@@ -12,6 +12,11 @@ import {
   type ReferenceAdherencePlate,
 } from '@/lib/imagen/referenceAdherence'
 import { scheduleAsyncStillContinuityAudit } from '@/lib/scene/auditStillContinuityAsync'
+import {
+  extractAvatarHandlesFromText,
+  resolveAvatarHandlesInPrompt,
+} from '@/lib/avatar/resolveAvatarHandles'
+import { loadSharedAvatarHandleCandidates } from '@/lib/avatar/loadSharedAvatarHandles'
 import { generateImageWithVertexKlingFallback } from '@/lib/generation/vertexImageWithKlingFallback'
 import {
   ContentPolicyExhaustedError,
@@ -1993,6 +1998,59 @@ async function postGenerateImage(req: NextRequest) {
     const autoDetectObjects = detectedObjectReferences.length === 0 && !skipObjectAutoDetection
     let autoDetectLocations = !matchedLocationReference
     
+    // Intercept verified @handle tokens (e.g. @me, @cohost) from Shared Continuity Library
+    // before still generation so creators don't have to manually attach reference files.
+    const combinedStillHandleText = [customPrompt, scenePrompt, fullSceneContext]
+      .filter(Boolean)
+      .join('\n')
+    if (extractAvatarHandlesFromText(combinedStillHandleText).length > 0) {
+      try {
+        const handleCandidates = await loadSharedAvatarHandleCandidates({
+          userId,
+          projectCharacters: projectCharacters as Array<Record<string, unknown>>,
+        })
+        const resolved = resolveAvatarHandlesInPrompt({
+          prompt: combinedStillHandleText,
+          candidates: handleCandidates,
+          separateScoreActive: false,
+        })
+        if (resolved.resolvedHandles.length > 0) {
+          for (const entry of resolved.resolvedHandles) {
+            const existsInObjs = characterObjects.some(
+              (c: any) =>
+                String(c?.id || '') === entry.characterId ||
+                String(c?.name || '').toLowerCase() === entry.displayName.toLowerCase()
+            )
+            const frontPlate =
+              entry.attachedPlates.find((p) => p.angle === 'front_0')?.url ||
+              entry.attachedPlates[0]?.url
+            const wardrobePlate = entry.wardrobeOverrideDropped
+              ? undefined
+              : entry.attachedPlates.find((p) => p.angle === 'full_body_wardrobe')?.url
+            if (!existsInObjs && frontPlate) {
+              characterObjects.push({
+                id: entry.characterId,
+                name: entry.displayName,
+                avatarHandle: entry.handle,
+                referenceImage: frontPlate,
+                ...(wardrobePlate ? { fullBodyUrl: wardrobePlate } : {}),
+              })
+            }
+            if (fullSceneContext) {
+              const handleRe = new RegExp(`(?<![a-z0-9_.])${entry.handle}\\b`, 'gi')
+              fullSceneContext = fullSceneContext.replace(handleRe, entry.displayName)
+            }
+          }
+          console.log(
+            '[AvatarHandleResolver][StillImage] Resolved @handles:',
+            JSON.stringify(resolved.auditLog)
+          )
+        }
+      } catch (handleErr) {
+        console.warn('[AvatarHandleResolver][StillImage] Resolution skipped:', handleErr)
+      }
+    }
+
     // Build character references using visionDescription (preferred) or fallback descriptions
     // IMPORTANT: referenceId is ONLY assigned to characters with GCS images
     // This ensures the [1], [2] markers in the prompt match the API's referenceImages array

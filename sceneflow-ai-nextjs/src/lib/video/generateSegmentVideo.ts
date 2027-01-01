@@ -203,6 +203,13 @@ export interface GenerateSegmentVideoInput {
     suggestedAtmosphere?: string
     speakerVoiceCues?: Array<{ characterName: string; cue: string }>
   }
+  /** Optional allowlist-gated speaker voice WAV/MP3 bound by the @handle prompt resolver. */
+  audioReference?: {
+    url?: string
+    base64?: string
+    mimeType?: string
+    label?: string
+  } | null
   existingStemSourceAudioUrl?: string
   existingStemSourceHash?: string
   existingStemStatus?: string
@@ -581,6 +588,10 @@ export async function generateSegmentVideoCore(
 
   if (method === 'FTV' && endFrameUrl) {
     videoOptions.lastFrame = endFrameUrl
+  }
+
+  if (input.audioReference) {
+    videoOptions.audioReference = input.audioReference
   }
 
   let referenceFallbackPrompt: string | undefined

@@ -21,13 +21,57 @@ import type {
 } from '@/lib/creator/multiCamVirtualStudio'
 import { DEFAULT_HOST_STUDIO_PRESET_ID } from '@/lib/creator/multiCamVirtualStudio'
 
-export type HostEnrollmentAngle = 'front_0' | 'left_45' | 'right_45'
+import { normalizeAvatarHandle } from '@/lib/avatar/avatarHandlePolicy'
+
+export type HostEnrollmentAngle = 'front_0' | 'left_45' | 'right_45' | 'full_body_wardrobe'
+
+export const HOST_ENROLLMENT_FACE_ANGLES: readonly ('front_0' | 'left_45' | 'right_45')[] = [
+  'front_0',
+  'left_45',
+  'right_45',
+] as const
 
 export const HOST_ENROLLMENT_ANGLES: readonly HostEnrollmentAngle[] = [
   'front_0',
   'left_45',
   'right_45',
+  'full_body_wardrobe',
 ] as const
+
+export type AvatarBiometricStatus =
+  | 'draft'
+  | 'pending_verification'
+  | 'verified'
+  | 'rejected'
+  | 'deleted'
+
+export interface AvatarPlateQualityMeta {
+  width: number
+  height: number
+  bytes: number
+  passed: boolean
+}
+
+export interface AvatarConsentRecord {
+  voiceConsentId?: string | null
+  verificationCode?: string | null
+  consentPhrase?: string | null
+  consentSha256?: string | null
+  attestedAdult18Plus?: boolean
+  attestedAuthorizedLikeness?: boolean
+  verifiedAt?: string | null
+  revokedAt?: string | null
+}
+
+export interface AvatarSafetyScreeningRecord {
+  livenessPassed?: boolean
+  crossAngleConsistencyPassed?: boolean
+  minorCheckPassed?: boolean
+  publicFigureCheckPassed?: boolean
+  rejectionReason?: string | null
+  moderationEventId?: string | null
+  screenedAt?: string | null
+}
 
 /** Ambient room noise threshold (dBFS) above which room echo/hum degrades voice clone warmth. */
 export const HOST_AMBIENT_NOISE_MAX_DBFS = -42
@@ -135,6 +179,10 @@ export interface HostIdentityBundle {
   hostId: string
   characterId: string
   displayName: string
+  /** Canonical reusable Continuity Library handle (e.g. "@me", "@cohost", "@elena"). */
+  avatarHandle?: string | null
+  /** Shared Continuity Library ReferenceAsset ID (syncs across projects & series). */
+  libraryAssetId?: string | null
   enrollmentVersion: number
   enrollmentGroomingAckAt?: string | null
   groomingChecklist?: HostGroomingPrepChecklist | null
@@ -142,8 +190,11 @@ export interface HostIdentityBundle {
     front0DegUrl?: string | null
     left45DegUrl?: string | null
     right45DegUrl?: string | null
+    /** Optional 4th visual plate: neutral full-body / default wardrobe reference still. */
+    fullBodyWardrobeUrl?: string | null
     enrollmentVideoUrl?: string | null
   }
+  plateQuality?: Partial<Record<HostEnrollmentAngle, AvatarPlateQualityMeta>>
   voice: {
     locale: string
     consentAudioBlobUrl?: string | null
@@ -152,6 +203,10 @@ export interface HostIdentityBundle {
     elevenLabsVoiceId?: string | null
     acousticVoiceDna?: AcousticVoiceDnaPayload | null
   }
+  /** Biometric consent & anti-impersonation verification status. */
+  biometricStatus?: AvatarBiometricStatus
+  consent?: AvatarConsentRecord | null
+  safetyScreening?: AvatarSafetyScreeningRecord | null
   /** Provider-abstracted native Avatar identity handles (Horizon 2 Vertex Omni 1.3+ EAP). */
   nativeAvatar?: {
     provider: 'vertex_omni_avatar' | 'kling_avatar' | 'none'
@@ -204,7 +259,55 @@ export interface HostEnrollmentReadiness {
   isReadyForMultiCam: boolean
   isReadyForVoiceClone: boolean
   isReadyForNativeAvatar: boolean
+  /** True when >=3 face plates, clean voice sample, and verified biometric consent & safety checks pass. */
+  isVerifiedHandle: boolean
+  hasFullBodyWardrobe: boolean
+  facePlateCount: number
   missingItems: string[]
+}
+
+/**
+ * Returns true only when a HostIdentityBundle has passed biometric verification
+ * (3 face angles + voice sample + logged consent + liveness/minor/public-figure safety gate)
+ * and has not been revoked or deleted.
+ */
+export function isVerifiedAvatarBundle(
+  bundle?: Partial<HostIdentityBundle> | null
+): boolean {
+  if (!bundle) return false
+  if (bundle.biometricStatus === 'deleted' || bundle.biometricStatus === 'rejected') {
+    return false
+  }
+  if (bundle.consent?.revokedAt) return false
+  const has3Faces = Boolean(
+    bundle.plates?.front0DegUrl?.trim() &&
+      bundle.plates?.left45DegUrl?.trim() &&
+      bundle.plates?.right45DegUrl?.trim()
+  )
+  const hasVoice = Boolean(
+    bundle.voice?.referenceSliceWavUrl?.trim() ||
+      bundle.voice?.googleVoiceCloningKey?.trim() ||
+      bundle.voice?.elevenLabsVoiceId?.trim() ||
+      bundle.voice?.acousticVoiceDna
+  )
+  const hasConsent = Boolean(
+    bundle.consent?.verifiedAt ||
+      bundle.consent?.voiceConsentId ||
+      bundle.voice?.consentAudioBlobUrl?.trim() ||
+      bundle.voice?.googleVoiceCloningKey?.trim()
+  )
+  if (!has3Faces || !hasVoice || !hasConsent) return false
+
+  if (bundle.biometricStatus === 'verified') {
+    const screening = bundle.safetyScreening
+    if (screening) {
+      if (screening.minorCheckPassed === false) return false
+      if (screening.publicFigureCheckPassed === false) return false
+      if (screening.livenessPassed === false) return false
+    }
+    return true
+  }
+  return false
 }
 
 export function computeHostEnrollmentReadiness(
@@ -215,13 +318,18 @@ export function computeHostEnrollmentReadiness(
   const hasFront = Boolean(bundle?.plates?.front0DegUrl?.trim())
   const hasLeft45 = Boolean(bundle?.plates?.left45DegUrl?.trim())
   const hasRight45 = Boolean(bundle?.plates?.right45DegUrl?.trim())
+  const hasFullBodyWardrobe = Boolean(bundle?.plates?.fullBodyWardrobeUrl?.trim())
+  const facePlateCount = [hasFront, hasLeft45, hasRight45].filter(Boolean).length
   const hasVoiceSample = Boolean(
     bundle?.voice?.referenceSliceWavUrl?.trim() ||
       bundle?.voice?.googleVoiceCloningKey?.trim() ||
+      bundle?.voice?.elevenLabsVoiceId?.trim() ||
       bundle?.voice?.acousticVoiceDna
   )
   const hasConsent = Boolean(
-    bundle?.voice?.consentAudioBlobUrl?.trim() || bundle?.voice?.googleVoiceCloningKey?.trim()
+    bundle?.voice?.consentAudioBlobUrl?.trim() ||
+      bundle?.voice?.googleVoiceCloningKey?.trim() ||
+      bundle?.consent?.verifiedAt
   )
   const hasNativeToken = Boolean(bundle?.nativeAvatar?.consentVerifiedToken?.trim())
 
@@ -249,6 +357,9 @@ export function computeHostEnrollmentReadiness(
     isReadyForVoiceClone: hasVoiceSample && hasConsent,
     isReadyForNativeAvatar:
       hasNativeToken || (hasGroomingAck && hasFront && hasLeft45 && hasRight45 && hasVoiceSample && hasConsent),
+    isVerifiedHandle: isVerifiedAvatarBundle(bundle),
+    hasFullBodyWardrobe,
+    facePlateCount,
     missingItems,
   }
 }
@@ -260,7 +371,9 @@ export function buildHostAngleSlotId(characterId: string, angle: HostEnrollmentA
 export function parseHostAngleSlotId(
   slotId: string
 ): { characterId: string; angle: HostEnrollmentAngle } | null {
-  const match = /^host_angle:([^:]+):(front_0|left_45|right_45)$/.exec((slotId || '').trim())
+  const match = /^host_angle:([^:]+):(front_0|left_45|right_45|full_body_wardrobe)$/.exec(
+    (slotId || '').trim()
+  )
   if (!match) return null
   return {
     characterId: match[1],
@@ -283,22 +396,26 @@ export interface HostEnrollmentPortalSlotSpec {
 }
 
 /**
- * Build the structured 3-angle visual + voice calibration slots for the mobile QR enrollment UI.
+ * Build the structured 3-angle (+ optional full-body wardrobe) visual + voice calibration slots
+ * for the mobile QR enrollment UI.
  */
 export function buildHostEnrollmentPortalSlots(params: {
   characterId: string
   characterName: string
   existingBundle?: Partial<HostIdentityBundle> | null
+  /** Include the 4th neutral full-body / default wardrobe still slot (Google Flow @me parity). */
+  includeFullBodyWardrobe?: boolean
 }): HostEnrollmentPortalSlotSpec[] {
-  const { characterId, characterName, existingBundle } = params
+  const { characterId, characterName, existingBundle, includeFullBodyWardrobe = false } = params
   const plates = existingBundle?.plates
   const hasVoice = Boolean(
     existingBundle?.voice?.googleVoiceCloningKey ||
       existingBundle?.voice?.referenceSliceWavUrl ||
+      existingBundle?.voice?.elevenLabsVoiceId ||
       existingBundle?.voice?.acousticVoiceDna
   )
 
-  return [
+  const slots: HostEnrollmentPortalSlotSpec[] = [
     {
       slotId: buildHostAngleSlotId(characterId, 'front_0'),
       slotType: 'host_angle',
@@ -338,20 +455,39 @@ export function buildHostEnrollmentPortalSlots(params: {
       needsClientPhoto: !plates?.right45DegUrl,
       hostEnrollmentAngle: 'right_45',
     },
-    {
-      slotId: `voice:${characterId}`,
-      slotType: 'character_voice',
-      name: `${characterName} — Voice Consent & Warm Calibration`,
+  ]
+
+  if (includeFullBodyWardrobe) {
+    slots.push({
+      slotId: buildHostAngleSlotId(characterId, 'full_body_wardrobe'),
+      slotType: 'host_angle',
+      name: `${characterName} — Neutral Full-Body / Default Wardrobe`,
       parentId: characterId,
       parentName: characterName,
-      role: 'host_voice',
+      role: 'host_full_body_wardrobe',
       description:
-        'Record the brief spoken consent line plus the 15-second warm podcast calibration script in a quiet room.',
-      referenceImageUrl: plates?.front0DegUrl || null,
-      needsClientPhoto: false,
-      hasVoiceProfile: hasVoice,
-    },
-  ]
+        'Stand straight in soft light showing head-to-toe proportions in a clean neutral default outfit (automatically dropped when prompts specify a new outfit).',
+      referenceImageUrl: plates?.fullBodyWardrobeUrl || null,
+      needsClientPhoto: !plates?.fullBodyWardrobeUrl,
+      hostEnrollmentAngle: 'full_body_wardrobe',
+    })
+  }
+
+  slots.push({
+    slotId: `voice:${characterId}`,
+    slotType: 'character_voice',
+    name: `${characterName} — Voice Consent & Warm Calibration`,
+    parentId: characterId,
+    parentName: characterName,
+    role: 'host_voice',
+    description:
+      'Record the spoken liveness verification code + legal consent line plus the 15–30 second warm voice calibration script in a quiet room.',
+    referenceImageUrl: plates?.front0DegUrl || null,
+    needsClientPhoto: false,
+    hasVoiceProfile: hasVoice,
+  })
+
+  return slots
 }
 
 export function buildHostEnrollmentQrUrl(params: {
@@ -407,10 +543,19 @@ export function mergeHostEnrollmentSubmissionIntoCharacter(
   const existingRefImage =
     typeof character.referenceImage === 'string' ? character.referenceImage : null
 
+  const normalizedHandle =
+    normalizeAvatarHandle(subMeta.avatarHandle) ||
+    normalizeAvatarHandle(existing.avatarHandle) ||
+    normalizeAvatarHandle(typeof character.avatarHandle === 'string' ? character.avatarHandle : null)
+
   const nextBundle: HostIdentityBundle = {
     hostId: existing.hostId || `host_${charId || 'primary'}`,
     characterId: charId,
     displayName: existing.displayName || charName,
+    avatarHandle: normalizedHandle,
+    libraryAssetId:
+      existing.libraryAssetId ||
+      (typeof character.libraryAssetId === 'string' ? character.libraryAssetId : null),
     enrollmentVersion: (existing.enrollmentVersion || 0) + 1,
     enrollmentGroomingAckAt:
       subMeta.hostGroomingChecklist?.acknowledgedAt ||
@@ -421,9 +566,11 @@ export function mergeHostEnrollmentSubmissionIntoCharacter(
       front0DegUrl: existing.plates?.front0DegUrl || existingRefImage || null,
       left45DegUrl: existing.plates?.left45DegUrl || null,
       right45DegUrl: existing.plates?.right45DegUrl || null,
+      fullBodyWardrobeUrl: existing.plates?.fullBodyWardrobeUrl || null,
       enrollmentVideoUrl:
         subMeta.enrollmentVideoUrl || existing.plates?.enrollmentVideoUrl || null,
     },
+    plateQuality: { ...(existing.plateQuality || {}) },
     voice: {
       locale: subMeta.languageCode || existing.voice?.locale || 'en-US',
       consentAudioBlobUrl:
@@ -435,6 +582,20 @@ export function mergeHostEnrollmentSubmissionIntoCharacter(
       elevenLabsVoiceId: existing.voice?.elevenLabsVoiceId || null,
       acousticVoiceDna: subMeta.acousticVoiceDna || existing.voice?.acousticVoiceDna || null,
     },
+    biometricStatus:
+      existing.biometricStatus === 'verified' ? 'verified' : 'pending_verification',
+    consent: {
+      ...(existing.consent || {}),
+      ...(subMeta.voiceConsentId ? { voiceConsentId: subMeta.voiceConsentId } : {}),
+      ...(subMeta.verificationCode ? { verificationCode: subMeta.verificationCode } : {}),
+      ...(subMeta.attestedAdult18Plus !== undefined
+        ? { attestedAdult18Plus: subMeta.attestedAdult18Plus }
+        : {}),
+      ...(subMeta.attestedAuthorizedLikeness !== undefined
+        ? { attestedAuthorizedLikeness: subMeta.attestedAuthorizedLikeness }
+        : {}),
+    },
+    safetyScreening: existing.safetyScreening || null,
     nativeAvatar: existing.nativeAvatar || {
       provider: 'none',
       consentVerifiedToken: null,
@@ -451,10 +612,16 @@ export function mergeHostEnrollmentSubmissionIntoCharacter(
   }
 
   const nextChar: Record<string, unknown> = { ...character }
+  if (normalizedHandle) {
+    nextChar.avatarHandle = normalizedHandle
+  }
 
   if (submission.slot_type === 'host_angle') {
     const parsed = parseHostAngleSlotId(submission.slot_id)
     const angle = subMeta.hostEnrollmentAngle || parsed?.angle || 'front_0'
+    if (subMeta.plateDimensions && nextBundle.plateQuality) {
+      nextBundle.plateQuality[angle] = subMeta.plateDimensions
+    }
     if (angle === 'front_0') {
       nextBundle.plates.front0DegUrl = submission.blob_url
       nextChar.referenceImage = submission.blob_url
@@ -463,6 +630,9 @@ export function mergeHostEnrollmentSubmissionIntoCharacter(
       nextBundle.plates.left45DegUrl = submission.blob_url
     } else if (angle === 'right_45') {
       nextBundle.plates.right45DegUrl = submission.blob_url
+    } else if (angle === 'full_body_wardrobe') {
+      nextBundle.plates.fullBodyWardrobeUrl = submission.blob_url
+      nextChar.fullBodyUrl = submission.blob_url
     }
   }
 

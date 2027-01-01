@@ -30,6 +30,10 @@ export interface ReferenceAssetAttributes {
   alwaysInclude?: boolean
   role?: string
   aliases?: string[]
+  /** Reusable verified Continuity Library handle (e.g. "@me", "@cohost", "@elena"). */
+  avatarHandle?: string | null
+  /** Enrolled multi-angle visual + voice + biometric consent bundle for this cast member. */
+  hostIdentityBundle?: Record<string, unknown> | null
   locationDisplay?: string
   generationPrompt?: string
   /** Legacy project/series id before library migration */

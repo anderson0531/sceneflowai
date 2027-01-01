@@ -106,8 +106,22 @@ export interface ClientAssetSubmissionMetadata {
   geminiVoiceId?: string | null
   /** Portrait vs landscape hint for uploaded live videos */
   aspectOrientation?: 'landscape' | 'portrait' | 'square' | null
-  /** Phase 1E QR "Groom Once" host enrollment camera angle */
-  hostEnrollmentAngle?: 'front_0' | 'left_45' | 'right_45' | null
+  /** Phase 1E / Verified Avatar QR enrollment camera angle */
+  hostEnrollmentAngle?: 'front_0' | 'left_45' | 'right_45' | 'full_body_wardrobe' | null
+  /** Normalized reusable Continuity Library handle (e.g. "@me", "@cohost") */
+  avatarHandle?: string | null
+  /** Verified mobile image resolution/size telemetry captured during upload */
+  plateDimensions?: {
+    width: number
+    height: number
+    bytes: number
+    passed: boolean
+  } | null
+  /** Linked VoiceConsent row ID & randomized liveness verification code */
+  voiceConsentId?: string | null
+  verificationCode?: string | null
+  attestedAdult18Plus?: boolean
+  attestedAuthorizedLikeness?: boolean
   /** Phase 1E mandatory camera-ready grooming/lighting/noise checklist acknowledgment */
   hostGroomingChecklist?: {
     groomingConfirmed: boolean

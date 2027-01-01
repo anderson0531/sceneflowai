@@ -38,10 +38,16 @@ import {
   buildCharacterReferenceEntries,
   buildLocationReferenceEntry,
   buildPropReferenceEntries,
+  MAX_GEMINI_CHARACTER_PLATES,
   MAX_VERTEX_GEMINI_REFERENCE_IMAGES,
   selectReferenceImagesInOrder,
   type PrioritizedReferenceImage,
 } from '@/lib/vision/referenceLimits'
+import {
+  isVerifiedAvatarBundle,
+  type HostIdentityBundle,
+} from '@/lib/continuity/hostEnrollmentService'
+import { detectWardrobeOverrideInPrompt } from '@/lib/avatar/resolveAvatarHandles'
 
 export type LabeledVideoReference = {
   url: string
@@ -82,6 +88,8 @@ export type ResolveBeatVideoReferencesArgs = {
     defaultWardrobe?: string
     wardrobeAccessories?: string
     wardrobes?: unknown[]
+    avatarHandle?: string | null
+    hostIdentityBundle?: Partial<HostIdentityBundle> | null
   }>
   locationReferences: LocationReference[]
   objectReferences: VisualReference[]
@@ -472,6 +480,57 @@ export function resolveBeatVideoReferences(
         ...(wardrobeSummary ? { wardrobeDescription: wardrobeSummary } : {}),
         ...(identityTraits ? { identityTraits } : {}),
       })
+      continue
+    }
+
+    // Verified @handle multi-angle avatar bundle: expand enrolled clean face angles
+    // (front 0°, left 45°, right 45°) and automatically drop neutral full-body wardrobe
+    // when the beat prompt specifies a new outfit so Omni doesn't fight the outfit prompt.
+    if (isVerifiedAvatarBundle(char.hostIdentityBundle)) {
+      const bundle = char.hostIdentityBundle!
+      const beatText = [
+        beat.actionDescription,
+        beat.beatDirection?.startFrame,
+        beat.beatDirection?.frozenMoment,
+        beat.beatDirection?.framePrompt,
+        beat.storyboardImagePrompt,
+      ]
+        .filter(Boolean)
+        .join(' ')
+      const wardrobeOverride = detectWardrobeOverrideInPrompt(beatText)
+      const faceUrls = [
+        bundle.plates?.front0DegUrl,
+        bundle.plates?.left45DegUrl,
+        bundle.plates?.right45DegUrl,
+      ].filter((u): u is string => Boolean(u && u.trim()))
+      const perCharBudget =
+        selection.characterIds.length <= 1
+          ? MAX_GEMINI_CHARACTER_PLATES
+          : Math.max(1, Math.floor(MAX_GEMINI_CHARACTER_PLATES / selection.characterIds.length))
+      const includeStoredWardrobe =
+        !strictFaceCloseUp &&
+        !wardrobeOverride.hasOverride &&
+        Boolean(bundle.plates?.fullBodyWardrobeUrl?.trim())
+      const faceSlots = includeStoredWardrobe ? Math.max(1, perCharBudget - 1) : perCharBudget
+
+      for (const faceUrl of faceUrls.slice(0, faceSlots)) {
+        imageReferences.push({
+          imageUrl: faceUrl.trim(),
+          refRole: 'identity',
+          characterName: char.name,
+          ...(!includeStoredWardrobe && wardrobeSummary
+            ? { wardrobeDescription: wardrobeSummary }
+            : {}),
+          ...(identityTraits ? { identityTraits } : {}),
+        })
+      }
+      if (includeStoredWardrobe && bundle.plates?.fullBodyWardrobeUrl?.trim()) {
+        imageReferences.push({
+          imageUrl: bundle.plates.fullBodyWardrobeUrl.trim(),
+          refRole: 'wardrobe',
+          characterName: char.name,
+        })
+      }
       continue
     }
 

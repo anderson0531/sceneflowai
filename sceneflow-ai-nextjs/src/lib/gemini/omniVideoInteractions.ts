@@ -8,7 +8,7 @@ import {
   type GeminiThinkingLevel,
   type VeoClipDuration,
 } from '@/lib/config/modelConfig'
-import { MAX_VERTEX_GEMINI_REFERENCE_IMAGES } from '@/lib/vision/referenceLimits'
+import { MAX_OMNI_VIDEO_REFERENCE_IMAGES } from '@/lib/vision/referenceLimits'
 import { CLOSING_FRAME_CAPTION, OPENING_FRAME_CAPTION } from '@/lib/vision/referenceImageBinding'
 import {
   getOmniVideoSafetySettings,
@@ -24,6 +24,28 @@ export interface OmniReferenceImage {
   type?: 'style' | 'character'
   /** Human-readable role label for multimodal preamble */
   label?: string
+}
+
+export interface OmniAudioReference {
+  /** HTTPS or gs:// URI pointing to clean WAV/MP3 speaker reference clip */
+  url?: string
+  /** Optional inline base64 audio bytes */
+  base64?: string
+  mimeType?: string
+  /** Optional label prepended before audio part */
+  label?: string
+}
+
+/**
+ * Feature gate for Vertex AI Omni 1.2 Flash audio-reference conditioning.
+ * Behind Google Cloud project allowlisting today — flip OMNI_AUDIO_REFERENCE_ENABLED=true
+ * once Google Startups allowlist is approved (zero code rewrite, strip-on-400 safe).
+ */
+export function isOmniAudioReferenceEnabled(): boolean {
+  return (
+    process.env.OMNI_AUDIO_REFERENCE_ENABLED === 'true' ||
+    process.env.OMNI_AUDIO_REFERENCE_ENABLED === '1'
+  )
 }
 
 export type OmniVideoResolution = '360p' | '720p' | '1080p' | '4k'
@@ -109,6 +131,10 @@ export interface OmniInteractionBuildOptions {
   omitFrameRate?: boolean
   /** When true, omit response_format.delivery (retry after 400 naming delivery). */
   omitDelivery?: boolean
+  /** When true, omit audio reference part (automatic retry after allowlist 400). */
+  omitAudioReference?: boolean
+  /** Allowlist-gated speaker voice reference WAV/MP3 for Omni multimodal audio conditioning. */
+  audioReference?: OmniAudioReference | null
   startFrame?: string
   lastFrame?: string
   referenceImages?: OmniReferenceImage[]
@@ -545,7 +571,66 @@ function buildRefPositiveGuardrails(prompt: string, negativePrompt?: string): st
   ) {
     clauses.push('Maintain rigid object permanence, natural gravity, and consistent spatial scale')
   }
+  if (
+    /\bno\s+subtitles\b|\bno\s+on-screen\s+captions\b|\bsubtitles\b/.test(neg) &&
+    !/\bno\s+subtitles\b|\bno\s+on-screen\s+text\b/.test(lowerPrompt)
+  ) {
+    clauses.push('Clean frame with no subtitles, no captions, and no overlaid text')
+  }
+  if (
+    /\bno\s+background\s+music\b|\bno\s+music\b/.test(neg) &&
+    !/\bno\s+background\s+music\b|\bno\s+music\b/.test(lowerPrompt)
+  ) {
+    clauses.push('Natural dialogue and room tone only with no background music')
+  }
   return clauses.join('. ')
+}
+
+async function resolveAudioReferencePart(
+  audioRef?: OmniAudioReference | null
+): Promise<{ type: 'audio'; uri?: string; data?: string; mime_type: string } | null> {
+  if (!audioRef) return null
+  const fallbackMime = audioRef.mimeType || 'audio/wav'
+  if (audioRef.base64?.trim()) {
+    return {
+      type: 'audio',
+      data: audioRef.base64.trim(),
+      mime_type: fallbackMime,
+    }
+  }
+  const url = audioRef.url?.trim()
+  if (!url) return null
+  if (url.startsWith('gs://')) {
+    return {
+      type: 'audio',
+      uri: url,
+      mime_type: fallbackMime,
+    }
+  }
+  if (url.startsWith('data:')) {
+    const match = url.match(/^data:([^;]+);base64,(.+)$/)
+    if (match) {
+      return { type: 'audio', data: match[2], mime_type: match[1] }
+    }
+  }
+  if (url.startsWith('http')) {
+    try {
+      const response = await fetch(url)
+      if (!response.ok) return null
+      const buf = Buffer.from(await response.arrayBuffer())
+      if (buf.length === 0 || buf.length > 10 * 1024 * 1024) return null
+      const mimeType = (response.headers.get('content-type') || fallbackMime).split(';')[0].trim()
+      return {
+        type: 'audio',
+        data: buf.toString('base64'),
+        mime_type: mimeType,
+      }
+    } catch (err) {
+      console.warn('[Omni Video] Audio reference fetch skipped:', err)
+      return null
+    }
+  }
+  return null
 }
 
 /** Build multimodal input array for the Interactions API */
@@ -618,7 +703,7 @@ export async function buildOmniInteractionInput(
   }
 
   if (options.referenceImages?.length) {
-    for (const ref of options.referenceImages.slice(0, MAX_VERTEX_GEMINI_REFERENCE_IMAGES)) {
+    for (const ref of options.referenceImages.slice(0, MAX_OMNI_VIDEO_REFERENCE_IMAGES)) {
       const imageSource = ref.base64Image || ref.imageUrl || ref.url
       if (!imageSource) continue
       if (ref.label?.trim()) {
@@ -626,6 +711,18 @@ export async function buildOmniInteractionInput(
       }
       const { base64, mimeType } = await resolveImageBase64(imageSource)
       parts.push({ type: 'image', data: base64, mime_type: mimeType })
+    }
+  }
+
+  // Allowlist-gated Omni Audio Reference input (enabled via OMNI_AUDIO_REFERENCE_ENABLED=true;
+  // automatically stripped on 400 retry inside videoClient.ts if GCP project is not allowlisted).
+  if (isOmniAudioReferenceEnabled() && options.audioReference && !options.omitAudioReference) {
+    const audioPart = await resolveAudioReferencePart(options.audioReference)
+    if (audioPart) {
+      if (options.audioReference.label?.trim()) {
+        parts.push({ type: 'text', text: options.audioReference.label.trim() })
+      }
+      parts.push(audioPart)
     }
   }
 

@@ -15,6 +15,11 @@ import {
   KlingSafetyGuardBlockedError,
 } from '@/lib/video/generateSegmentVideo'
 import { runInVideoGenerationGate } from '@/lib/video/videoGenerationGate'
+import {
+  extractAvatarHandlesFromText,
+  resolveAvatarHandlesInPrompt,
+} from '@/lib/avatar/resolveAvatarHandles'
+import { loadSharedAvatarHandleCandidates } from '@/lib/avatar/loadSharedAvatarHandles'
 import { getAggregatorCreditsForModel, getAggregatorModel } from '@/lib/aggregator/modelRegistry'
 import { isAggregatorEnabled } from '@/lib/aggregator/config'
 import { buildAggregatorRouteProbeResult, buildRoutingTrace } from '@/lib/aggregator/routeProbe'
@@ -1343,15 +1348,87 @@ export async function POST(
             }
           : undefined
 
+      // Intercept verified @handle tokens (e.g. @me, @cohost) from Shared Continuity Library
+      // + Project Cast before dispatching to Omni/Veo/Kling — auto-injecting multi-angle face
+      // plates, dropping neutral wardrobe on outfit override, adding subtitle/music guardrails,
+      // and binding allowlist-ready voice references with structured audit logging.
+      let dispatchPrompt = effectivePrompt
+      let dispatchNegativePrompt = negativePrompt
+      let dispatchReferenceImages = referenceImages
+      let dispatchGenerationMethod = resolvedGenerationMethod
+      let dispatchAudioReference:
+        | { url?: string; mimeType?: string; label?: string }
+        | undefined
+
+      if (extractAvatarHandlesFromText(effectivePrompt || '').length > 0) {
+        try {
+          const projectCharsRaw =
+            ((cachedProjectMeta?.visionPhase as Record<string, unknown> | undefined)?.characters as
+              | Array<Record<string, unknown>>
+              | undefined) ?? []
+          const handleCandidates = await loadSharedAvatarHandleCandidates({
+            userId: dbUserId,
+            projectCharacters: projectCharsRaw,
+          })
+          const handleResolution = resolveAvatarHandlesInPrompt({
+            prompt: effectivePrompt || '',
+            candidates: handleCandidates,
+            negativePrompt,
+            separateScoreActive: true,
+          })
+          if (handleResolution.resolvedHandles.length > 0) {
+            dispatchPrompt = handleResolution.resolvedPrompt
+            dispatchNegativePrompt = handleResolution.negativePrompt
+            const existingUrls = new Set(
+              (dispatchReferenceImages ?? []).map((r) => r.url?.trim()).filter(Boolean)
+            )
+            const avatarRefEntries = handleResolution.referenceImages
+              .filter((p) => !existingUrls.has(p.url))
+              .map((p) => ({
+                url: p.url,
+                type: 'character' as const,
+                name: p.label,
+                role: p.role,
+                characterName: p.characterName,
+              }))
+            dispatchReferenceImages = [
+              ...avatarRefEntries,
+              ...(dispatchReferenceImages ?? []),
+            ]
+            if (dispatchGenerationMethod === 'T2V' && dispatchReferenceImages.length > 0) {
+              dispatchGenerationMethod = 'REF'
+            }
+            if (handleResolution.primaryAudioReference) {
+              dispatchAudioReference = {
+                url: handleResolution.primaryAudioReference.url,
+                mimeType: handleResolution.primaryAudioReference.mimeType,
+                label: `Speaker voice reference for ${handleResolution.primaryAudioReference.handle}`,
+              }
+            }
+            console.log(
+              '[AvatarHandleResolver] Resolved @handles before video dispatch:',
+              JSON.stringify(handleResolution.auditLog)
+            )
+          } else if (handleResolution.rejectedUnverifiedHandles.length > 0) {
+            console.warn(
+              '[AvatarHandleResolver] Unverified @handles skipped:',
+              JSON.stringify(handleResolution.rejectedUnverifiedHandles)
+            )
+          }
+        } catch (handleErr) {
+          console.warn('[AvatarHandleResolver] Resolution skipped:', handleErr)
+        }
+      }
+
       const videoResult = await runInVideoGenerationGate(() => generateSegmentVideoCore({
         segmentId,
         projectId,
         sceneId,
         userId: dbUserId,
-        prompt: effectivePrompt,
-        negativePrompt,
+        prompt: dispatchPrompt,
+        negativePrompt: dispatchNegativePrompt,
         genType,
-        generationMethod: resolvedGenerationMethod,
+        generationMethod: dispatchGenerationMethod,
         startFrameUrl,
         endFrameUrl,
         sourceVideoUrl,
@@ -1359,7 +1436,8 @@ export async function POST(
         previousSegmentVeoRefExpiry,
         previousSegmentAssetUrl,
         previousSegmentLastFrameUrl,
-        referenceImages,
+        referenceImages: dispatchReferenceImages,
+        audioReference: dispatchAudioReference,
         sceneImageUrl,
         segmentIndex,
         totalSegments,

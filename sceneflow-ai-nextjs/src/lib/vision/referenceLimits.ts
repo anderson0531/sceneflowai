@@ -9,6 +9,8 @@ import type { LocationCanonicalScale } from '@/lib/imagen/locationScaleClause'
 import { isFaceCloseUpShot, resolveStillShotClass } from '@/lib/imagen/stillFramingNormalize'
 
 export const MAX_VERTEX_GEMINI_REFERENCE_IMAGES = 8
+/** Google Cloud Gemini Omni 1.2 Flash supports up to 10 reference images (keep human plates <= 4). */
+export const MAX_OMNI_VIDEO_REFERENCE_IMAGES = 10
 export const MAX_REFERENCE_IMAGES_ECO = 3
 /**
  * Express draft beats on `gemini-3.1-flash-image`.
