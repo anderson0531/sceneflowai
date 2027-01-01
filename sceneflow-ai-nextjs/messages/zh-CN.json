@@ -6799,20 +6799,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "一次妆造，拍摄整季 — 主持人与经纪人数字分身连贯性",
-    "liveBadge": "实拍实证 · 15 分钟创始人数字人正片 + 50 秒竖屏预告",
-    "comingSoonBadge": "下一代路线图 · 15–30 秒连续长镜头与双人主持",
+    "liveBadge": "认证 @me 与 @cohost 数字分身 · 15 分钟创始人实测",
+    "comingSoonBadge": "3–15 秒全场景影视 · 一键换装与双主持连贯",
     "headlineLead": "一次妆造，拍摄整季 —",
     "headlineAccent": "精准还原你的容貌与声音。",
-    "subtitle": "直接在下方检验形象与声音的一致性：观看 SceneFlow 创始人 Brian Anderson 主持完整 15 分钟播客节目，由 10 秒模块化数字人镜头、Google Flow 视觉插画和无缝匹配的克隆配音构建，并附带 50 秒竖屏 YouTube Short 预告。",
-    "liveTierTitle": "今日已在 Studio 中实证落地",
+    "subtitle": "内置于 SceneFlow Studio：通过高清手机扫码在共享连续性库中注册认证 @me 与 @cohost 标识，在任意提示词中输入 @me 即可生成 4–15 秒全场景影视片段并自由更换服装。观看下方创始人 Brian Anderson 主持的完整 15 分钟播客与 50 秒竖屏短视频。",
+    "liveTierTitle": "手机 QR 认证 @handle 注册",
     "liveTierItems": [
-      "上方实证的模块化 10 秒数字人播客流程：锁定创始人面容、SM7B 演播室连贯画面、数字人原生音频与无缝衔接的克隆语音空镜",
-      "二维码“一次妆造”手机采集（0° 正面 + ±45° 侧面与声纹校准）、2K 多机位虚拟演播室、OBS/StreamYard 分屏与画中画支持及 9:16 竖屏短视频"
+      "高清手机扫码采集（≥720p 正面 0°、左右 ±45° 人脸、标准全身服装及 15–30 秒人声），保存为共享连续性库中跨项目复用的 @me 与 @cohost 标识",
+      "支持上方实测的 10–15 秒模块化分身播客与 2K 多机位虚拟演播室，以及 OBS/StreamYard 分屏/画中画与自动 9:16 竖屏短视频"
     ],
-    "comingSoonTierTitle": "下一代 Vertex Avatar 路线图",
+    "comingSoonTierTitle": "@handle 全场景影视与智能换装",
     "comingSoonTierItems": [
-      "长达 15–30 秒的连续无剪辑主播镜头，直接根据脚本批注驱动自然手势与表情表演",
-      "一次扫描即可一键切换演播室与服装造型，并支持零串音双人主持对谈"
+      "在任意提示词中输入 @me 或 @cohost，自动绑定 3 角度人脸参考；检测到新服装指令时自动移除默认全身照，并附带无字幕/无背景音乐防干扰护栏",
+      "基于第一方 Google Cloud Vertex AI 构建，在单一私有连续性库中实现跨项目与跨剧集复用的多主持（@me + @cohost）连续性"
     ],
     "personas": [
       {
@@ -6834,8 +6834,8 @@
         "description": "在明确语音授权下，一次采集家人的真实声线与神态，将温暖的开场寄语与旁白章节融入珍藏级家庭纪录片。"
       }
     ],
-    "safeguardTitle": "隐私隔离与授权验证：",
-    "safeguardBody": "每位主持人、经纪人及家庭成员的数字身份均需明确口头声音与肖像授权，严格隔离存储于您的专属连贯性保险库，绝不跨账号共享。基于第一方 Google Cloud Vertex AI 构建。",
+    "safeguardTitle": "强制授权验证与随时永久删除设计：",
+    "safeguardBody": "每个 @handle 均强制执行随机验证码语音活体授权校验，自动拦截未成年人与公众人物冒用，仅存于您的私有连续性库中，并支持随时一键永久彻底删除人脸与声音生物特征数据。",
     "ctaStart": "启动工作室 ({price})",
     "ctaPrelaunch": "申请预发布体验",
     "ctaVsp": "探索 VSP 方案",

@@ -6797,20 +6797,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Preparati una volta, registra un’intera stagione — Continuità Avatar Host e Agenti",
-    "liveBadge": "Prova Live · Episodio Avatar 15 min + Short 50s",
-    "comingSoonBadge": "Next-Gen · Riprese continue 15–30s e 2 conduttori",
+    "liveBadge": "Avatar Verificati @me e @cohost · Episodio da 15 Min",
+    "comingSoonBadge": "Cinema 3–15s a Scena Intera · Cambi d’Abito e Multi-Host",
     "headlineLead": "Preparati Una Volta. Registra Un’Intera Stagione —",
     "headlineAccent": "Con il Tuo Volto e la Tua Voce Esatti.",
-    "subtitle": "Valuta tu stesso la fedeltà di volto e voce qui sotto: guarda il fondatore di SceneFlow, Brian Anderson, condurre un episodio completo di 15 minuti composto da tagli Avatar modulari da 10 secondi, illustrazioni Google Flow e sintesi vocale perfettamente abbinata — più il suo YouTube Short verticale da 50 secondi.",
-    "liveTierTitle": "Dimostrato Live Oggi in Studio",
+    "subtitle": "Integrato in SceneFlow Studio: registra gli handle verificati @me e @cohost tramite QR mobile ad alta risoluzione nella tua Libreria di Continuità condivisa, poi digita @me in qualsiasi prompt per clip da 4–15s e cambi d’abito istantanei. Guarda sotto il fondatore Brian Anderson condurre un episodio completo di 15 minuti e il Short verticale da 50 secondi.",
+    "liveTierTitle": "Registrazione QR Verificata @handle",
     "liveTierItems": [
-      "Flusso podcast Avatar modulare da 10s dimostrato sopra: volto del fondatore bloccato, continuità studio SM7B, audio Avatar nativo e B-roll con voce clonata senza stacchi",
-      "Registrazione mobile QR \"Preparati una volta\" (0° frontale + ±45° + calibrazione vocale), Studio Virtuale 2K Multi-Cam, supporto OBS/StreamYard Split e PiP, e Shorts 9:16"
+      "Acquisizione mobile verificata via QR (≥720p fronte 0°, angolazioni ±45°, figura intera neutra e voce 15–30s) salvata come handle riutilizzabili @me e @cohost nella tua Libreria di Continuità condivisa",
+      "Flusso modulare Podcast Avatar 10s–15s e Studio Virtuale Multi-Camera 2K dimostrato sopra, più supporto Split e PiP per OBS/StreamYard e Shorts 9:16 automatici"
     ],
-    "comingSoonTierTitle": "Roadmap Vertex Avatar di Nuova Generazione",
+    "comingSoonTierTitle": "Cinema @handle a Scena Intera e Cambi d’Abito",
     "comingSoonTierItems": [
-      "Riprese continue estese da 15–30s senza stacchi con recitazione e gesti sincronizzati direttamente dalle note di sceneggiatura",
-      "Cambio studio e guardaroba con un clic da una sola scansione, più dialoghi tra 2 conduttori senza rientri audio"
+      "Digita @me o @cohost in qualsiasi prompt per collegare automaticamente i 3 angoli facciali, escludere l’abito neutro nei cambi di vestiario e dirigere clip da 4–15s senza sottotitoli o musica sovrapposta",
+      "Continuità multi-host (@me + @cohost) riutilizzabile in ogni progetto e serie all’interno di una Libreria di Continuità privata, basata su Google Cloud Vertex AI"
     ],
     "personas": [
       {
@@ -6832,8 +6832,8 @@
         "description": "Con consenso vocale esplicito, cattura una sola volta la voce e la presenza autentiche di un familiare per intrecciare introduzioni affettuose e capitoli narrati in documentari di famiglia."
       }
     ],
-    "safeguardTitle": "Privato e Verificato con Consenso:",
-    "safeguardBody": "Ogni identità di host, agente o familiare richiede consenso esplicito per voce e immagine, rimane isolata nel tuo Continuity Vault privato e non viene mai condivisa con account esterni. Basato su Google Cloud Vertex AI.",
+    "safeguardTitle": "Verificato con Consenso ed Eliminabile Definitivamente per Design:",
+    "safeguardBody": "Ogni @handle richiede consenso vocale casuale con verifica di presenza reale, blocca automaticamente minori e personaggi pubblici, resta isolato nella tua Libreria di Continuità privata e consente la cancellazione definitiva dei dati biometrici su richiesta.",
     "ctaStart": "Avvia Studio ({price})",
     "ctaPrelaunch": "Richiedi Accesso Anticipato",
     "ctaVsp": "Esplora Soluzioni VSP",

@@ -102,8 +102,8 @@ export function HostAvatarContinuitySpotlight({
                   <QrCode className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden />
                   <span>{tr('liveBadge', fb.liveBadge)}</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-200">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-violet-300" aria-hidden />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-200">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden />
                   <span>{tr('comingSoonBadge', fb.comingSoonBadge)}</span>
                 </span>
               </div>
@@ -157,7 +157,7 @@ export function HostAvatarContinuitySpotlight({
           {/* Live Founder Proof Theater: 15:00 Full Avatar Episode (16:9) + 50s Vertical Promo (9:16) */}
           <FounderAvatarPodcastTheater context={context} />
 
-          {/* Transparent Two-Tier Split: Proven Live Today vs Next-Gen Vertex Avatar Roadmap */}
+          {/* Live Two-Column Breakdown: QR Verified Enrollment + Full-Scene @handle Cinema */}
           <div className="mt-6 grid grid-cols-1 gap-3.5 md:grid-cols-2">
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
@@ -174,15 +174,15 @@ export function HostAvatarContinuitySpotlight({
               </ul>
             </div>
 
-            <div className="rounded-xl border border-violet-500/30 bg-violet-950/20 p-4">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-200">
-                <Sparkles className="h-4 w-4 shrink-0 text-violet-300" aria-hidden />
+            <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-4">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-200">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden />
                 <span>{tr('comingSoonTierTitle', fb.comingSoonTierTitle)}</span>
               </div>
               <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-200 sm:text-[13px]">
                 {comingSoonTierItems.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" />
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" />
                     <span>{localizeUsdText(item, locale)}</span>
                   </li>
                 ))}

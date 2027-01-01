@@ -6797,20 +6797,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Één keer klaarmaken, een heel seizoen opnemen — Digitale Host- & Makelaar-Avatar Continuïteit",
-    "liveBadge": "Live Bewijs · 15-Min Oprichter-Avatar Aflevering + 50s Short",
-    "comingSoonBadge": "Next-Gen · 15–30s doorlopende takes & 2-host dialoog",
+    "liveBadge": "Geverifieerde @me & @cohost Avatars · 15-Min Oprichtersbewijs",
+    "comingSoonBadge": "3–15s Volledige Scènes · Outfitwissels & Multi-Host",
     "headlineLead": "Één Keer Klaarmaken. Een Heel Seizoen Filmen —",
     "headlineAccent": "Met Jouw Exacte Gezicht & Stem.",
-    "subtitle": "Beoordeel zelf de beeld- en stemconsistentie hieronder: bekijk hoe SceneFlow-oprichter Brian Anderson een volledige podcastaflevering van 15 minuten presenteert, opgebouwd uit modulaire 10-seconden Avatar-cuts, Google Flow-illustraties en naadloos aansluitende stemkloning — plus de verticale 50-seconden YouTube Short.",
-    "liveTierTitle": "Vandaag Live Bewezen in Studio",
+    "subtitle": "Ingebouwd in SceneFlow Studio: registreer geverifieerde @me- en @cohost-handles via hoge-resolutie mobiele QR in je gedeelde Continuïteitsbibliotheek en typ @me in elke prompt voor 4–15s clips en directe outfitwissels. Bekijk hieronder oprichter Brian Anderson in een volledige aflevering van 15 minuten en de verticale Short van 50 seconden.",
+    "liveTierTitle": "QR-Geverifieerde @handle-Registratie",
     "liveTierItems": [
-      "Boven bewezen modulaire 10s Avatar-podcastworkflow: vast gezicht van de oprichter, SM7B-studiocontinuïteit, native Avatar-audio en naadloze gekloonde B-roll voice-over",
-      "QR \"Eén keer klaarzetten\" mobiele scan (0° front + ±45° + stemkalibratie), 2K Multi-Cam Virtual Studio, OBS/StreamYard Split & PiP en 9:16 Shorts"
+      "QR-geverifieerde mobiele opname (≥720p vooraanzicht 0°, ±45°-gezichtshoeken, neutrale full-body outfit & 15–30s stem) opgeslagen als herbruikbare @me- en @cohost-handles in je gedeelde Continuïteitsbibliotheek",
+      "Modulaire 10s–15s Avatar Podcast-workflow & 2K Multi-Cam Virtual Studio zoals hierboven bewezen — plus OBS/StreamYard Split & PiP en automatische 9:16 Shorts"
     ],
-    "comingSoonTierTitle": "Next-Gen Vertex Avatar Roadmap",
+    "comingSoonTierTitle": "Volledige Scène @handle-Cinema & Outfitwissels",
     "comingSoonTierItems": [
-      "Verlengde 15–30s doorlopende host-takes zonder knip met gebarengesynchroniseerd spel rechtstreeks vanuit scriptnotities",
-      "Met één klik wisselen van studio en kleding uit één scan, plus overspraakvrije 2-host gesprekken"
+      "Typ @me of @cohost in elke prompt om automatisch 3 gezichtshoeken te koppelen, de neutrale outfit weg te laten bij kledingwissels en 4–15s clips zonder ondertitels of achtergrondmuziek te regisseren",
+      "Herbruikbare multi-host continuïteit (@me + @cohost) voor elk project en elke serie binnen één privé-Continuïteitsbibliotheek — gebouwd op Google Cloud Vertex AI"
     ],
     "personas": [
       {
@@ -6832,8 +6832,8 @@
         "description": "Leg met uitdrukkelijke gesproken toestemming één keer de authentieke stem en aanwezigheid van een familielid vast voor warme introducties en vertelde hoofdstukken in een familiedocumentaire."
       }
     ],
-    "safeguardTitle": "Privé & Geverifieerd met Toestemming:",
-    "safeguardBody": "Elke host-, makelaar- en familie-identiteit vereist uitdrukkelijke gesproken stem- en beeldtoestemming, blijft geïsoleerd in jouw privé Continuity Vault en wordt nooit extern gedeeld. Gebouwd op Google Cloud Vertex AI.",
+    "safeguardTitle": "Toestemmingsgeverifieerd & Permanent Verwijderbaar:",
+    "safeguardBody": "Elke @handle vereist willekeurige gesproken liveness- en toestemmingsverificatie, blokkeert automatisch minderjarigen en publieke figuren, blijft privé in je eigen Continuïteitsbibliotheek en laat je opgeslagen gezichts- en stembiometrie op verzoek permanent wissen.",
     "ctaStart": "Start Studio ({price})",
     "ctaPrelaunch": "Vraag Voorvertoning Aan",
     "ctaVsp": "Ontdek VSP-Oplossingen",

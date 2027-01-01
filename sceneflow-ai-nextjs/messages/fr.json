@@ -6797,20 +6797,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Préparez-vous une fois, filmez toute une saison — Continuité d’Avatars Présentateur & Agent",
-    "liveBadge": "Preuve en Direct · Épisode Avatar 15 min + Short 50 s",
-    "comingSoonBadge": "Nouvelle Gén. · Prises continues 15–30 s et duo d’animateurs",
+    "liveBadge": "Avatars Vérifiés @me & @cohost · Épisode Fondateur 15 Min",
+    "comingSoonBadge": "Cinéma 3–15s Scène Complète · Changements de Tenue & Multi-Host",
     "headlineLead": "Préparez-vous Une Fois. Filmez Toute Une Saison —",
     "headlineAccent": "Avec Votre Visage et Votre Voix Exacts.",
-    "subtitle": "Jugez par vous-même la constance du visage et de la voix ci-dessous : regardez le fondateur de SceneFlow, Brian Anderson, animer un épisode complet de 15 minutes composé de plans Avatar modulaires de 10 secondes, d’illustrations Google Flow et d’une voix clonée parfaitement assortie — plus son Short YouTube vertical de 50 secondes.",
-    "liveTierTitle": "Prouvé en Direct Aujourd’hui dans Studio",
+    "subtitle": "Intégré à SceneFlow Studio : enregistrez vos identités vérifiées @me et @cohost par QR mobile haute résolution dans votre Bibliothèque de Continuité partagée, puis saisissez @me dans n’importe quel prompt pour des plans de 4–15s et des changements de tenue instantanés. Regardez le fondateur Brian Anderson animer un épisode complet de 15 minutes et son Short vertical de 50 secondes ci-dessous.",
+    "liveTierTitle": "Inscription QR Vérifiée par @handle",
     "liveTierItems": [
-      "Workflow podcast Avatar modulaire de 10 s prouvé ci-dessus : visage du fondateur verrouillé, continuité studio SM7B, audio Avatar natif et B-roll à voix clonée sans couture",
-      "Enrôlement mobile QR « Préparez-vous une fois » (face 0° + ±45° + calibration vocale), Studio Virtuel 2K Multi-Cam, support OBS/StreamYard Split & PiP, et Shorts 9:16"
+      "Capture mobile vérifiée par QR (≥720p face 0°, angles ±45°, silhouette neutre et voix 15–30s) enregistrée comme handles réutilisables @me et @cohost dans votre Bibliothèque de Continuité partagée",
+      "Flux modulaire Podcast Avatar 10s–15s et Studio Virtuel Multi-Caméras 2K démontré ci-dessus, plus prise en charge Split & PiP OBS/StreamYard et Shorts 9:16 automatisés"
     ],
-    "comingSoonTierTitle": "Feuille de Route Vertex Avatar Nouvelle Génération",
+    "comingSoonTierTitle": "Cinéma @handle Scène Complète & Changements de Tenue",
     "comingSoonTierItems": [
-      "Prises continues étendues de 15 à 30 s sans coupure avec jeu et gestuelle synchronisés directement depuis les notes de script",
-      "Changement de studio et de tenue en un clic à partir d’un seul scan, plus échanges fluides à 2 animateurs sans diaphonie"
+      "Saisissez @me ou @cohost dans n’importe quel prompt pour lier automatiquement les 3 angles faciaux, écarter la tenue neutre lors d’un changement de costume et réaliser des plans de 4–15s sans sous-titres ni musique parasite",
+      "Continuité multi-host (@me + @cohost) réutilisable dans chaque projet et série au sein d’une Bibliothèque de Continuité privée, propulsée par Google Cloud Vertex AI"
     ],
     "personas": [
       {
@@ -6832,8 +6832,8 @@
         "description": "Avec consentement oral explicite, capturez une fois la voix et la présence authentiques d’un proche pour intégrer des introductions chaleureuses et chapitres narrés dans un film familial."
       }
     ],
-    "safeguardTitle": "Privé et Vérifié par Consentement :",
-    "safeguardBody": "Chaque identité d’animateur, d’agent ou de proche exige un consentement oral explicite pour la voix et l’image, reste isolée dans votre Coffre de Continuité privé et n’est jamais partagée hors de votre compte. Propulsé par Google Cloud Vertex AI.",
+    "safeguardTitle": "Vérifié par Consentement et Supprimable Définitivement par Conception :",
+    "safeguardBody": "Chaque @handle impose un consentement oral aléatoire avec preuve de vie, bloque automatiquement les mineurs et les personnalités publiques, reste isolé dans votre Bibliothèque de Continuité privée et permet d’effacer définitivement les données biométriques faciales et vocales à tout moment.",
     "ctaStart": "Lancer le Studio ({price})",
     "ctaPrelaunch": "Demander un Accès Anticipé",
     "ctaVsp": "Découvrir les Solutions VSP",

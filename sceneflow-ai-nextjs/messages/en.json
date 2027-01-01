@@ -2789,20 +2789,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Groom Once, Film Forever Digital Host and Agent Avatar Continuity",
-    "liveBadge": "Live Proof · 15-Min Founder Avatar Episode + 50s Short",
-    "comingSoonBadge": "Next-Gen · 15–30s Continuous & Multi-Host Takes",
+    "liveBadge": "Verified @me & @cohost Avatars · 15-Min Founder Proof",
+    "comingSoonBadge": "3–15s Full-Scene Cinema · Wardrobe Swaps & Multi-Host",
     "headlineLead": "Groom Once. Film an Entire Season —",
     "headlineAccent": "With Your Exact Face & Voice.",
-    "subtitle": "Judge the likeness and voice consistency yourself below: watch SceneFlow Founder Brian Anderson host a full 15-minute podcast episode built from modular 10-second Avatar cuts, Google Flow visual illustrations, and matched voice synthesis — plus its 50-second vertical YouTube Short.",
-    "liveTierTitle": "Proven Live Today in Studio",
+    "subtitle": "Built into SceneFlow Studio: enroll verified @me and @cohost handles via high-res mobile QR in your shared Continuity Library, then type @me in any prompt for 4–15s full-scene cinema and instant outfit swaps. Watch Founder Brian Anderson host a full 15-minute episode + 50-second vertical Short below.",
+    "liveTierTitle": "QR Verified @handle Enrollment",
     "liveTierItems": [
-      "Modular 10s Avatar Podcast workflow proven above: locked founder face, SM7B studio continuity, native Avatar audio & seamlessly matched Cloned Voice B-roll",
-      "QR \"Groom Once\" mobile enrollment (0° front + ±45° plates + voice calibration), 2K Multi-Cam Virtual Studio, OBS/StreamYard Split & PiP support, and 9:16 Shorts"
+      "QR-verified mobile capture (≥720p front 0°, ±45° face angles, neutral full-body wardrobe & 15–30s voice) stored as reusable @me and @cohost handles in your shared Continuity Library",
+      "Modular 10s–15s Avatar Podcast & 2K Multi-Cam Virtual Studio workflow proven above—plus OBS/StreamYard Split & PiP support and automated 9:16 Shorts"
     ],
-    "comingSoonTierTitle": "Next-Gen Vertex Avatar Roadmap",
+    "comingSoonTierTitle": "Full-Scene @handle Cinema & Outfit Swaps",
     "comingSoonTierItems": [
-      "Extended 15–30s continuous unbroken host takes with gesture-synced acting directly from script notes",
-      "One-click episode wardrobe & studio swaps from a single scan plus zero-bleed 2-host studio banter"
+      "Type @me or @cohost in any prompt to auto-bind 3-angle face plates, auto-drop the neutral wardrobe on outfit changes, and direct 4–15s full-scene clips with clean subtitle & music guardrails",
+      "Reusable multi-host (@me + @cohost) continuity across every project and series inside one private Continuity Library—built on first-party Google Cloud Vertex AI"
     ],
     "podcastProof": {
       "badge": "Live Founder Proof · Ep. 01",
@@ -2860,8 +2860,8 @@
         "description": "With explicit spoken consent, capture a family member’s authentic voice and presence once to weave warm personal introductions and narrated chapters into heirloom documentary keepsakes."
       }
     ],
-    "safeguardTitle": "Private & Consent-Verified by Design:",
-    "safeguardBody": "Every host, agent, and family identity requires explicit spoken voice & likeness consent, remains isolated inside your private Continuity Vault, and is never shared across external accounts. Built on first-party Google Cloud Vertex AI.",
+    "safeguardTitle": "Consent-Verified & Permanently Deletable by Design:",
+    "safeguardBody": "Every @handle requires mandatory randomized spoken liveness & likeness consent, automatically blocks minors and public figures, stays isolated in your private Continuity Library, and lets you permanently erase stored face and voice biometrics on demand.",
     "ctaStart": "Launch Studio ({price})",
     "ctaPrelaunch": "Request Pre-Launch Access",
     "ctaVsp": "Explore VSP Solutions",

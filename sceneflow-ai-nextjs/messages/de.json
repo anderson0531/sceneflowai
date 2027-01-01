@@ -6797,20 +6797,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Einmal stylen, eine ganze Staffel drehen — Digitale Host- & Makler-Avatar-Kontinuität",
-    "liveBadge": "Live-Beweis · 15-Min-Gründer-Avatar-Folge + 50s-Short",
-    "comingSoonBadge": "Next-Gen · 15–30s-Dauertakes & 2-Host-Dialog",
+    "liveBadge": "Verifizierte @me & @cohost Avatare · 15-Min-Gründerbeweis",
+    "comingSoonBadge": "3–15s Voll-Szenen-Kino · Outfit-Wechsel & Multi-Host",
     "headlineLead": "Einmal stylen. Eine ganze Staffel drehen —",
     "headlineAccent": "Mit deinem exakten Gesicht & deiner Stimme.",
-    "subtitle": "Beurteilen Sie Bild- und Stimmkonsistenz unten selbst: Sehen Sie, wie SceneFlow-Gründer Brian Anderson eine vollständige 15-Minuten-Podcast-Folge aus modularen 10-Sekunden-Avatar-Schnitten, Google-Flow-Illustrationen und nahtlos abgestimmter Sprachsynthese moderiert — plus das 50-Sekunden-Hochformat-Short.",
-    "liveTierTitle": "Heute live im Studio bewiesen",
+    "subtitle": "Direkt in SceneFlow Studio integriert: Registriere verifizierte @me- und @cohost-Handles per hochauflösendem Mobile-QR in deiner geteilten Kontinuitäts-Bibliothek und tippe @me in jeden Prompt für 4–15s Voll-Szenen-Clips und sofortige Outfit-Wechsel. Sieh dir unten die vollständige 15-Minuten-Folge mit Gründer Brian Anderson und den 50-Sekunden-Short an.",
+    "liveTierTitle": "QR-Verifizierte @handle-Registrierung",
     "liveTierItems": [
-      "Oben bewiesener modularer 10s-Avatar-Podcast-Workflow: konsistentes Gründergesicht, SM7B-Studio-Kontinuität, natives Avatar-Audio und nahtlos abgestimmtes Cloned-Voice-B-Roll",
-      "QR-Mobilscan „Einmal vorbereiten“ (0°-Front + ±45°-Winkel + Stimmkalibrierung), 2K-Multi-Cam-Virtual-Studio, OBS/StreamYard-Split & PiP sowie 9:16-Shorts"
+      "QR-verifizierte Mobilaufnahme (≥720p Front 0°, ±45°-Gesichtswinkel, neutrales Ganzkörper-Outfit & 15–30s Stimme) gespeichert als wiederverwendbare @me- und @cohost-Handles in deiner geteilten Kontinuitäts-Bibliothek",
+      "Modularer 10s–15s Avatar-Podcast-Workflow & 2K Multi-Cam Virtual Studio wie oben bewiesen — plus OBS/StreamYard Split- & PiP-Support sowie automatisierte 9:16-Shorts"
     ],
-    "comingSoonTierTitle": "Next-Gen Vertex-Avatar-Roadmap",
+    "comingSoonTierTitle": "Voll-Szenen-@handle-Kino & Outfit-Wechsel",
     "comingSoonTierItems": [
-      "Erweiterte 15–30s durchgehende Host-Takes mit gestensynchronem Schauspiel direkt aus Regienotizen",
-      "Ein-Klick-Wechsel von Studio & Garderobe aus einem Scan sowie übersprechfreie 2-Host-Gespräche"
+      "Tippe @me oder @cohost in jeden Prompt, um 3 Gesichtswinkel automatisch zu binden, das neutrale Outfit bei Kleidungswechseln auszublenden und 4–15s Clips ohne Untertitel oder Hintergrundmusik zu steuern",
+      "Wiederverwendbare Multi-Host-Kontinuität (@me + @cohost) über jedes Projekt und jede Serie hinweg in einer privaten Kontinuitäts-Bibliothek — auf Basis von Google Cloud Vertex AI"
     ],
     "personas": [
       {
@@ -6832,8 +6832,8 @@
         "description": "Mit ausdrücklicher mündlicher Einwilligung werden echte Stimme und Ausstrahlung eines Familienmitglieds einmal erfasst, um persönliche Einführungen und Kapitel in bleibende Dokumentationen einzuweben."
       }
     ],
-    "safeguardTitle": "Privat & einwilligungsgeprüft ab Werk:",
-    "safeguardBody": "Jede Host-, Makler- und Familienidentität erfordert eine ausdrückliche mündliche Stimm- und Bild-Einwilligung, bleibt privat in deinem Continuity Vault isoliert und wird niemals extern geteilt. Auf First-Party Google Cloud Vertex AI.",
+    "safeguardTitle": "Einwilligungsgeprüft & Jederzeit Dauerhaft Löschbar:",
+    "safeguardBody": "Jedes @handle erfordert eine zufällige gesprochene Liveness- und Einwilligungsprüfung, blockiert Minderjährige und Personen des öffentlichen Lebens automatisch, bleibt privat in deiner Kontinuitäts-Bibliothek isoliert und lässt sich auf Wunsch dauerhaft löschen.",
     "ctaStart": "Studio starten ({price})",
     "ctaPrelaunch": "Vorabzugang anfragen",
     "ctaVsp": "VSP-Lösungen entdecken",
