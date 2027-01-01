@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   AlertTriangle,
+  ArrowRight,
   Brain,
   Calculator,
   Check,
@@ -16,7 +17,12 @@ import {
   Key,
   Lightbulb,
   Pin,
+  RotateCcw,
+  Shield,
+  ShieldOff,
+  SlidersHorizontal,
   Sparkles,
+  TrendingDown,
   Video,
   Zap,
 } from 'lucide-react'
@@ -42,11 +48,23 @@ import {
   productionScheduleStatus,
   readProjectBudgetScope,
   rollupProductionBudget,
+  type BudgetSceneLine,
   type FrameQuality,
   type ProductionMethodId,
   type SceneScheduleEntry,
   type VideoQuality,
 } from '@/lib/credits/productionBudgetManager'
+import {
+  buildRecalibratedSceneSubBudgets,
+  buildSurplusSweepPatch,
+  computeBudgetCalibration,
+  flattenRollupScenes,
+} from '@/lib/credits/budgetCalibration'
+import {
+  generateSmartBudgetRecommendations,
+  type SmartBudgetRecommendation,
+} from '@/lib/credits/budgetOptimizer'
+import type { SceneSubBudgetOverride } from '@/lib/credits/sceneBudgetTypes'
 import { getProjectCreditsBudget } from '@/lib/credits/projectBudgetShared'
 
 export interface ProductionBudgetManagerProps {
@@ -59,6 +77,10 @@ export interface ProductionBudgetManagerProps {
   currentBalance?: number
   initialByokExcludeMedia?: boolean
   hasByokKeys?: boolean
+  /** Optional initial budget sub-tab when opened from sidebar or active scene pill. */
+  initialSection?: 'plan' | 'rollup' | 'breakdown' | 'savings'
+  /** Optional active scene ID to highlight in Scene Sub-Budgets view. */
+  activeSceneId?: string | null
   onSetBudget?: (
     credits: number,
     budgetParams?: Record<string, unknown>
@@ -211,7 +233,7 @@ function TabRow({
   active,
   onSelect,
 }: {
-  tabs: Array<{ id: string; label: string }>
+  tabs: Array<{ id: string; label: string; badge?: string | number; badgeTone?: 'cyan' | 'amber' | 'rose' }>
   active: string
   onSelect: (id: string) => void
 }) {
@@ -219,6 +241,12 @@ function TabRow({
     <div role="tablist" className="flex gap-1 overflow-x-auto">
       {tabs.map((tab) => {
         const selected = tab.id === active
+        const badgeClasses =
+          tab.badgeTone === 'rose'
+            ? 'bg-rose-500/25 text-rose-200'
+            : tab.badgeTone === 'amber'
+              ? 'bg-amber-500/25 text-amber-200'
+              : 'bg-cyan-500/25 text-cyan-200'
         return (
           <button
             key={tab.id}
@@ -226,11 +254,16 @@ function TabRow({
             role="tab"
             aria-selected={selected}
             onClick={() => onSelect(tab.id)}
-            className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium ${
+            className={`shrink-0 flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium ${
               selected ? 'bg-cyan-500/20 text-white' : 'text-gray-400 hover:text-white'
             }`}
           >
-            {tab.label}
+            <span>{tab.label}</span>
+            {tab.badge !== undefined && tab.badge !== null && tab.badge !== '' && (
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${badgeClasses}`}>
+                {tab.badge}
+              </span>
+            )}
           </button>
         )
       })}
@@ -247,6 +280,38 @@ const METHOD_ORDER: ProductionMethodId[] = [
 
 function formatCredits(n: number): string {
   return Math.round(n).toLocaleString()
+}
+
+function formatApproxUsd(credits: number): string {
+  const dollars = Math.abs(credits) * 0.01
+  const sign = credits < 0 ? '-' : ''
+  return `~${sign}$${dollars.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
+}
+
+function sceneOverrideModeValue(override?: SceneSubBudgetOverride): string {
+  if (!override) return 'global'
+  if (override.deliveryModeOverride === 'still_ken_burns' || override.videoQualityOverride === 'none') {
+    return 'still_ken_burns'
+  }
+  if (override.videoQualityOverride === 'draft') return 'draft'
+  if (override.videoQualityOverride === 'final') return 'final'
+  return 'global'
+}
+
+function driverBadgeLabel(driver: BudgetSceneLine['overrunDriver']): string | null {
+  switch (driver) {
+    case 'unplanned_retakes':
+      return 'Retakes'
+    case 'resolution_upgrade':
+      return 'Resolution'
+    case 'scope_growth':
+      return 'Scope'
+    default:
+      return null
+  }
 }
 
 function MethodIcon({ id }: { id: ProductionMethodId }) {
@@ -273,6 +338,8 @@ export function ProductionBudgetManager({
   currentBalance = 0,
   initialByokExcludeMedia = false,
   hasByokKeys = false,
+  initialSection,
+  activeSceneId = null,
   onSetBudget,
 }: ProductionBudgetManagerProps) {
   const t = useTranslations('production.budgetManager')
@@ -334,10 +401,33 @@ export function ProductionBudgetManager({
   const [calendarMonth, setCalendarMonth] = useState(
     (saved?.schedule?.startDate ?? todayIso()).slice(0, 7)
   )
-  const [openScenes, setOpenScenes] = useState<Record<string, boolean>>({})
+  const [openScenes, setOpenScenes] = useState<Record<string, boolean>>(() =>
+    activeSceneId ? { [activeSceneId]: true } : {}
+  )
+  const [sceneSubBudgets, setSceneSubBudgets] = useState<Record<string, SceneSubBudgetOverride>>(
+    () => ({ ...(saved?.sceneSubBudgets ?? scope.sceneSubBudgets) })
+  )
+  const [contingencyCredits, setContingencyCredits] = useState<number>(
+    () => saved?.contingencyCredits ?? 0
+  )
+  const [appliedRecIds, setAppliedRecIds] = useState<Record<string, boolean>>({})
+  const [calibrationBannerNotice, setCalibrationBannerNotice] = useState<string | null>(null)
   const [primaryTab, setPrimaryTab] = useState<PrimaryTab>('budget')
-  const [budgetSection, setBudgetSection] = useState<BudgetSection>('plan')
+  const [budgetSection, setBudgetSection] = useState<BudgetSection>(() => {
+    if (initialSection) return initialSection
+    if (scope.creditsUsed > 0 || scope.framesDone > 0 || scope.videosDone > 0) {
+      return 'rollup'
+    }
+    return 'plan'
+  })
   const [scheduleSection, setScheduleSection] = useState<ScheduleSection>('plan')
+
+  useEffect(() => {
+    if (initialSection) {
+      setPrimaryTab('budget')
+      setBudgetSection(initialSection)
+    }
+  }, [initialSection])
 
   useEffect(() => {
     setByokExcludeMedia(Boolean(saved?.byokExcludeMedia ?? initialByokExcludeMedia))
@@ -416,10 +506,16 @@ export function ProductionBudgetManager({
         topazCredits: estimate.topaz.credits,
         intelligenceCredits: estimate.intelligence.credits,
         videoOn,
+        segmentDurationSec: scope.segmentDurationSec,
+        byok: byokExcludeMedia,
         rateCard,
+        sceneSpendBySceneId: scope.sceneSpendBySceneId,
+        sceneSubBudgets,
       }),
     [
       scope.sceneActuals,
+      scope.segmentDurationSec,
+      scope.sceneSpendBySceneId,
       frameIterations,
       videoIterations,
       billedFrameUnit,
@@ -427,9 +523,137 @@ export function ProductionBudgetManager({
       estimate.topaz.credits,
       estimate.intelligence.credits,
       videoOn,
+      byokExcludeMedia,
       rateCard,
+      sceneSubBudgets,
     ]
   )
+  const calibration = useMemo(
+    () =>
+      computeBudgetCalibration({
+        rollup,
+        creditsBudget,
+        projectCreditsUsed: scope.creditsUsed,
+        videoOn,
+      }),
+    [rollup, creditsBudget, scope.creditsUsed, videoOn]
+  )
+  const smartRecommendations = useMemo(
+    () =>
+      generateSmartBudgetRecommendations({
+        rollup,
+        calibration,
+        videoQuality,
+        frameQuality,
+        videoIterations: videoOn ? videoIterations : 0,
+        frameIterations,
+        topazEnabled,
+        byokExcludeMedia,
+        hasByokKeys: hasByokKeys || byokExcludeMedia,
+        segmentDurationSec: scope.segmentDurationSec,
+        rateCard,
+        existingOverrides: sceneSubBudgets,
+        existingContingencyCredits: contingencyCredits,
+      }),
+    [
+      rollup,
+      calibration,
+      videoQuality,
+      frameQuality,
+      videoOn,
+      videoIterations,
+      frameIterations,
+      topazEnabled,
+      byokExcludeMedia,
+      hasByokKeys,
+      scope.segmentDurationSec,
+      rateCard,
+      sceneSubBudgets,
+      contingencyCredits,
+    ]
+  )
+  const allSceneLines = useMemo(() => flattenRollupScenes(rollup), [rollup])
+  const hasCustomSubBudgets = Object.keys(sceneSubBudgets).length > 0
+  const effectivePlannedTotal = useMemo(() => {
+    const base = rollup.masterCredits > 0 ? rollup.masterCredits : estimate.plannedTotal
+    return Math.round(base + Math.max(0, contingencyCredits))
+  }, [rollup.masterCredits, estimate.plannedTotal, contingencyCredits])
+  const effectiveForecastTotal = calibration.calibrationAvailable
+    ? calibration.calibratedProjectEac
+    : Math.max(calibration.actualSpentCredits, rollup.totalEacCredits)
+  const effectiveVarianceCredits =
+    effectiveForecastTotal - (creditsBudget > 0 ? creditsBudget : effectivePlannedTotal)
+  const effectiveVariancePercent =
+    (creditsBudget > 0 ? creditsBudget : effectivePlannedTotal) > 0
+      ? Math.round(
+          (effectiveVarianceCredits /
+            (creditsBudget > 0 ? creditsBudget : effectivePlannedTotal)) *
+            100
+        )
+      : 0
+
+  const updateSceneOverride = useCallback(
+    (sceneId: string, updater: (prev: SceneSubBudgetOverride) => SceneSubBudgetOverride | null) => {
+      setSceneSubBudgets((prev) => {
+        const current = prev[sceneId] ?? {}
+        const updated = updater(current)
+        const next = { ...prev }
+        if (!updated || Object.keys(updated).length === 0) {
+          delete next[sceneId]
+        } else {
+          next[sceneId] = updated
+        }
+        return next
+      })
+    },
+    []
+  )
+
+  const handleCalibrateRemainingScenes = useCallback(() => {
+    const patch = buildRecalibratedSceneSubBudgets({
+      rollup,
+      calibration,
+      existingOverrides: sceneSubBudgets,
+    })
+    setSceneSubBudgets(patch.sceneSubBudgets)
+    if (patch.frameIterations !== undefined) {
+      setFrameIterations(patch.frameIterations)
+    }
+    if (videoOn && patch.videoIterations !== undefined) {
+      setVideoIterations(patch.videoIterations)
+    }
+    setBudgetSection('rollup')
+    setCalibrationBannerNotice(
+      `Recalibrated remaining scenes from ${calibration.completedSceneCount} completed scene(s) (${calibration.empiricalBurnMultiplier.toFixed(2)}× observed pace). Click Save below to commit.`
+    )
+  }, [rollup, calibration, sceneSubBudgets, videoOn])
+
+  const handleSweepSurplus = useCallback(() => {
+    const patch = buildSurplusSweepPatch({
+      rollup,
+      existingOverrides: sceneSubBudgets,
+      existingContingencyCredits: contingencyCredits,
+    })
+    setSceneSubBudgets(patch.sceneSubBudgets)
+    setContingencyCredits(patch.contingencyCredits)
+    setBudgetSection('rollup')
+    setCalibrationBannerNotice(
+      `Swept ${formatCredits(patch.sweptCredits)} cr from under-budget scenes (${formatCredits(patch.offsetOverrunCredits)} cr applied to overruns, ${formatCredits(patch.contingencyCredits)} cr in Contingency Pool).`
+    )
+  }, [rollup, sceneSubBudgets, contingencyCredits])
+
+  const handleApplyRecommendation = useCallback((rec: SmartBudgetRecommendation) => {
+    const patch = rec.applyPatch
+    if (patch.videoQuality !== undefined) setVideoQuality(patch.videoQuality)
+    if (patch.frameQuality !== undefined) setFrameQuality(patch.frameQuality)
+    if (patch.frameIterations !== undefined) setFrameIterations(patch.frameIterations)
+    if (patch.videoIterations !== undefined) setVideoIterations(patch.videoIterations)
+    if (patch.topazEnabled !== undefined) setTopazEnabled(patch.topazEnabled)
+    if (patch.byokExcludeMedia !== undefined) setByokExcludeMedia(patch.byokExcludeMedia)
+    if (patch.sceneSubBudgets !== undefined) setSceneSubBudgets(patch.sceneSubBudgets)
+    if (patch.contingencyCredits !== undefined) setContingencyCredits(patch.contingencyCredits)
+    setAppliedRecIds((prev) => ({ ...prev, [rec.id]: true }))
+  }, [])
   const actualTargets = actualPlanningTargets(scope.sceneActuals, videoOn)
   const scheduleById = useMemo(
     () => new Map(scheduleEntries.map((entry) => [entry.sceneId, entry])),
@@ -488,6 +712,9 @@ export function ProductionBudgetManager({
     if (!onSetBudget) return
     setIsSaving(true)
     try {
+      const originalBaseline =
+        saved?.originalBaselineCredits ??
+        (creditsBudget > 0 ? creditsBudget : estimate.plannedTotal)
       const params = buildProductionBudgetParams({
         method,
         frameQuality,
@@ -498,6 +725,9 @@ export function ProductionBudgetManager({
         intelligenceEnabled,
         byokExcludeMedia,
         segmentDurationSec: scope.segmentDurationSec,
+        sceneSubBudgets: Object.keys(sceneSubBudgets).length > 0 ? sceneSubBudgets : undefined,
+        contingencyCredits: contingencyCredits > 0 ? contingencyCredits : undefined,
+        originalBaselineCredits: originalBaseline > 0 ? originalBaseline : undefined,
         schedule: {
           workDays: Math.max(daysUsed, 1),
           scenesPerDay,
@@ -506,13 +736,13 @@ export function ProductionBudgetManager({
           entries: scheduleEntries,
         },
       })
-      await onSetBudget(estimate.plannedTotal, params)
+      await onSetBudget(effectivePlannedTotal, params as unknown as Record<string, unknown>)
     } finally {
       setIsSaving(false)
     }
   }
 
-  const remainingToBudget = Math.max(0, estimate.plannedTotal - currentBalance)
+  const remainingToBudget = Math.max(0, effectivePlannedTotal - currentBalance)
 
   return (
     <div className="bg-slate-900 rounded-2xl border border-slate-700/50 overflow-hidden max-w-4xl mx-auto">
@@ -537,46 +767,97 @@ export function ProductionBudgetManager({
         </div>
         {currentBalance > 0 && (
           <div className="text-right shrink-0">
-            <div className="text-sm text-gray-400">{t('currentBalance')}</div>
-            <div className="text-lg font-bold text-cyan-400">
+            <div className="text-xs text-gray-400">{t('currentBalance')}</div>
+            <div className="text-lg font-bold tabular-nums text-cyan-400">
               {t('creditsCount', { count: formatCredits(currentBalance) })}
+            </div>
+            <div className="text-[11px] text-gray-500 tabular-nums">
+              {formatApproxUsd(currentBalance)} · 1 cr = $0.01
             </div>
           </div>
         )}
       </div>
 
       <div className="p-6 space-y-6">
-        {/* Hero summary: Charged / To complete / Forecast dominate first scan */}
+        {/* Top 4-KPI Producer Telemetry Strip: Plan / Actual (Base+Retakes) / Forecast (EAC) / Variance */}
         <div
           className={`p-5 rounded-2xl border ${
-            estimate.creditsUsed > 0 && estimate.variance > 0
+            effectiveVarianceCredits > 0 && calibration.actualSpentCredits > 0
               ? 'bg-gradient-to-br from-slate-800/90 to-amber-950/30 border-amber-500/25'
               : 'bg-gradient-to-br from-slate-800/90 to-cyan-950/40 border-cyan-500/20'
           }`}
         >
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-4 text-center">
-            <div>
-              <div className="text-xs uppercase tracking-wide text-cyan-400/80 mb-1">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-center">
+            <div className="rounded-xl bg-slate-900/50 border border-slate-700/40 p-3">
+              <div className="text-[11px] uppercase tracking-wide text-gray-400 mb-1">
+                Planned Budget
+              </div>
+              <div className="text-2xl font-semibold tabular-nums text-white">
+                {formatCredits(creditsBudget > 0 ? creditsBudget : effectivePlannedTotal)}
+              </div>
+              <div className="text-[11px] text-gray-400 tabular-nums mt-0.5">
+                {formatApproxUsd(creditsBudget > 0 ? creditsBudget : effectivePlannedTotal)}
+                {saved?.originalBaselineCredits &&
+                  saved.originalBaselineCredits !== (creditsBudget > 0 ? creditsBudget : effectivePlannedTotal) && (
+                    <span className="text-gray-500"> · orig {formatCredits(saved.originalBaselineCredits)}</span>
+                  )}
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-slate-900/50 border border-slate-700/40 p-3">
+              <div className="text-[11px] uppercase tracking-wide text-cyan-400/80 mb-1">
                 {t('charged')}
               </div>
-              <div className="text-3xl font-semibold tabular-nums text-cyan-300">
-                {formatCredits(estimate.creditsUsed)}
+              <div className="text-2xl font-semibold tabular-nums text-cyan-300">
+                {formatCredits(calibration.actualSpentCredits)}
+              </div>
+              <div className="text-[11px] text-gray-400 tabular-nums mt-0.5">
+                {formatApproxUsd(calibration.actualSpentCredits)}
+                {calibration.totalRetakeCredits > 0 && (
+                  <span className="text-amber-300">
+                    {' '}
+                    · {formatCredits(calibration.totalRetakeCredits)} retakes
+                  </span>
+                )}
               </div>
             </div>
-            <div>
-              <div className="text-xs uppercase tracking-wide text-amber-300/80 mb-1">
-                {t('costToComplete')}
+
+            <div className="rounded-xl bg-slate-900/50 border border-slate-700/40 p-3">
+              <div className="text-[11px] uppercase tracking-wide text-white/75 mb-1 flex items-center justify-center gap-1.5">
+                <span>{t('forecast')} (EAC)</span>
+                {calibration.calibrationAvailable && (
+                  <span className="rounded bg-cyan-500/20 px-1 py-0.5 text-[10px] font-semibold text-cyan-300 normal-case">
+                    {calibration.empiricalBurnMultiplier.toFixed(2)}×
+                  </span>
+                )}
               </div>
-              <div className="text-3xl font-semibold tabular-nums text-white">
-                {formatCredits(estimate.costToComplete)}
+              <div className="text-2xl font-bold tabular-nums text-white tracking-tight">
+                {formatCredits(effectiveForecastTotal)}
+              </div>
+              <div className="text-[11px] text-gray-400 tabular-nums mt-0.5">
+                {formatApproxUsd(effectiveForecastTotal)} · {formatCredits(calibration.calibratedRemainingCredits)} rem
               </div>
             </div>
-            <div>
-              <div className="text-xs uppercase tracking-wide text-white/70 mb-1">
-                {t('forecast')}
+
+            <div className="rounded-xl bg-slate-900/50 border border-slate-700/40 p-3">
+              <div className="text-[11px] uppercase tracking-wide text-gray-400 mb-1">
+                Projected Variance
               </div>
-              <div className="text-4xl font-bold tabular-nums text-white tracking-tight">
-                {formatCredits(estimate.forecastTotal)}
+              <div
+                className={`text-2xl font-semibold tabular-nums ${
+                  effectiveVarianceCredits > 0
+                    ? 'text-rose-300'
+                    : effectiveVarianceCredits < 0
+                      ? 'text-emerald-300'
+                      : 'text-gray-200'
+                }`}
+              >
+                {effectiveVarianceCredits > 0 ? '+' : ''}
+                {formatCredits(effectiveVarianceCredits)}
+              </div>
+              <div className="text-[11px] text-gray-400 tabular-nums mt-0.5">
+                {effectiveVariancePercent > 0 ? '+' : ''}
+                {effectiveVariancePercent}% ({formatApproxUsd(effectiveVarianceCredits)})
               </div>
             </div>
           </div>
@@ -595,7 +876,7 @@ export function ProductionBudgetManager({
               : t('scheduleSummaryEmpty')}
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-gray-300">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-gray-300">
             <span>
               {t('progressFrames', {
                 done: scope.framesDone,
@@ -611,28 +892,18 @@ export function ProductionBudgetManager({
                 total: scope.beats,
               })}
             </span>
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-gray-500">
-            <span>
-              {t('required')}: {formatCredits(estimate.plannedTotal)}
-            </span>
-            {currentBalance > 0 && (
-              <span>
-                {t('currentBalance')}: {formatCredits(currentBalance)}
-              </span>
+            {calibration.totalSceneCount > 0 && (
+              <>
+                <span className="text-slate-600 hidden sm:inline" aria-hidden>
+                  ·
+                </span>
+                <span>
+                  {calibration.completedSceneCount}/{calibration.totalSceneCount} scenes complete
+                </span>
+              </>
             )}
           </div>
 
-          {creditsBudget > 0 && (
-            <div className="mt-3 text-xs text-gray-400 text-center">
-              {estimate.variance > 0
-                ? t('overBudget', { credits: formatCredits(estimate.variance) })
-                : t('underBudget', {
-                    credits: formatCredits(Math.abs(estimate.variance)),
-                  })}
-            </div>
-          )}
           {remainingToBudget > 0 && (
             <div className="mt-2 flex items-center justify-center gap-1.5 text-xs text-amber-300">
               <AlertTriangle className="w-3.5 h-3.5" />
@@ -640,6 +911,84 @@ export function ProductionBudgetManager({
             </div>
           )}
         </div>
+
+        {/* Proactive Post-Scene Empirical Calibration Banner */}
+        {calibration.calibrationAvailable && (
+          <div className="rounded-xl border border-cyan-500/30 bg-gradient-to-r from-cyan-950/40 via-slate-900/90 to-slate-900 p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <SlidersHorizontal className="w-4 h-4 text-cyan-400 mt-0.5 shrink-0" />
+                <div>
+                  <div className="text-sm font-semibold text-white flex flex-wrap items-center gap-2">
+                    <span>Budget Calibration Ready</span>
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                      {calibration.completedSceneCount}/{calibration.totalSceneCount} scenes · {Math.round(calibration.shotCompletionRatio * 100)}% shots
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-300 mt-1">
+                    Observed burn is{' '}
+                    <span className="font-semibold text-white">
+                      {calibration.empiricalBurnMultiplier.toFixed(2)}×
+                    </span>{' '}
+                    of baseline
+                    {calibration.totalRetakeCredits > 0 ? (
+                      <>
+                        {' '}
+                        with{' '}
+                        <span className="font-semibold text-amber-300">
+                          {formatCredits(calibration.totalRetakeCredits)} cr
+                        </span>{' '}
+                        in retakes ({calibration.retakeShareOfOverrunPercent}% of overrun).
+                      </>
+                    ) : (
+                      '. Re-baseline unfinished scenes to reflect your actual production pace.'
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCalibrateRemainingScenes}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 px-3 py-1.5 text-xs font-medium text-white transition-colors"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                Calibrate Remaining Scenes
+              </button>
+              {calibration.surplusCreditsAvailable >= 50 && (
+                <button
+                  type="button"
+                  onClick={handleSweepSurplus}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 text-xs font-medium text-emerald-200 transition-colors"
+                >
+                  <TrendingDown className="w-3.5 h-3.5" />
+                  Sweep {formatCredits(calibration.surplusCreditsAvailable)} cr Surplus
+                </button>
+              )}
+              {smartRecommendations.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPrimaryTab('budget')
+                    setBudgetSection('savings')
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-200 transition-colors"
+                >
+                  <Lightbulb className="w-3.5 h-3.5" />
+                  View Savings (up to {formatCredits(smartRecommendations[0].savingsCredits)} cr)
+                </button>
+              )}
+            </div>
+
+            {calibrationBannerNotice && (
+              <p className="text-xs text-cyan-200 bg-cyan-500/10 border border-cyan-500/20 rounded-lg px-3 py-2">
+                {calibrationBannerNotice}
+              </p>
+            )}
+          </div>
+        )}
 
         <TabRow
           tabs={[
@@ -650,7 +999,7 @@ export function ProductionBudgetManager({
           onSelect={(id) => {
             if (id === 'budget') {
               setPrimaryTab('budget')
-              setBudgetSection('plan')
+              setBudgetSection('rollup')
             } else {
               setPrimaryTab('schedule')
               setScheduleSection('plan')
@@ -662,9 +1011,24 @@ export function ProductionBudgetManager({
             primaryTab === 'budget'
               ? [
                   { id: 'plan', label: t('tabs.plan') },
-                  { id: 'rollup', label: t('tabs.rollup') },
+                  {
+                    id: 'rollup',
+                    label: t('tabs.rollup'),
+                    badge:
+                      calibration.overrunSceneIds.length > 0
+                        ? `${calibration.overrunSceneIds.length} over`
+                        : allSceneLines.length > 0
+                          ? allSceneLines.length
+                          : undefined,
+                    badgeTone: calibration.overrunSceneIds.length > 0 ? 'rose' : 'cyan',
+                  },
                   { id: 'breakdown', label: t('tabs.breakdown') },
-                  { id: 'savings', label: t('tabs.savings') },
+                  {
+                    id: 'savings',
+                    label: t('tabs.savings'),
+                    badge: smartRecommendations.length > 0 ? smartRecommendations.length : undefined,
+                    badgeTone: 'amber',
+                  },
                 ]
               : [
                   { id: 'plan', label: t('tabs.plan') },
@@ -927,122 +1291,376 @@ export function ProductionBudgetManager({
         )}
 
         {primaryTab === 'budget' && budgetSection === 'rollup' && (
-        <section className="space-y-3">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <section className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h3 className="text-sm font-medium text-white">{t('rollupTitle')}</h3>
-              <p className="text-sm tabular-nums text-gray-300">
-                {t('masterTotal', { credits: formatCredits(rollup.masterCredits) })}
+              <h3 className="text-sm font-semibold text-white">{t('rollupTitle')}</h3>
+              <p className="text-xs tabular-nums text-gray-300 mt-0.5">
+                {t('masterTotal', { credits: formatCredits(effectivePlannedTotal) })}{' '}
+                <span className="text-gray-500">({formatApproxUsd(effectivePlannedTotal)})</span>
+                {contingencyCredits > 0 && (
+                  <span className="ml-2 text-emerald-300">
+                    · Contingency Pool: {formatCredits(contingencyCredits)} cr
+                  </span>
+                )}
               </p>
             </div>
-            <button
-              type="button"
-              disabled={!actualTargets}
-              onClick={() => {
-                if (!actualTargets) return
-                setFrameIterations(actualTargets.frameIterations)
-                if (actualTargets.videoIterations != null) {
-                  setVideoIterations(actualTargets.videoIterations)
-                }
-              }}
-              className="rounded-lg border border-cyan-500/40 px-3 py-2 text-sm font-medium text-cyan-200 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {t('useActuals')}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {hasCustomSubBudgets && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSceneSubBudgets({})
+                    setContingencyCredits(0)
+                    setCalibrationBannerNotice(null)
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium text-gray-300 hover:text-white hover:border-slate-500"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset Overrides
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={!actualTargets}
+                onClick={() => {
+                  if (!actualTargets) return
+                  setFrameIterations(actualTargets.frameIterations)
+                  if (actualTargets.videoIterations != null) {
+                    setVideoIterations(actualTargets.videoIterations)
+                  }
+                }}
+                className="rounded-lg border border-cyan-500/40 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {t('useActuals')}
+              </button>
+            </div>
           </div>
-          <p className="text-xs text-gray-400">
-            {actualTargets
-              ? t('useActualsConfirm', {
-                  stills: actualTargets.frameIterations.toFixed(1),
-                  clips:
-                    actualTargets.videoIterations == null
-                      ? '0'
-                      : actualTargets.videoIterations.toFixed(1),
-                })
-              : t('noFinishedScenes')}
-          </p>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
+            <span>
+              {actualTargets
+                ? t('useActualsConfirm', {
+                    stills: actualTargets.frameIterations.toFixed(1),
+                    clips:
+                      actualTargets.videoIterations == null
+                        ? '0'
+                        : actualTargets.videoIterations.toFixed(1),
+                  })
+                : t('noFinishedScenes')}
+            </span>
+            <div className="flex items-center gap-3 text-[11px]">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-cyan-400" /> Base spend
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-amber-400" /> Retakes
+              </span>
+            </div>
+          </div>
+
           {rollup.chapters.length === 0 ? (
             <p className="text-sm text-gray-400">{t('noBeatsYet')}</p>
           ) : (
             <div className="space-y-4">
               {rollup.chapters.map((chapter) => (
-                <div key={chapter.key} className="rounded-xl border border-slate-700/60">
-                  <div className="flex items-center justify-between px-3 py-2 text-sm">
+                <div key={chapter.key} className="rounded-xl border border-slate-700/60 overflow-hidden">
+                  <div className="flex items-center justify-between bg-slate-800/60 px-3.5 py-2.5 text-sm">
                     <span className="font-medium text-white">{chapter.title}</span>
-                    <span className="tabular-nums text-gray-300">{formatCredits(chapter.credits)}</span>
+                    <div className="flex items-center gap-3 text-xs tabular-nums">
+                      {chapter.actualCredits > 0 && (
+                        <span className="text-cyan-300">
+                          Actual {formatCredits(chapter.actualCredits)} cr
+                        </span>
+                      )}
+                      {chapter.retakeCredits > 0 && (
+                        <span className="text-amber-300">
+                          Retakes {formatCredits(chapter.retakeCredits)} cr
+                        </span>
+                      )}
+                      <span className="font-semibold text-white">
+                        Sub-Budget {formatCredits(chapter.credits)} cr
+                      </span>
+                    </div>
                   </div>
                   <div className="divide-y divide-slate-800">
                     {chapter.scenes.map((scene) => {
                       const open = Boolean(openScenes[scene.sceneId])
+                      const isActiveScene = activeSceneId === scene.sceneId
+                      const override = sceneSubBudgets[scene.sceneId]
+                      const hasCustomCap = override?.subBudgetCredits !== undefined
+                      const softCapOn = override?.softCapEnabled !== false
+                      const modeVal = sceneOverrideModeValue(override)
+                      const driverTag = driverBadgeLabel(scene.overrunDriver)
+                      const barDenom = Math.max(scene.subBudgetCredits, scene.actualCredits, 1)
+                      const basePct = Math.min(100, Math.round((scene.baseCredits / barDenom) * 100))
+                      const retakePct = Math.min(
+                        100 - basePct,
+                        Math.round((scene.retakeCredits / barDenom) * 100)
+                      )
+
                       return (
-                        <div key={scene.sceneId} className="px-3 py-2">
-                          <button
-                            type="button"
-                            className="flex w-full items-start justify-between gap-3 text-left"
-                            onClick={() =>
-                              setOpenScenes((prev) => ({
-                                ...prev,
-                                [scene.sceneId]: !prev[scene.sceneId],
-                              }))
-                            }
-                          >
-                            <span className="min-w-0">
-                              <span className="flex items-center gap-1 text-sm text-white">
-                                <ChevronDown
-                                  className={`h-4 w-4 shrink-0 text-gray-400 transition ${open ? 'rotate-180' : ''}`}
-                                />
-                                {scene.title}
-                              </span>
-                              <span className="mt-1 block text-xs text-gray-400">
-                                {t('sceneRates', {
-                                  stills: scene.stillIterations.toFixed(1),
-                                  clips: videoOn ? scene.clipIterations.toFixed(1) : '0',
-                                })}
-                                {scene.finished && scene.stillActual != null && (
-                                  <>
-                                    {' · '}
-                                    <span
-                                      className={
-                                        scene.stillActual > scene.stillIterations ||
-                                        (scene.clipActual != null &&
-                                          scene.clipActual > scene.clipIterations)
-                                          ? 'text-amber-300'
-                                          : undefined
-                                      }
-                                    >
-                                      {t('sceneActuals', {
-                                        stills: scene.stillActual.toFixed(1),
-                                        clips:
-                                          scene.clipActual == null
-                                            ? '0'
-                                            : scene.clipActual.toFixed(1),
-                                      })}
+                        <div
+                          key={scene.sceneId}
+                          className={`px-3.5 py-3 space-y-2.5 ${
+                            isActiveScene ? 'bg-cyan-500/5 border-l-2 border-l-cyan-400' : ''
+                          }`}
+                        >
+                          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+                            <button
+                              type="button"
+                              className="flex items-start gap-1.5 text-left min-w-0 flex-1"
+                              onClick={() =>
+                                setOpenScenes((prev) => ({
+                                  ...prev,
+                                  [scene.sceneId]: !prev[scene.sceneId],
+                                }))
+                              }
+                            >
+                              <ChevronDown
+                                className={`mt-0.5 h-4 w-4 shrink-0 text-gray-400 transition ${
+                                  open ? 'rotate-180' : ''
+                                }`}
+                              />
+                              <span className="min-w-0 space-y-1">
+                                <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-white">
+                                  <span className="truncate">{scene.title}</span>
+                                  {isActiveScene && (
+                                    <span className="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
+                                      Active
                                     </span>
-                                  </>
+                                  )}
+                                  {scene.finished && (
+                                    <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                                      Done
+                                    </span>
+                                  )}
+                                  {scene.status === 'over_budget' && (
+                                    <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300">
+                                      +{formatCredits(scene.varianceCredits)} cr over
+                                    </span>
+                                  )}
+                                  {scene.status === 'near_limit' && (
+                                    <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                                      Near Cap
+                                    </span>
+                                  )}
+                                  {scene.status === 'under' && scene.finished && (
+                                    <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                      -{formatCredits(Math.abs(scene.varianceCredits))} cr saved
+                                    </span>
+                                  )}
+                                  {driverTag && (
+                                    <span className="rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] text-amber-200">
+                                      Driver: {driverTag}
+                                    </span>
+                                  )}
+                                </span>
+
+                                <span className="block text-xs text-gray-400">
+                                  {scene.shotCount} shot{scene.shotCount === 1 ? '' : 's'} ·{' '}
+                                  {t('sceneRates', {
+                                    stills: scene.stillIterations.toFixed(1),
+                                    clips: videoOn ? scene.clipIterations.toFixed(1) : '0',
+                                  })}
+                                  {scene.finished && scene.stillActual != null && (
+                                    <>
+                                      {' · '}
+                                      <span
+                                        className={
+                                          scene.stillActual > scene.stillIterations ||
+                                          (scene.clipActual != null &&
+                                            scene.clipActual > scene.clipIterations)
+                                            ? 'text-amber-300'
+                                            : undefined
+                                        }
+                                      >
+                                        {t('sceneActuals', {
+                                          stills: scene.stillActual.toFixed(1),
+                                          clips:
+                                            scene.clipActual == null
+                                              ? '0'
+                                              : scene.clipActual.toFixed(1),
+                                        })}
+                                      </span>
+                                    </>
+                                  )}
+                                </span>
+                              </span>
+                            </button>
+
+                            {/* Inline Scene Sub-Budget Controls */}
+                            <div
+                              className="flex flex-wrap items-center gap-2 pl-5 lg:pl-0 shrink-0"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <select
+                                aria-label={`Delivery mode for ${scene.title}`}
+                                value={modeVal}
+                                onChange={(e) => {
+                                  const nextVal = e.target.value
+                                  updateSceneOverride(scene.sceneId, (prev) => {
+                                    const copy: SceneSubBudgetOverride = { ...prev }
+                                    delete copy.videoQualityOverride
+                                    delete copy.deliveryModeOverride
+                                    if (nextVal === 'draft') {
+                                      copy.videoQualityOverride = 'draft'
+                                    } else if (nextVal === 'final') {
+                                      copy.videoQualityOverride = 'final'
+                                    } else if (nextVal === 'still_ken_burns') {
+                                      copy.deliveryModeOverride = 'still_ken_burns'
+                                      copy.videoQualityOverride = 'none'
+                                    }
+                                    return copy
+                                  })
+                                }}
+                                className="rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-gray-200 focus:border-cyan-500 focus:outline-none"
+                              >
+                                <option value="global">Global Quality</option>
+                                <option value="draft">720p Draft</option>
+                                <option value="final">1080p Final</option>
+                                <option value="still_ken_burns">Still + Ken Burns</option>
+                              </select>
+
+                              <div className="flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2 py-1">
+                                <span className="text-[10px] text-gray-400">Cap</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step={10}
+                                  aria-label={`Sub-budget credits for ${scene.title}`}
+                                  value={scene.subBudgetCredits}
+                                  onChange={(e) => {
+                                    const raw = Number(e.target.value)
+                                    if (!Number.isFinite(raw) || raw < 0) return
+                                    const rounded = Math.round(raw)
+                                    updateSceneOverride(scene.sceneId, (prev) => ({
+                                      ...prev,
+                                      subBudgetCredits: rounded,
+                                    }))
+                                  }}
+                                  className="w-20 bg-transparent text-right text-xs font-semibold tabular-nums text-white focus:outline-none"
+                                />
+                                <span className="text-[10px] text-gray-400">cr</span>
+                                {hasCustomCap && (
+                                  <button
+                                    type="button"
+                                    title="Reset to calculated sub-budget"
+                                    onClick={() =>
+                                      updateSceneOverride(scene.sceneId, (prev) => {
+                                        const copy = { ...prev }
+                                        delete copy.subBudgetCredits
+                                        return copy
+                                      })
+                                    }
+                                    className="ml-0.5 text-gray-400 hover:text-cyan-300"
+                                  >
+                                    <RotateCcw className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+
+                              <button
+                                type="button"
+                                title={
+                                  softCapOn
+                                    ? 'Soft Cap Guardrail ON: warns before breaching this scene sub-budget'
+                                    : 'Soft Cap Guardrail OFF: no advisory warning for this scene'
+                                }
+                                onClick={() =>
+                                  updateSceneOverride(scene.sceneId, (prev) => ({
+                                    ...prev,
+                                    softCapEnabled: !softCapOn,
+                                  }))
+                                }
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                                  softCapOn
+                                    ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20'
+                                    : 'border-slate-700 bg-slate-800/70 text-gray-500 hover:text-gray-300'
+                                }`}
+                              >
+                                {softCapOn ? (
+                                  <Shield className="w-3 h-3" />
+                                ) : (
+                                  <ShieldOff className="w-3 h-3" />
+                                )}
+                                <span className="hidden sm:inline">{softCapOn ? 'Cap' : 'Off'}</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Base vs Retake Stacked Actual Progress Bar */}
+                          <div className="pl-5 space-y-1">
+                            <div className="flex items-center justify-between text-[11px] tabular-nums">
+                              <span className="text-gray-300">
+                                Actual{' '}
+                                <span className="font-semibold text-white">
+                                  {formatCredits(scene.actualCredits)} cr
+                                </span>
+                                {scene.retakeCredits > 0 && (
+                                  <span className="text-amber-300">
+                                    {' '}
+                                    (Base {formatCredits(scene.baseCredits)} · Retakes{' '}
+                                    {formatCredits(scene.retakeCredits)} [{scene.retakeCount}])
+                                  </span>
+                                )}
+                                {scene.actualSource === 'estimated_from_takes' && scene.actualCredits > 0 && (
+                                  <span className="text-gray-500"> · est. from takes</span>
                                 )}
                               </span>
-                            </span>
-                            <span className="shrink-0 text-sm tabular-nums text-white">
-                              {formatCredits(scene.credits)}
-                            </span>
-                          </button>
+                              <span className="text-gray-400">
+                                EAC {formatCredits(scene.eacCredits)} cr{' '}
+                                <span className="text-gray-500">
+                                  ({formatApproxUsd(scene.eacCredits)})
+                                </span>
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden flex">
+                              {basePct > 0 && (
+                                <div
+                                  className="h-full bg-cyan-400 transition-all"
+                                  style={{ width: `${basePct}%` }}
+                                />
+                              )}
+                              {retakePct > 0 && (
+                                <div
+                                  className="h-full bg-amber-400 transition-all"
+                                  style={{ width: `${retakePct}%` }}
+                                />
+                              )}
+                            </div>
+                          </div>
+
                           {open && (
-                            <ul className="mt-2 space-y-1 pl-5">
-                              {scene.shots.map((shot) => (
-                                <li
-                                  key={shot.id}
-                                  className="flex items-center justify-between text-xs text-gray-400"
-                                >
-                                  <span>{shot.label}</span>
-                                  <span className="tabular-nums">
-                                    {t('shotAttempts', {
-                                      stills: shot.stillAttempts,
-                                      clips: shot.clipAttempts,
-                                      credits: formatCredits(shot.credits),
-                                    })}
-                                  </span>
-                                </li>
-                              ))}
+                            <ul className="mt-2 space-y-1.5 pl-5 border-t border-slate-800/80 pt-2">
+                              {scene.shots.map((shot) => {
+                                const shotRetakes =
+                                  Math.max(0, shot.stillAttempts - 1) +
+                                  Math.max(0, shot.clipAttempts - 1)
+                                return (
+                                  <li
+                                    key={shot.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400"
+                                  >
+                                    <span className="truncate">{shot.label}</span>
+                                    <span className="tabular-nums flex items-center gap-2 shrink-0">
+                                      <span>
+                                        {t('shotAttempts', {
+                                          stills: shot.stillAttempts,
+                                          clips: shot.clipAttempts,
+                                          credits: formatCredits(shot.credits),
+                                        })}
+                                      </span>
+                                      {shotRetakes > 0 && (
+                                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300">
+                                          {shotRetakes} retake{shotRetakes === 1 ? '' : 's'} (+
+                                          {formatCredits(shot.estimatedRetakeCredits)} cr)
+                                        </span>
+                                      )}
+                                    </span>
+                                  </li>
+                                )
+                              })}
                             </ul>
                           )}
                         </div>
@@ -1358,39 +1976,127 @@ export function ProductionBudgetManager({
         )}
 
         {primaryTab === 'budget' && budgetSection === 'savings' && (
-          <div className="space-y-3 rounded-xl border border-slate-700/50 bg-slate-800/40 p-4">
-            <div className="flex items-start gap-2 text-sm font-medium text-white">
-              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-              <p>{t('savingsLead')}</p>
+          <div className="space-y-4">
+            {smartRecommendations.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <TrendingDown className="w-4 h-4 text-emerald-400" />
+                    <span>Quantified Budget Optimizations</span>
+                  </div>
+                  <span className="text-xs text-gray-400">
+                    Ranked by credit savings on remaining scenes
+                  </span>
+                </div>
+
+                {smartRecommendations.map((rec) => {
+                  const isApplied = Boolean(appliedRecIds[rec.id])
+                  const hasExecutablePatch = Object.keys(rec.applyPatch).length > 0
+                  return (
+                    <div
+                      key={rec.id}
+                      className="rounded-xl border border-slate-700/70 bg-slate-800/50 p-4 space-y-2.5"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                                rec.impact === 'high'
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : rec.impact === 'medium'
+                                    ? 'bg-amber-500/20 text-amber-300'
+                                    : 'bg-slate-700 text-gray-300'
+                              }`}
+                            >
+                              {rec.impact} impact
+                            </span>
+                            <h4 className="text-sm font-semibold text-white">{rec.title}</h4>
+                          </div>
+                          <p className="text-xs text-gray-300 leading-relaxed">{rec.evidence}</p>
+                        </div>
+
+                        <div className="shrink-0 sm:text-right">
+                          <div className="text-sm font-bold tabular-nums text-emerald-300">
+                            Save {formatCredits(rec.savingsCredits)} cr
+                          </div>
+                          <div className="text-[11px] tabular-nums text-gray-400">
+                            {formatApproxUsd(rec.savingsCredits)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-700/50">
+                        <div className="flex items-center gap-1.5 text-xs tabular-nums text-gray-400">
+                          <span>Forecast: {formatCredits(effectiveForecastTotal)} cr</span>
+                          <ArrowRight className="w-3 h-3 text-gray-500" />
+                          <span className="font-semibold text-white">
+                            {formatCredits(rec.newForecastTotal)} cr
+                          </span>
+                        </div>
+
+                        {hasExecutablePatch && (
+                          <button
+                            type="button"
+                            disabled={isApplied}
+                            onClick={() => handleApplyRecommendation(rec)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                              isApplied
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 cursor-default'
+                                : 'bg-cyan-600 hover:bg-cyan-500 text-white'
+                            }`}
+                          >
+                            {isApplied ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" />
+                                Applied (Save below to persist)
+                              </>
+                            ) : (
+                              rec.actionLabel
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            <div className="space-y-3 rounded-xl border border-slate-700/50 bg-slate-800/40 p-4">
+              <div className="flex items-start gap-2 text-sm font-medium text-white">
+                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                <p>{t('savingsLead')}</p>
+              </div>
+              <ul className="space-y-2 text-sm text-gray-300">
+                {videoOn && <li>{t('savingsPrevis')}</li>}
+                {videoQuality === 'final' && (
+                  <li>{t('savingsFinalWhenPublishing', { gap: formatCredits(finalPremium) })}</li>
+                )}
+                {videoOn && (videoQuality === 'final' || videoIterations > 1) && (
+                  <li>{t('savingsTestDraft')}</li>
+                )}
+                {videoOn && upscaleGap > 0 && (
+                  <li>
+                    {t('savingsUpscale', {
+                      upscale: formatCredits(upscaleClipCost),
+                      final: formatCredits(finalClipCost),
+                      gap: formatCredits(upscaleGap),
+                    })}
+                  </li>
+                )}
+                {videoOn && upscaleGap < 0 && (
+                  <li>
+                    {t('savingsUpscaleFinalCheaper', {
+                      upscale: formatCredits(upscaleClipCost),
+                      final: formatCredits(finalClipCost),
+                      gap: formatCredits(Math.abs(upscaleGap)),
+                    })}
+                  </li>
+                )}
+                {videoOn && <li>{t('savingsDub')}</li>}
+              </ul>
             </div>
-            <ul className="space-y-2 text-sm text-gray-300">
-              {videoOn && <li>{t('savingsPrevis')}</li>}
-              {videoQuality === 'final' && (
-                <li>{t('savingsFinalWhenPublishing', { gap: formatCredits(finalPremium) })}</li>
-              )}
-              {videoOn && (videoQuality === 'final' || videoIterations > 1) && (
-                <li>{t('savingsTestDraft')}</li>
-              )}
-              {videoOn && upscaleGap > 0 && (
-                <li>
-                  {t('savingsUpscale', {
-                    upscale: formatCredits(upscaleClipCost),
-                    final: formatCredits(finalClipCost),
-                    gap: formatCredits(upscaleGap),
-                  })}
-                </li>
-              )}
-              {videoOn && upscaleGap < 0 && (
-                <li>
-                  {t('savingsUpscaleFinalCheaper', {
-                    upscale: formatCredits(upscaleClipCost),
-                    final: formatCredits(finalClipCost),
-                    gap: formatCredits(Math.abs(upscaleGap)),
-                  })}
-                </li>
-              )}
-              {videoOn && <li>{t('savingsDub')}</li>}
-            </ul>
           </div>
         )}
 
@@ -1404,9 +2110,9 @@ export function ProductionBudgetManager({
             <Check className="w-4 h-4" />
             {isSaving
               ? t('saving')
-              : t('setAsProjectBudget', {
-                  credits: formatCredits(estimate.plannedTotal),
-                })}
+              : `${t('setAsProjectBudget', {
+                  credits: formatCredits(effectivePlannedTotal),
+                })} (${formatApproxUsd(effectivePlannedTotal)})`}
           </button>
         )}
         {scope.beats === 0 && (

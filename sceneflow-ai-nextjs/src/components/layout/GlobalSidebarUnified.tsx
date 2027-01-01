@@ -50,6 +50,9 @@ import {
   Bookmark,
   Play,
   BarChart3,
+  Calculator,
+  AlertTriangle,
+  SlidersHorizontal,
   Settings,
   Save,
   Download,
@@ -62,6 +65,7 @@ import { ProjectStatsPanel, type ProjectStats } from './ProjectStatsPanel'
 import { WorkflowGuidePanel } from '../workflow/WorkflowGuidePanel'
 import { NavigationWarningDialog } from '../workflow/NavigationWarningDialog'
 import { type WorkflowStepStatus as GuideStepStatus } from '@/config/nav/workflowGuideConfig'
+import type { SidebarProjectBudgetSummary } from '@/lib/credits/sceneBudgetTypes'
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   CheckCircle2,
@@ -76,6 +80,9 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Bookmark,
   Play,
   BarChart3,
+  Calculator,
+  AlertTriangle,
+  SlidersHorizontal,
   Settings,
   Save,
   Download,
@@ -131,7 +138,15 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
   
   // Read sidebar data from store (populated by workflow pages)
   const sidebarData = useStore(s => s.sidebarData)
-  const { reviewScores, audienceReviewDetails, projectStats, progressData, quickActionHandlers, isGeneratingReviews } = sidebarData
+  const {
+    reviewScores,
+    audienceReviewDetails,
+    projectStats,
+    projectBudgetSummary,
+    progressData,
+    quickActionHandlers,
+    isGeneratingReviews,
+  } = sidebarData
   
   // Get sidebar config based on current path
   const config = useMemo(() => getSidebarConfigForPath(pathname), [pathname])
@@ -231,6 +246,88 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
       window.removeEventListener('premiere:guide-status' as any, handleStatusUpdate)
     }
   }, [])
+
+  // Lightweight project budget telemetry fallback for non-Vision project pages
+  // (Vision/ScriptPanel pushes richer scene-level & calibrated telemetry into Zustand).
+  const [fallbackBudgetSummary, setFallbackBudgetSummary] =
+    useState<SidebarProjectBudgetSummary | null>(null)
+
+  useEffect(() => {
+    if (!projectId) {
+      setFallbackBudgetSummary(null)
+      return
+    }
+    if (projectBudgetSummary && projectBudgetSummary.projectId === projectId) {
+      return
+    }
+    let cancelled = false
+    const loadBudget = () => {
+      void fetch(`/api/projects/${projectId}/budget`)
+        .then(async (res) => (res.ok ? res.json() : null))
+        .then((body) => {
+          if (cancelled || !body?.success) return
+          const creditsUsed = Number(body.creditsUsed || 0)
+          const creditsBudget = Number(body.creditsBudget || 0)
+          if (creditsUsed <= 0 && creditsBudget <= 0) {
+            setFallbackBudgetSummary(null)
+            return
+          }
+          const forecastTotal = Math.max(creditsUsed, creditsBudget)
+          const varianceCredits = creditsBudget > 0 ? forecastTotal - creditsBudget : 0
+          const status: SidebarProjectBudgetSummary['status'] =
+            creditsBudget > 0 && creditsUsed > creditsBudget
+              ? 'over-budget'
+              : creditsBudget > 0 && creditsUsed >= creditsBudget * 0.85
+                ? 'near-limit'
+                : 'on-track'
+          setFallbackBudgetSummary({
+            projectId,
+            creditsUsed,
+            creditsBudget,
+            forecastTotal,
+            varianceCredits,
+            status,
+            calibrationAvailable: false,
+            completedScenes: 0,
+            totalScenes: 0,
+            activeScene: null,
+          })
+        })
+        .catch(() => {})
+    }
+    loadBudget()
+    const onProjectUpdated = () => loadBudget()
+    window.addEventListener('project-updated', onProjectUpdated)
+    return () => {
+      cancelled = true
+      window.removeEventListener('project-updated', onProjectUpdated)
+    }
+  }, [projectId, projectBudgetSummary])
+
+  const activeBudgetSummary = useMemo<SidebarProjectBudgetSummary | null>(() => {
+    if (!projectId) return null
+    if (projectBudgetSummary && projectBudgetSummary.projectId === projectId) {
+      return projectBudgetSummary
+    }
+    if (fallbackBudgetSummary && fallbackBudgetSummary.projectId === projectId) {
+      return fallbackBudgetSummary
+    }
+    return null
+  }, [projectId, projectBudgetSummary, fallbackBudgetSummary])
+
+  const handleOpenBudgetManager = useCallback(
+    (tab?: 'rollup' | 'savings' | 'plan') => {
+      if (quickActionHandlers['open-budget-manager']) {
+        quickActionHandlers['open-budget-manager']()
+      }
+      window.dispatchEvent(
+        new CustomEvent('sceneflow:open-budget-manager', {
+          detail: { tab: tab ?? 'rollup' },
+        })
+      )
+    },
+    [quickActionHandlers]
+  )
 
   // Handle quick action clicks
   const handleQuickAction = useCallback((actionId: string, action: 'navigate' | 'event' | 'callback', eventName?: string, href?: string) => {
@@ -545,14 +642,217 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
                 {sectionsOpen.credits ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
               {sectionsOpen.credits && (
-                <div className="space-y-3">
-                  <div className="bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 dark:from-emerald-500/20 dark:to-emerald-600/10 rounded-lg p-3 border border-emerald-200/50 dark:border-emerald-500/20">
+                <div className="space-y-2.5">
+                  {/* Project Cost vs Planned Budget Telemetry (when inside a project) */}
+                  {activeBudgetSummary && (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleOpenBudgetManager('rollup')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          handleOpenBudgetManager('rollup')
+                        }
+                      }}
+                      title={`Project Spend: ${activeBudgetSummary.creditsUsed.toLocaleString()} cr (~$${(activeBudgetSummary.creditsUsed * 0.01).toFixed(2)}) · Plan: ${(activeBudgetSummary.creditsBudget || activeBudgetSummary.forecastTotal).toLocaleString()} cr (~$${((activeBudgetSummary.creditsBudget || activeBudgetSummary.forecastTotal) * 0.01).toFixed(2)})`}
+                      className={cn(
+                        'rounded-lg p-3 border transition-colors cursor-pointer space-y-2 text-left',
+                        activeBudgetSummary.status === 'over-budget'
+                          ? 'bg-rose-500/10 border-rose-500/30 hover:border-rose-400/50'
+                          : activeBudgetSummary.status === 'near-limit'
+                            ? 'bg-amber-500/10 border-amber-500/30 hover:border-amber-400/50'
+                            : 'bg-cyan-500/10 border-cyan-500/25 hover:border-cyan-400/50'
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <Calculator className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                          <span className="text-[11px] font-semibold text-gray-800 dark:text-gray-200 truncate">
+                            Project Budget
+                          </span>
+                        </div>
+                        <span
+                          className={cn(
+                            'text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0',
+                            activeBudgetSummary.status === 'over-budget'
+                              ? 'bg-rose-500/20 text-rose-300'
+                              : activeBudgetSummary.status === 'near-limit'
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : 'bg-emerald-500/20 text-emerald-300'
+                          )}
+                        >
+                          {activeBudgetSummary.status === 'over-budget'
+                            ? `+${Math.max(1, activeBudgetSummary.varianceCredits).toLocaleString()} cr`
+                            : activeBudgetSummary.status === 'near-limit'
+                              ? 'Near Cap'
+                              : 'On Track'}
+                        </span>
+                      </div>
+
+                      {/* 2-segment Spend + Forecast bar */}
+                      {(() => {
+                        const budgetCap =
+                          activeBudgetSummary.creditsBudget > 0
+                            ? activeBudgetSummary.creditsBudget
+                            : Math.max(1, activeBudgetSummary.forecastTotal)
+                        const barMax = Math.max(
+                          budgetCap,
+                          activeBudgetSummary.forecastTotal,
+                          activeBudgetSummary.creditsUsed,
+                          1
+                        )
+                        const actualPct = Math.min(
+                          100,
+                          Math.round((activeBudgetSummary.creditsUsed / barMax) * 100)
+                        )
+                        const forecastRemaining = Math.max(
+                          0,
+                          activeBudgetSummary.forecastTotal - activeBudgetSummary.creditsUsed
+                        )
+                        const remainingPct = Math.min(
+                          100 - actualPct,
+                          Math.round((forecastRemaining / barMax) * 100)
+                        )
+                        const budgetMarkerPct =
+                          activeBudgetSummary.creditsBudget > 0 &&
+                          activeBudgetSummary.forecastTotal > activeBudgetSummary.creditsBudget
+                            ? Math.min(
+                                98,
+                                Math.round((activeBudgetSummary.creditsBudget / barMax) * 100)
+                              )
+                            : null
+
+                        return (
+                          <div className="space-y-1">
+                            <div className="relative h-1.5 w-full rounded-full bg-slate-800/80 overflow-hidden flex">
+                              <div
+                                className={cn(
+                                  'h-full transition-all',
+                                  activeBudgetSummary.status === 'over-budget'
+                                    ? 'bg-rose-400'
+                                    : activeBudgetSummary.status === 'near-limit'
+                                      ? 'bg-amber-400'
+                                      : 'bg-cyan-400'
+                                )}
+                                style={{ width: `${actualPct}%` }}
+                              />
+                              {remainingPct > 0 && (
+                                <div
+                                  className="h-full bg-cyan-400/25 transition-all"
+                                  style={{ width: `${remainingPct}%` }}
+                                />
+                              )}
+                              {budgetMarkerPct !== null && (
+                                <div
+                                  className="absolute top-0 bottom-0 w-0.5 bg-white/80"
+                                  style={{ left: `${budgetMarkerPct}%` }}
+                                  title={`Budget cap: ${activeBudgetSummary.creditsBudget.toLocaleString()} cr`}
+                                />
+                              )}
+                            </div>
+
+                            <div className="flex items-baseline justify-between text-[11px] tabular-nums">
+                              <span className="text-gray-600 dark:text-gray-300">
+                                <span className="font-semibold text-white">
+                                  {activeBudgetSummary.creditsUsed.toLocaleString()}
+                                </span>
+                                <span className="text-gray-400">
+                                  {' / '}
+                                  {(activeBudgetSummary.creditsBudget > 0
+                                    ? activeBudgetSummary.creditsBudget
+                                    : activeBudgetSummary.forecastTotal
+                                  ).toLocaleString()}{' '}
+                                  cr
+                                </span>
+                              </span>
+                              {activeBudgetSummary.forecastTotal > 0 &&
+                                activeBudgetSummary.creditsBudget > 0 &&
+                                activeBudgetSummary.forecastTotal !== activeBudgetSummary.creditsBudget && (
+                                  <span
+                                    className={cn(
+                                      'text-[10px]',
+                                      activeBudgetSummary.varianceCredits > 0
+                                        ? 'text-amber-300'
+                                        : 'text-gray-400'
+                                    )}
+                                    title={`Estimated at Completion: ${activeBudgetSummary.forecastTotal.toLocaleString()} cr (~$${(activeBudgetSummary.forecastTotal * 0.01).toFixed(2)})`}
+                                  >
+                                    EAC {activeBudgetSummary.forecastTotal.toLocaleString()}
+                                  </span>
+                                )}
+                            </div>
+                          </div>
+                        )
+                      })()}
+
+                      {/* Active Scene Sub-Budget Telemetry */}
+                      {activeBudgetSummary.activeScene && (
+                        <div className="pt-2 border-t border-slate-700/60 space-y-1">
+                          <div className="flex items-center justify-between gap-1 text-[10px]">
+                            <span className="text-gray-300 font-medium truncate">
+                              Scene {activeBudgetSummary.activeScene.sceneNumber} Sub-Budget
+                            </span>
+                            <span
+                              className={cn(
+                                'tabular-nums font-semibold shrink-0',
+                                activeBudgetSummary.activeScene.status === 'over_budget'
+                                  ? 'text-rose-300'
+                                  : activeBudgetSummary.activeScene.status === 'near_limit'
+                                    ? 'text-amber-300'
+                                    : 'text-cyan-300'
+                              )}
+                            >
+                              {activeBudgetSummary.activeScene.actualCredits.toLocaleString()} /{' '}
+                              {activeBudgetSummary.activeScene.subBudgetCredits.toLocaleString()} cr
+                            </span>
+                          </div>
+                          {activeBudgetSummary.activeScene.retakeCredits > 0 && (
+                            <div className="flex items-center justify-between text-[10px] text-amber-300/90">
+                              <span>
+                                {activeBudgetSummary.activeScene.retakeCount} retake
+                                {activeBudgetSummary.activeScene.retakeCount === 1 ? '' : 's'}
+                              </span>
+                              <span className="tabular-nums">
+                                +{activeBudgetSummary.activeScene.retakeCredits.toLocaleString()} cr
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Calibration CTA when empirical data threshold met */}
+                      {activeBudgetSummary.calibrationAvailable && (
+                        <div className="pt-1.5 border-t border-slate-700/60 flex items-center justify-between text-[10px] text-cyan-300 font-medium">
+                          <span className="flex items-center gap-1">
+                            <SlidersHorizontal className="w-3 h-3" />
+                            Calibrate ({activeBudgetSummary.completedScenes}/{activeBudgetSummary.totalScenes} scenes)
+                          </span>
+                          <span>→</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Account Wallet Balance (clearly distinct from Project Budget) */}
+                  <div
+                    className="bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 dark:from-emerald-500/20 dark:to-emerald-600/10 rounded-lg p-3 border border-emerald-200/50 dark:border-emerald-500/20"
+                    title={
+                      creditsData?.total_credits != null
+                        ? `Account credit wallet: ${creditsData.total_credits.toLocaleString()} cr (~$${(creditsData.total_credits * 0.01).toFixed(2)})`
+                        : undefined
+                    }
+                  >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Coins className="w-4 h-4 text-emerald-500" />
-                        <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">{tNav('balance')}</span>
+                        <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                          {activeBudgetSummary ? 'Wallet Balance' : tNav('balance')}
+                        </span>
                       </div>
-                      <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{creditsData?.total_credits?.toLocaleString() ?? '—'}</span>
+                      <span className="text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                        {creditsData?.total_credits?.toLocaleString() ?? '—'}
+                      </span>
                     </div>
                   </div>
                   <Link

@@ -75,6 +75,7 @@ const DirectorDialog = dynamic(
 )
 import { ModerationValidateButton } from '@/components/moderation/ModerationValidateButton'
 import { useStore } from '@/store/useStore'
+import { checkSceneBudgetImpact } from '@/lib/credits/sceneBudgetGuardrail'
 import { readFinalCutSelection } from '@/hooks/final-cut/useFinalCutSelection'
 import { persistFinalCutSelectionApi } from '@/lib/final-cut/persistFinalCutSelection'
 import type { FinalCutSelection, FinalCutSceneOverride, ProductionLanguage } from '@/lib/types/finalCut'
@@ -2987,10 +2988,40 @@ export function DirectorConsoleRoot({
         }
         applyAppendedTakeLocally(segment.segmentId, data.take, isLangStream ? language : undefined)
         void refreshCredits()
+        window.dispatchEvent(new CustomEvent('project-updated'))
         toast.success(
           `Shot ${shotNum} upscaled to ${label}${data.creditsCharged ? ` (${data.creditsCharged} cr)` : ''}`,
           { id: toastId }
         )
+        if (data.creditsCharged > 0) {
+          const activeSceneBudget =
+            useStore.getState().sidebarData.projectBudgetSummary?.activeScene
+          if (activeSceneBudget && activeSceneBudget.sceneId === sceneId) {
+            const guardrail = checkSceneBudgetImpact({
+              sceneLine: {
+                title: activeSceneBudget.title || `Scene ${activeSceneBudget.sceneNumber}`,
+                actualCredits: activeSceneBudget.actualCredits,
+                subBudgetCredits: activeSceneBudget.subBudgetCredits,
+                retakeCount: activeSceneBudget.retakeCount,
+              },
+              actionCredits: Number(data.creditsCharged),
+              actionLabel: `Upscale to ${label}`,
+            })
+            if (guardrail.shouldWarn && guardrail.message) {
+              toast.warning(guardrail.message, {
+                action: {
+                  label: 'Adjust Sub-Budget',
+                  onClick: () =>
+                    window.dispatchEvent(
+                      new CustomEvent('sceneflow:open-budget-manager', {
+                        detail: { tab: 'rollup' },
+                      })
+                    ),
+                },
+              })
+            }
+          }
+        }
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'Failed to upscale clip', { id: toastId })
       } finally {
@@ -3068,10 +3099,41 @@ export function DirectorConsoleRoot({
         }
         applyAppendedTakeLocally(segment.segmentId, data.take, isLangStream ? language : undefined)
         void refreshCredits()
+        window.dispatchEvent(new CustomEvent('project-updated'))
         toast.success(
           `Shot ${shotNum} updated via Clip Director (${payload.resolution}${data.creditsCharged ? ` · ${data.creditsCharged} cr` : ''})`,
           { id: toastId }
         )
+        if (data.creditsCharged > 0) {
+          const activeSceneBudget =
+            useStore.getState().sidebarData.projectBudgetSummary?.activeScene
+          if (activeSceneBudget && activeSceneBudget.sceneId === sceneId) {
+            const guardrail = checkSceneBudgetImpact({
+              sceneLine: {
+                title: activeSceneBudget.title || `Scene ${activeSceneBudget.sceneNumber}`,
+                actualCredits: activeSceneBudget.actualCredits,
+                subBudgetCredits: activeSceneBudget.subBudgetCredits,
+                retakeCount: activeSceneBudget.retakeCount,
+              },
+              actionCredits: Number(data.creditsCharged),
+              isRetake: true,
+              actionLabel: `Clip Director retake (${payload.resolution})`,
+            })
+            if (guardrail.shouldWarn && guardrail.message) {
+              toast.warning(guardrail.message, {
+                action: {
+                  label: 'Adjust Sub-Budget',
+                  onClick: () =>
+                    window.dispatchEvent(
+                      new CustomEvent('sceneflow:open-budget-manager', {
+                        detail: { tab: 'rollup' },
+                      })
+                    ),
+                },
+              })
+            }
+          }
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to apply clip direction'
         toast.error(msg, { id: toastId })

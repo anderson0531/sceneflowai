@@ -1528,6 +1528,30 @@ export async function POST(
         }
       }
 
+      // Compute scene & retake attribution for Scene-Level Cost Transparency
+      const masterLangForSpend = resolveProjectMasterLanguage(
+        (cachedProject?.metadata as Record<string, unknown> | undefined) ?? undefined
+      )
+      const isLangSpendClip = isLanguageClipTarget(clipLanguage, masterLangForSpend)
+      const prodSceneForSpend = (
+        (cachedProject?.metadata as Record<string, any> | undefined)?.visionPhase?.production?.scenes?.[sceneId]
+      ) as { segments?: Array<{ segmentId?: string; takes?: unknown[]; languageVersions?: Record<string, { takes?: unknown[] }> }> } | undefined
+      const existingSegForSpend = prodSceneForSpend?.segments?.find((s) => s?.segmentId === segmentId)
+      const existingTakesCount = isLangSpendClip && clipLanguage
+        ? (existingSegForSpend?.languageVersions?.[normalizeStreamLanguage(clipLanguage)]?.takes?.length ?? 0)
+        : (existingSegForSpend?.takes?.length ?? 0)
+      finalMeta = {
+        ...finalMeta,
+        projectId,
+        sceneId,
+        segmentId,
+        ...(cachedBeat?.beatId ? { beatId: cachedBeat.beatId } : {}),
+        assetCategory: isLangSpendClip ? 'localization' : 'clips',
+        ...(finalResolution ? { resolution: finalResolution } : {}),
+        takeNumber: existingTakesCount + 1,
+        isRetake: existingTakesCount >= 1,
+      }
+
       // Fail-closed hold capture on sync success
       const captured = await CreditService.captureHold({
         holdId: activeHoldId,
@@ -1587,7 +1611,7 @@ export async function POST(
           floorCredits: IMAGE_CREDITS.IMAGEN_4,
           userKeyUsed: false,
         },
-        meta: { label: 'segment_still', segmentId },
+        meta: { label: 'segment_still', projectId, sceneId, segmentId, assetCategory: 'stills' },
         execute: async () => {
           const base64Image = await generateImageWithGemini(prompt, {
             aspectRatio: '16:9',

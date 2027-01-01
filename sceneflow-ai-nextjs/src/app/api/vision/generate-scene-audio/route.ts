@@ -701,6 +701,7 @@ export async function POST(req: NextRequest) {
               meta: {
                 operation: 'scene_audio_translation_only',
                 provider: 'edge',
+                assetCategory: language !== sourceLanguage ? 'localization' : 'audio',
                 audioType,
                 sceneIndex,
                 dialogueIndex,
@@ -763,6 +764,7 @@ export async function POST(req: NextRequest) {
         const settleMeta = {
           operation: 'scene_audio_synthesis',
           provider: usedProvider,
+          assetCategory: language !== sourceLanguage ? 'localization' : 'audio',
           audioType,
           sceneIndex,
           dialogueIndex,

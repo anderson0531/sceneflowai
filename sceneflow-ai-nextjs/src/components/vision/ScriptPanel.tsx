@@ -229,8 +229,13 @@ import { WritersRoomTopImpactPanel } from './WritersRoomTopImpactPanel'
 import { uploadAssetViaAPI } from '@/lib/vision/uploads'
 import { stripDirectionBracketsForTiming } from '@/lib/tts/textOptimizer'
 import { useCredits } from '@/contexts/CreditsContext'
+import { useStore } from '@/store/useStore'
+import { useLiveRateCard } from '@/hooks/useLiveRateCard'
+import { byokMediaCredits } from '@/lib/credits/creditCosts'
 import { ProductionBudgetManager } from '@/components/credits/ProductionBudgetManager'
 import { getProjectCreditsBudget } from '@/lib/credits/projectBudgetShared'
+import type { SidebarProjectBudgetSummary } from '@/lib/credits/sceneBudgetTypes'
+import { computeBudgetCalibration, flattenRollupScenes } from '@/lib/credits/budgetCalibration'
 import type { DirectShotRequest, DirectShotTarget } from '@/lib/vision/directShotTarget'
 import {
   findPromoScenes,
@@ -256,9 +261,12 @@ import {
   DEFAULT_PRODUCTION_METHOD,
   estimateProductionBudget,
   formatPlanDate,
+  getFrameUnitCost,
+  getVideoUnitCost,
   latestScheduleDate,
   parseCreditsBudgetParamsV2,
   readProjectBudgetScope,
+  rollupProductionBudget,
 } from '@/lib/credits/productionBudgetManager'
 import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogHeader, DialogDescription } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -1033,8 +1041,15 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
   const tCommon = useTranslations('common')
 
   
-  // Credits context for budget calculator
+  // Credits context & live rate card for budget telemetry
   const { credits: userCredits } = useCredits()
+  const { rateCard: liveRateCard } = useLiveRateCard()
+  const setSidebarProjectBudgetSummary = useStore((s) => s.setSidebarProjectBudgetSummary)
+  const registerQuickActionHandler = useStore((s) => s.registerQuickActionHandler)
+  const unregisterQuickActionHandler = useStore((s) => s.unregisterQuickActionHandler)
+  const [initialBudgetSection, setInitialBudgetSection] = useState<
+    'plan' | 'rollup' | 'breakdown' | 'savings' | undefined
+  >(undefined)
 
   const budgetMetadata = useMemo(() => {
     const fromProject = (projectMetadata ?? {}) as Record<string, unknown>
@@ -1184,6 +1199,179 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
   const [costCalculatorOpen, setCostCalculatorOpen] = useState(false)
   const [isSettingBudget, setIsSettingBudget] = useState(false)
   const [selectedLanguage, setSelectedLanguage] = useState<string>('en')
+
+  // Live scene-level & project budget telemetry for Left Sidebar + Active Scene Pill
+  const liveBudgetTelemetry = useMemo(() => {
+    if (!projectId) return null
+    const metadata = (budgetMetadata || {}) as Record<string, unknown>
+    const scope = readProjectBudgetScope({
+      script,
+      metadata,
+      productionScenes: sceneProductionData as Record<string, unknown>,
+    })
+    if (scope.scenes === 0 && scope.creditsUsed === 0 && creditsBudget === 0) {
+      return null
+    }
+    const saved = parseCreditsBudgetParamsV2(metadata.creditsBudgetParams)
+    const method = saved?.method ?? DEFAULT_PRODUCTION_METHOD
+    const defaults = applyMethodDefaults(method)
+    const frameQuality = saved?.frameQuality ?? defaults.frameQuality
+    const videoQuality = saved?.videoQuality ?? defaults.videoQuality
+    const frameIterations = saved?.frameIterations ?? defaults.frameIterations
+    const videoOn = videoQuality !== 'none'
+    const videoIterations = videoOn ? (saved?.videoIterations ?? defaults.videoIterations) : 0
+    const topazEnabled = saved?.topazEnabled ?? defaults.topazEnabled
+    const intelligenceEnabled = saved?.intelligenceEnabled ?? defaults.intelligenceEnabled
+    const byokExcludeMedia = Boolean(
+      hasBYOK ||
+        saved?.byokExcludeMedia ||
+        (metadata.creditsBudgetParams as { byokExcludeMedia?: boolean } | undefined)
+          ?.byokExcludeMedia
+    )
+
+    const estimate = estimateProductionBudget({
+      scenes: scope.scenes,
+      beats: scope.beats,
+      segmentDurationSec: scope.segmentDurationSec,
+      method,
+      frameQuality,
+      videoQuality,
+      frameIterations,
+      videoIterations,
+      topazEnabled,
+      intelligenceEnabled,
+      byokExcludeMedia,
+      creditsUsed: scope.creditsUsed,
+      framesDone: scope.framesDone,
+      videosDone: scope.videosDone,
+      observedVideoTakesAvg: scope.observedVideoTakesAvg ?? undefined,
+      creditsBudget,
+      hasByokKeys: hasBYOK,
+      rateCard: liveRateCard,
+    })
+
+    const frameUnitRaw = getFrameUnitCost(frameQuality, liveRateCard)
+    const videoUnitRaw = getVideoUnitCost(videoQuality, scope.segmentDurationSec, {
+      rateCard: liveRateCard,
+    })
+    const billedFrameUnit = byokExcludeMedia ? byokMediaCredits(frameUnitRaw) : frameUnitRaw
+    const billedVideoUnit = byokExcludeMedia ? byokMediaCredits(videoUnitRaw) : videoUnitRaw
+    const sceneSubBudgets = saved?.sceneSubBudgets ?? scope.sceneSubBudgets
+
+    const rollup = rollupProductionBudget({
+      scenes: scope.sceneActuals,
+      frameIterations,
+      videoIterations,
+      frameUnit: billedFrameUnit,
+      videoUnit: billedVideoUnit,
+      topazCredits: estimate.topaz.credits,
+      intelligenceCredits: estimate.intelligence.credits,
+      videoOn,
+      segmentDurationSec: scope.segmentDurationSec,
+      byok: byokExcludeMedia,
+      rateCard: liveRateCard,
+      sceneSpendBySceneId: scope.sceneSpendBySceneId,
+      sceneSubBudgets,
+    })
+
+    const calibration = computeBudgetCalibration({
+      rollup,
+      creditsBudget,
+      projectCreditsUsed: scope.creditsUsed,
+      videoOn,
+    })
+
+    const allSceneLines = flattenRollupScenes(rollup)
+    const rawScenes: any[] = Array.isArray((script as any)?.script?.scenes)
+      ? (script as any).script.scenes
+      : Array.isArray((script as any)?.scenes)
+        ? (script as any).scenes
+        : []
+    const activeIdx =
+      selectedSceneIndex !== null && selectedSceneIndex >= 0 && selectedSceneIndex < rawScenes.length
+        ? selectedSceneIndex
+        : 0
+    const activeRawScene = rawScenes[activeIdx]
+    const activeRawId = activeRawScene?.id || activeRawScene?.sceneId || `scene-${activeIdx + 1}`
+    const activeSceneLine =
+      allSceneLines.find((s) => s.sceneId === activeRawId) ??
+      allSceneLines[activeIdx] ??
+      null
+
+    const budgetTarget = creditsBudget > 0 ? creditsBudget : rollup.masterCredits
+    const forecastTotal = calibration.calibrationAvailable
+      ? calibration.calibratedProjectEac
+      : Math.max(scope.creditsUsed, rollup.totalEacCredits)
+    const varianceCredits = budgetTarget > 0 ? forecastTotal - budgetTarget : 0
+    const status: SidebarProjectBudgetSummary['status'] =
+      budgetTarget > 0 && (scope.creditsUsed > budgetTarget || varianceCredits > budgetTarget * 0.05)
+        ? 'over-budget'
+        : budgetTarget > 0 && (scope.creditsUsed >= budgetTarget * 0.85 || varianceCredits > 0)
+          ? 'near-limit'
+          : 'on-track'
+
+    const summary: SidebarProjectBudgetSummary = {
+      projectId,
+      creditsUsed: Math.max(scope.creditsUsed, rollup.totalActualCredits),
+      creditsBudget: budgetTarget,
+      forecastTotal,
+      varianceCredits,
+      status,
+      calibrationAvailable: calibration.calibrationAvailable,
+      completedScenes: calibration.completedSceneCount,
+      totalScenes: calibration.totalSceneCount,
+      activeScene: activeSceneLine
+        ? {
+            sceneId: activeSceneLine.sceneId,
+            sceneNumber: activeIdx + 1,
+            title: activeSceneLine.title,
+            actualCredits: activeSceneLine.actualCredits,
+            subBudgetCredits: activeSceneLine.subBudgetCredits,
+            retakeCredits: activeSceneLine.retakeCredits,
+            retakeCount: activeSceneLine.retakeCount,
+            status: activeSceneLine.status,
+          }
+        : null,
+    }
+
+    return { summary, activeSceneLine, activeSceneNumber: activeIdx + 1, calibration, rollup }
+  }, [
+    projectId,
+    budgetMetadata,
+    script,
+    sceneProductionData,
+    creditsBudget,
+    hasBYOK,
+    liveRateCard,
+    selectedSceneIndex,
+  ])
+
+  useEffect(() => {
+    setSidebarProjectBudgetSummary(liveBudgetTelemetry?.summary ?? null)
+  }, [liveBudgetTelemetry, setSidebarProjectBudgetSummary])
+
+  useEffect(() => {
+    return () => {
+      setSidebarProjectBudgetSummary(null)
+    }
+  }, [setSidebarProjectBudgetSummary])
+
+  useEffect(() => {
+    const openBudget = (tab?: 'plan' | 'rollup' | 'breakdown' | 'savings') => {
+      setInitialBudgetSection(tab)
+      setCostCalculatorOpen(true)
+    }
+    registerQuickActionHandler('open-budget-manager', () => openBudget('rollup'))
+    const handleEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ tab?: 'plan' | 'rollup' | 'breakdown' | 'savings' }>).detail
+      openBudget(detail?.tab ?? 'rollup')
+    }
+    window.addEventListener('sceneflow:open-budget-manager', handleEvent)
+    return () => {
+      unregisterQuickActionHandler('open-budget-manager')
+      window.removeEventListener('sceneflow:open-budget-manager', handleEvent)
+    }
+  }, [registerQuickActionHandler, unregisterQuickActionHandler])
 
   // Language playback offset per scene (for translated audio alignment)
   // Key: sceneId, Value: { languageCode: offsetSeconds }
@@ -3185,10 +3373,47 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
           
           {/* Action Buttons - Right Justified (Production Agent lives in top Production bar) */}
           <div className="flex flex-wrap items-center justify-end gap-2">
+            {liveBudgetTelemetry?.activeSceneLine &&
+              liveBudgetTelemetry.activeSceneLine.subBudgetCredits > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInitialBudgetSection('rollup')
+                    setCostCalculatorOpen(true)
+                  }}
+                  title={`Scene ${liveBudgetTelemetry.activeSceneNumber} Sub-Budget · Actual: ${liveBudgetTelemetry.activeSceneLine.actualCredits.toLocaleString()} cr (~$${(liveBudgetTelemetry.activeSceneLine.actualCredits * 0.01).toFixed(2)}) [Base ${liveBudgetTelemetry.activeSceneLine.baseCredits.toLocaleString()} · Retakes ${liveBudgetTelemetry.activeSceneLine.retakeCredits.toLocaleString()}] / Sub-Budget: ${liveBudgetTelemetry.activeSceneLine.subBudgetCredits.toLocaleString()} cr (~$${(liveBudgetTelemetry.activeSceneLine.subBudgetCredits * 0.01).toFixed(2)}) — Click to inspect or adjust`}
+                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs tabular-nums transition-colors ${
+                    liveBudgetTelemetry.activeSceneLine.status === 'over_budget'
+                      ? 'border-rose-500/40 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20'
+                      : liveBudgetTelemetry.activeSceneLine.status === 'near_limit'
+                        ? 'border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'
+                        : 'border-slate-700 bg-slate-800/70 text-gray-200 hover:border-cyan-500/40 hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="text-[11px] text-gray-400 hidden md:inline">
+                    Scene {liveBudgetTelemetry.activeSceneNumber}:
+                  </span>
+                  <span className="font-semibold">
+                    {liveBudgetTelemetry.activeSceneLine.actualCredits.toLocaleString()}
+                  </span>
+                  <span className="text-gray-400">
+                    / {liveBudgetTelemetry.activeSceneLine.subBudgetCredits.toLocaleString()} cr
+                  </span>
+                  {liveBudgetTelemetry.activeSceneLine.retakeCredits > 0 && (
+                    <span className="rounded bg-amber-500/20 px-1 py-0.5 text-[10px] font-medium text-amber-300">
+                      +{liveBudgetTelemetry.activeSceneLine.retakeCount}r
+                    </span>
+                  )}
+                </button>
+              )}
+
             <Button
               variant="outline"
               size="sm"
-              onClick={handleQuickSetBudget}
+              onClick={() => {
+                setInitialBudgetSection(undefined)
+                void handleQuickSetBudget()
+              }}
               disabled={isSettingBudget}
               className="flex items-center gap-2 border-cyan-500/30 hover:border-cyan-500/50 hover:bg-cyan-500/10"
               title={
@@ -4591,6 +4816,8 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
               metadata={budgetMetadata}
               sceneProductionData={sceneProductionData as Record<string, unknown>}
               currentBalance={userCredits?.total_credits ?? 0}
+              initialSection={initialBudgetSection}
+              activeSceneId={liveBudgetTelemetry?.activeSceneLine?.sceneId}
               initialByokExcludeMedia={Boolean(
                 hasBYOK ||
                   (budgetMetadata?.creditsBudgetParams as { byokExcludeMedia?: boolean } | undefined)

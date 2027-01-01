@@ -1,3 +1,22 @@
+export {
+  emptySceneSpendRecord,
+  extractSceneSpendAttribution,
+  normalizeSpendCategory,
+  normalizeSpendResolution,
+  readSceneSpendMap,
+  readSceneSubBudgets,
+  type SceneBudgetStatus,
+  type SceneDeliveryModeOverride,
+  type SceneOverrunDriver,
+  type SceneSpendActualRecord,
+  type SceneSpendAttribution,
+  type SceneSubBudgetOverride,
+  type SidebarActiveSceneBudget,
+  type SidebarProjectBudgetSummary,
+  type SpendAssetCategory,
+  type SpendResolutionBucket,
+} from './sceneBudgetTypes'
+
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 export function isProjectIdRef(value: unknown): value is string {

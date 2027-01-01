@@ -30,7 +30,15 @@ import {
   type RateCardMap,
 } from '@/lib/credits/quoteGenerationCredits'
 import { quoteUnifiedFrameUnit } from '@/lib/credits/unifiedBudgetEngine'
-import { getProjectCreditsUsed } from '@/lib/credits/projectBudgetShared'
+import {
+  getProjectCreditsUsed,
+  readSceneSpendMap,
+  readSceneSubBudgets,
+  type SceneBudgetStatus,
+  type SceneOverrunDriver,
+  type SceneSpendActualRecord,
+  type SceneSubBudgetOverride,
+} from '@/lib/credits/projectBudgetShared'
 import { getSceneProductionStateFromMetadata } from '@/lib/final-cut/projectProductionState'
 import { getSceneBeats, isBeatExcluded } from '@/lib/script/beatMigration'
 import { BEAT_START_STILL_SLOT, stillVersionCount } from '@/lib/storyboard/mediaVersions'
@@ -577,6 +585,8 @@ export interface BudgetShotActual {
   label: string
   stillAttempts: number
   clipAttempts: number
+  beatKind?: string
+  actionDescription?: string
 }
 
 export interface BudgetSceneActual {
@@ -596,6 +606,10 @@ export interface ProjectBudgetScope {
   observedVideoTakesAvg: number | null
   creditsUsed: number
   sceneActuals: BudgetSceneActual[]
+  /** Ledger-attributed actual spend per scene (`metadata.sceneSpendBySceneId`). */
+  sceneSpendBySceneId: Record<string, SceneSpendActualRecord>
+  /** Saved per-scene sub-budget overrides (`metadata.creditsBudgetParams.sceneSubBudgets`). */
+  sceneSubBudgets: Record<string, SceneSubBudgetOverride>
 }
 
 function resolveScenes(scriptOrVision: unknown): Array<Record<string, unknown>> {
@@ -849,7 +863,9 @@ export function readProjectBudgetScope(args: {
         if (segmentHasFrame(segments[i])) sceneFrames += 1
         if (segmentHasVideo(segments[i])) {
           sceneVideos += 1
-          const takes = Array.isArray(segments[i].takes) ? segments[i].takes : []
+          const takes: unknown[] = Array.isArray(segments[i].takes)
+            ? (segments[i].takes as unknown[])
+            : []
           if (takes.length > 0) {
             takeSum += takes.length
             takeSegments += 1
@@ -918,6 +934,8 @@ export function readProjectBudgetScope(args: {
     observedVideoTakesAvg: takeSegments > 0 ? takeSum / takeSegments : null,
     creditsUsed: getProjectCreditsUsed(metadata),
     sceneActuals,
+    sceneSpendBySceneId: readSceneSpendMap(metadata),
+    sceneSubBudgets: readSceneSubBudgets(metadata),
   }
 }
 
@@ -929,6 +947,10 @@ export interface BudgetShotLine {
   credits: number
   stillAttempts: number
   clipAttempts: number
+  /** Estimated actual spend for this shot (first take + retakes). */
+  estimatedActualCredits: number
+  /** Estimated unplanned retake credits on this shot (`attempts > 1`). */
+  estimatedRetakeCredits: number
 }
 
 export interface BudgetSceneLine {
@@ -937,10 +959,37 @@ export interface BudgetSceneLine {
   shotCount: number
   stillIterations: number
   clipIterations: number
+  /** Effective sub-budget for this scene (equals `subBudgetCredits`). */
   credits: number
+  /** Formula baseline planned credits before per-scene sub-budget override. */
+  baselineCredits: number
+  /** Effective sub-budget after applying any user/calibrated override. */
+  subBudgetCredits: number
+  /** Actual credits spent in this scene (from ledger if recorded, else estimated from takes). */
+  actualCredits: number
+  /** First-take / planned spend portion of `actualCredits`. */
+  baseCredits: number
+  /** Unplanned retake spend portion of `actualCredits`. */
+  retakeCredits: number
+  /** Number of retake attempts recorded or observed in this scene. */
+  retakeCount: number
+  actualSource: 'ledger' | 'estimated_from_takes'
+  /** Forecasted remaining spend for unfinished shots in this scene. */
+  remainingForecastCredits: number
+  /** Estimate at Completion for this scene (`actualCredits + remainingForecastCredits`). */
+  eacCredits: number
+  /** `eacCredits - subBudgetCredits` (positive = over budget, negative = under). */
+  varianceCredits: number
+  /** Percentage variance relative to `subBudgetCredits` (0..±∞). */
+  variancePercent: number
+  status: SceneBudgetStatus
+  overrunDriver: SceneOverrunDriver
+  /** Fraction of shots completed in this scene (`0..1`). */
+  completionRatio: number
   stillActual: number | null
   clipActual: number | null
   finished: boolean
+  override?: SceneSubBudgetOverride
   shots: BudgetShotLine[]
 }
 
@@ -948,6 +997,9 @@ export interface BudgetChapterLine {
   key: string
   title: string
   credits: number
+  actualCredits: number
+  retakeCredits: number
+  eacCredits: number
   scenes: BudgetSceneLine[]
 }
 
@@ -957,20 +1009,31 @@ export interface BudgetRollup {
   topazCredits: number
   intelligenceCredits: number
   masterCredits: number
+  totalActualCredits: number
+  totalBaseCredits: number
+  totalRetakeCredits: number
+  totalRetakeCount: number
+  totalEacCredits: number
   completedStillActual: number | null
   completedClipActual: number | null
   completedSceneCount: number
+  totalShots: number
+  completedShots: number
 }
 
-export function sceneIsFinished(scene: BudgetSceneActual): boolean {
-  return scene.shots.length > 0 && scene.shots.every((shot) => shot.stillAttempts >= 1)
+export function sceneIsFinished(scene: BudgetSceneActual, videoOn = false): boolean {
+  if (scene.shots.length === 0) return false
+  if (videoOn) {
+    return scene.shots.every((shot) => shot.clipAttempts >= 1)
+  }
+  return scene.shots.every((shot) => shot.stillAttempts >= 1)
 }
 
 export function completedIterationAverages(
   scenes: BudgetSceneActual[],
   videoOn: boolean
 ): { still: number | null; clip: number | null; sceneCount: number } {
-  const done = scenes.filter(sceneIsFinished)
+  const done = scenes.filter((scene) => sceneIsFinished(scene, videoOn))
   const shotCount = done.reduce((sum, scene) => sum + scene.shots.length, 0)
   if (shotCount === 0) return { still: null, clip: null, sceneCount: 0 }
   const stillAttempts = done.reduce(
@@ -1005,6 +1068,19 @@ export function actualPlanningTargets(
   }
 }
 
+function classifySceneBudgetStatus(
+  actualOrEac: number,
+  subBudget: number,
+  finished: boolean
+): SceneBudgetStatus {
+  if (subBudget <= 0) return actualOrEac > 0 ? 'over_budget' : 'on_track'
+  const ratio = actualOrEac / subBudget
+  if (ratio > 1.02) return 'over_budget'
+  if (ratio >= 0.85) return 'near_limit'
+  if (finished && ratio <= 0.92) return 'under'
+  return 'on_track'
+}
+
 export function rollupProductionBudget(args: {
   scenes: BudgetSceneActual[]
   frameIterations: number
@@ -1017,50 +1093,211 @@ export function rollupProductionBudget(args: {
   audioCredits?: number
   renderCredits?: number
   rateCard?: RateCardMap
+  segmentDurationSec?: number
+  byok?: boolean
+  tierName?: string | null
+  sceneSpendBySceneId?: Record<string, SceneSpendActualRecord>
+  sceneSubBudgets?: Record<string, SceneSubBudgetOverride>
 }): BudgetRollup {
-  const frameIterations = clampNonNeg(args.frameIterations)
-  const videoIterations = args.videoOn ? clampNonNeg(args.videoIterations) : 0
-  const shotCredits = frameIterations * args.frameUnit + videoIterations * args.videoUnit
+  const defaultFrameIterations = clampNonNeg(args.frameIterations)
+  const defaultVideoIterations = args.videoOn ? clampNonNeg(args.videoIterations) : 0
   const averages = completedIterationAverages(args.scenes, args.videoOn)
+  const durationSec = args.segmentDurationSec ?? DEFAULT_PLAN_SEGMENT_DURATION_SEC
 
   const chapters: BudgetChapterLine[] = []
   const byKey = new Map<string, BudgetChapterLine>()
+
+  let totalActualCredits = 0
+  let totalBaseCredits = 0
+  let totalRetakeCredits = 0
+  let totalRetakeCount = 0
+  let totalEacCredits = 0
+  let totalShots = 0
+  let completedShots = 0
 
   for (const scene of args.scenes) {
     const key = scene.chapterIndex == null ? 'production' : `chapter-${scene.chapterIndex}`
     let chapter = byKey.get(key)
     if (!chapter) {
-      chapter = { key, title: scene.chapterTitle, credits: 0, scenes: [] }
+      chapter = {
+        key,
+        title: scene.chapterTitle,
+        credits: 0,
+        actualCredits: 0,
+        retakeCredits: 0,
+        eacCredits: 0,
+        scenes: [],
+      }
       byKey.set(key, chapter)
       chapters.push(chapter)
     }
-    const finished = sceneIsFinished(scene)
+
+    const override = args.sceneSubBudgets?.[scene.sceneId]
+    const sceneVideoOn =
+      override?.deliveryModeOverride === 'still_ken_burns' ||
+      override?.deliveryModeOverride === 'live_studio' ||
+      override?.videoQualityOverride === 'none'
+        ? false
+        : override?.videoQualityOverride
+          ? true
+          : args.videoOn
+
+    const sceneFrameIterations =
+      override?.frameIterationsOverride !== undefined
+        ? clampNonNeg(override.frameIterationsOverride)
+        : defaultFrameIterations
+    const sceneVideoIterations = sceneVideoOn
+      ? override?.videoIterationsOverride !== undefined
+        ? clampNonNeg(override.videoIterationsOverride)
+        : defaultVideoIterations > 0
+          ? defaultVideoIterations
+          : DEFAULT_VIDEO_ITERATIONS
+      : 0
+
+    const rawSceneVideoUnit =
+      !sceneVideoOn
+        ? 0
+        : override?.videoQualityOverride
+          ? getVideoUnitCost(override.videoQualityOverride, durationSec, {
+              rateCard: args.rateCard,
+              tierName: args.tierName,
+            })
+          : args.videoUnit
+    const sceneVideoUnit =
+      args.byok && override?.videoQualityOverride
+        ? byokMediaCredits(rawSceneVideoUnit)
+        : rawSceneVideoUnit
+
+    const shotCredits =
+      sceneFrameIterations * args.frameUnit + sceneVideoIterations * sceneVideoUnit
+
+    const finished = sceneIsFinished(scene, sceneVideoOn)
     const stillSum = scene.shots.reduce((sum, shot) => sum + shot.stillAttempts, 0)
     const clipSum = scene.shots.reduce((sum, shot) => sum + shot.clipAttempts, 0)
     const shotCount = scene.shots.length
-    const shots: BudgetShotLine[] = scene.shots.map((shot) => ({
-      id: shot.id,
-      label: shot.label,
-      stillIterations: frameIterations,
-      clipIterations: videoIterations,
-      credits: roundCredits(shotCredits),
-      stillAttempts: shot.stillAttempts,
-      clipAttempts: shot.clipAttempts,
-    }))
-    const credits = roundCredits(shotCount * shotCredits)
+
+    let sceneDoneShots = 0
+    let estActualSum = 0
+    let estRetakeSum = 0
+    let estRetakeCount = 0
+    let remainingForecast = 0
+
+    const shots: BudgetShotLine[] = scene.shots.map((shot) => {
+      const stillDone = shot.stillAttempts >= 1
+      const clipDone = shot.clipAttempts >= 1
+      const shotDone = sceneVideoOn ? clipDone : stillDone
+      if (shotDone) sceneDoneShots += 1
+
+      const stillRetakes = Math.max(0, shot.stillAttempts - 1)
+      const clipRetakes = sceneVideoOn ? Math.max(0, shot.clipAttempts - 1) : 0
+      const shotEstActual = roundCredits(
+        shot.stillAttempts * args.frameUnit +
+          (sceneVideoOn ? shot.clipAttempts * sceneVideoUnit : 0)
+      )
+      const shotEstRetake = roundCredits(
+        stillRetakes * args.frameUnit + clipRetakes * sceneVideoUnit
+      )
+      estActualSum += shotEstActual
+      estRetakeSum += shotEstRetake
+      estRetakeCount += stillRetakes + clipRetakes
+
+      if (!stillDone) {
+        remainingForecast += sceneFrameIterations * args.frameUnit
+      }
+      if (sceneVideoOn && !clipDone) {
+        remainingForecast += sceneVideoIterations * sceneVideoUnit
+      }
+
+      return {
+        id: shot.id,
+        label: shot.label,
+        stillIterations: sceneFrameIterations,
+        clipIterations: sceneVideoIterations,
+        credits: roundCredits(shotCredits),
+        stillAttempts: shot.stillAttempts,
+        clipAttempts: shot.clipAttempts,
+        estimatedActualCredits: shotEstActual,
+        estimatedRetakeCredits: shotEstRetake,
+      }
+    })
+
+    const baselineCredits = roundCredits(shotCount * shotCredits)
+    const subBudgetCredits =
+      override?.subBudgetCredits !== undefined ? roundCredits(override.subBudgetCredits) : baselineCredits
+
+    const ledgerRec = args.sceneSpendBySceneId?.[scene.sceneId]
+    const hasLedger = Boolean(ledgerRec && ledgerRec.totalCredits > 0)
+    const actualCredits = hasLedger ? ledgerRec!.totalCredits : roundCredits(estActualSum)
+    const retakeCredits = hasLedger ? ledgerRec!.retakeCredits : roundCredits(estRetakeSum)
+    const baseCredits = hasLedger
+      ? ledgerRec!.baseCredits
+      : Math.max(0, actualCredits - retakeCredits)
+    const retakeCount = hasLedger ? ledgerRec!.retakeCount : estRetakeCount
+    const actualSource: 'ledger' | 'estimated_from_takes' = hasLedger
+      ? 'ledger'
+      : 'estimated_from_takes'
+
+    const remainingForecastCredits = finished ? 0 : roundCredits(remainingForecast)
+    const eacCredits = actualCredits + remainingForecastCredits
+    const varianceCredits = eacCredits - subBudgetCredits
+    const variancePercent =
+      subBudgetCredits > 0 ? Math.round((varianceCredits / subBudgetCredits) * 100) : 0
+    const status = classifySceneBudgetStatus(eacCredits, subBudgetCredits, finished)
+
+    let overrunDriver: SceneOverrunDriver = 'none'
+    if (varianceCredits > 0) {
+      if (retakeCredits >= Math.max(1, varianceCredits * 0.45)) {
+        overrunDriver = 'unplanned_retakes'
+      } else if (
+        override?.videoQualityOverride === 'final' ||
+        (ledgerRec?.byResolution?.['1080p'] ?? 0) + (ledgerRec?.byResolution?.['4k'] ?? 0) > 0
+      ) {
+        overrunDriver = 'resolution_upgrade'
+      } else {
+        overrunDriver = 'scope_growth'
+      }
+    }
+
+    const completionRatio = shotCount > 0 ? sceneDoneShots / shotCount : 0
+    totalShots += shotCount
+    completedShots += sceneDoneShots
+    totalActualCredits += actualCredits
+    totalBaseCredits += baseCredits
+    totalRetakeCredits += retakeCredits
+    totalRetakeCount += retakeCount
+    totalEacCredits += eacCredits
+
     chapter.scenes.push({
       sceneId: scene.sceneId,
       title: scene.title,
       shotCount,
-      stillIterations: frameIterations,
-      clipIterations: videoIterations,
-      credits,
+      stillIterations: sceneFrameIterations,
+      clipIterations: sceneVideoIterations,
+      credits: subBudgetCredits,
+      baselineCredits,
+      subBudgetCredits,
+      actualCredits,
+      baseCredits,
+      retakeCredits,
+      retakeCount,
+      actualSource,
+      remainingForecastCredits,
+      eacCredits,
+      varianceCredits,
+      variancePercent,
+      status,
+      overrunDriver,
+      completionRatio,
       stillActual: finished && shotCount > 0 ? stillSum / shotCount : null,
-      clipActual: finished && args.videoOn && shotCount > 0 ? clipSum / shotCount : null,
+      clipActual: finished && sceneVideoOn && shotCount > 0 ? clipSum / shotCount : null,
       finished,
+      ...(override ? { override } : {}),
       shots,
     })
-    chapter.credits += credits
+    chapter.credits += subBudgetCredits
+    chapter.actualCredits += actualCredits
+    chapter.retakeCredits += retakeCredits
+    chapter.eacCredits += eacCredits
   }
 
   const mediaCredits = chapters.reduce((sum, chapter) => sum + chapter.credits, 0)
@@ -1075,9 +1312,16 @@ export function rollupProductionBudget(args: {
     intelligenceCredits,
     masterCredits:
       mediaCredits + topazCredits + intelligenceCredits + audioCredits + renderCredits,
+    totalActualCredits,
+    totalBaseCredits,
+    totalRetakeCredits,
+    totalRetakeCount,
+    totalEacCredits,
     completedStillActual: averages.still,
     completedClipActual: averages.clip,
     completedSceneCount: averages.sceneCount,
+    totalShots,
+    completedShots,
   }
 }
 
@@ -1423,6 +1667,12 @@ export interface CreditsBudgetParamsV2 {
   engine: VideoEngineId
   qualityTier?: SceneFlowQualityTierId
   schedule?: ProductionSchedule
+  /** Per-scene sub-budget & quality/delivery overrides. */
+  sceneSubBudgets?: Record<string, SceneSubBudgetOverride>
+  /** Optional project contingency reserve pool (credits). */
+  contingencyCredits?: number
+  /** Snapshot of original Baseline v1 estimate before calibration edits. */
+  originalBaselineCredits?: number
 }
 
 function parseWeekdays(raw: unknown): boolean[] | undefined {
@@ -1481,6 +1731,9 @@ export function buildProductionBudgetParams(args: {
   byokExcludeMedia?: boolean
   segmentDurationSec: number
   schedule?: ProductionSchedule
+  sceneSubBudgets?: Record<string, SceneSubBudgetOverride>
+  contingencyCredits?: number
+  originalBaselineCredits?: number
 }): CreditsBudgetParamsV2 {
   const qualityTier: SceneFlowQualityTierId | undefined =
     args.videoQuality === 'draft'
@@ -1505,6 +1758,17 @@ export function buildProductionBudgetParams(args: {
     engine: SCENEFLOW_ENGINE_ID,
     ...(qualityTier ? { qualityTier } : {}),
     ...(args.schedule ? { schedule: args.schedule } : {}),
+    ...(args.sceneSubBudgets && Object.keys(args.sceneSubBudgets).length > 0
+      ? { sceneSubBudgets: args.sceneSubBudgets }
+      : {}),
+    ...(typeof args.contingencyCredits === 'number' && Number.isFinite(args.contingencyCredits)
+      ? { contingencyCredits: Math.max(0, Math.round(args.contingencyCredits)) }
+      : {}),
+    ...(typeof args.originalBaselineCredits === 'number' &&
+    Number.isFinite(args.originalBaselineCredits) &&
+    args.originalBaselineCredits > 0
+      ? { originalBaselineCredits: Math.round(args.originalBaselineCredits) }
+      : {}),
   }
 }
 
@@ -1517,6 +1781,7 @@ export function parseCreditsBudgetParamsV2(
   const frameQuality = o.frameQuality
   const videoQuality = o.videoQuality
   const schedule = parseSchedule(o.schedule)
+  const sceneSubBudgets = readSceneSubBudgets({ creditsBudgetParams: o })
   return {
     version: o.version === 3 ? 3 : 2,
     ...(typeof method === 'string' && method in PRODUCTION_METHODS
@@ -1539,6 +1804,13 @@ export function parseCreditsBudgetParamsV2(
       : {}),
     ...(typeof o.segmentDuration === 'number' ? { segmentDuration: o.segmentDuration } : {}),
     ...(schedule ? { schedule } : {}),
+    ...(Object.keys(sceneSubBudgets).length > 0 ? { sceneSubBudgets } : {}),
+    ...(typeof o.contingencyCredits === 'number' && Number.isFinite(o.contingencyCredits)
+      ? { contingencyCredits: Math.max(0, Math.round(o.contingencyCredits)) }
+      : {}),
+    ...(typeof o.originalBaselineCredits === 'number' && Number.isFinite(o.originalBaselineCredits)
+      ? { originalBaselineCredits: Math.max(0, Math.round(o.originalBaselineCredits)) }
+      : {}),
   }
 }
 

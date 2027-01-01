@@ -13,7 +13,9 @@ import {
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { Image as ImageIcon, Library, Loader, Zap } from 'lucide-react'
+import { AlertTriangle, Image as ImageIcon, Library, Loader, Zap } from 'lucide-react'
+import { useStore } from '@/store/useStore'
+import { checkSceneBudgetImpact } from '@/lib/credits/sceneBudgetGuardrail'
 import { StatusFilterBar } from '@/components/vision/StatusFilterBar'
 import { StoryboardQualityToggle } from './StoryboardQualityToggle'
 import { StoryboardGenerationModeToggle } from './StoryboardGenerationModeToggle'
@@ -335,6 +337,40 @@ export function ExpressSceneConfirmDialog({
 
   const creditTotal = selectedFrameKeys.length * perFrameCredits
   const nothingSelected = selectedFrameKeys.length === 0
+
+  const activeSceneBudget = useStore(
+    (s) => s.sidebarData.projectBudgetSummary?.activeScene ?? null
+  )
+  const draftPerFrameCredits = useMemo(
+    () =>
+      quoteGenerationCredits({
+        kind: 'still',
+        model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+        resolution: '1k',
+        rateCard,
+      }).credits,
+    [rateCard]
+  )
+  const budgetGuardrail = useMemo(() => {
+    if (!activeSceneBudget || creditTotal <= 0) return null
+    const sceneKey =
+      (typeof scene.id === 'string' && scene.id) ||
+      (typeof scene.sceneId === 'string' && scene.sceneId) ||
+      null
+    if (sceneKey && activeSceneBudget.sceneId !== sceneKey) return null
+    return checkSceneBudgetImpact({
+      sceneLine: {
+        title: activeSceneBudget.title || `Scene ${activeSceneBudget.sceneNumber}`,
+        actualCredits: activeSceneBudget.actualCredits,
+        subBudgetCredits: activeSceneBudget.subBudgetCredits,
+        retakeCount: activeSceneBudget.retakeCount,
+      },
+      actionCredits: creditTotal,
+      actionLabel: `This ${selectedFrameKeys.length}-frame batch`,
+      draftAlternativeCredits:
+        quality === 'final' ? selectedFrameKeys.length * draftPerFrameCredits : undefined,
+    })
+  }, [activeSceneBudget, scene.id, scene.sceneId, creditTotal, selectedFrameKeys.length, quality, draftPerFrameCredits])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -674,6 +710,42 @@ export function ExpressSceneConfirmDialog({
                   perFrame: perFrameCredits,
                 })}
               </p>
+            )}
+            {budgetGuardrail?.shouldWarn && budgetGuardrail.message && (
+              <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-950/35 p-3 space-y-2 text-xs text-amber-100">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{budgetGuardrail.message}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pl-6">
+                  {quality === 'final' && budgetGuardrail.draftAlternativeSavings > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const downgradeQuality: StoryboardQuality = 'draft'
+                        setQuality(downgradeQuality)
+                      }}
+                      className="rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 px-2.5 py-1 text-[11px] font-medium text-amber-200 transition-colors"
+                    >
+                      Switch to Draft (save {budgetGuardrail.draftAlternativeSavings.toLocaleString()} cr)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenChange(false)
+                      window.dispatchEvent(
+                        new CustomEvent('sceneflow:open-budget-manager', {
+                          detail: { tab: 'rollup' },
+                        })
+                      )
+                    }}
+                    className="rounded-md border border-slate-600 hover:border-cyan-500/50 px-2.5 py-1 text-[11px] font-medium text-gray-200 hover:text-cyan-200 transition-colors"
+                  >
+                    Adjust Scene Sub-Budget
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </div>

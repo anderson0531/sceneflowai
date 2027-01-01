@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { SidebarProjectBudgetSummary } from '@/lib/credits/sceneBudgetTypes';
 // Local fallback type since legacy Vision types were removed
 export interface StoryboardPanelData {
   id: string;
@@ -215,6 +216,7 @@ interface AppState {
       emotionalImpact?: string;
     } | null;
     projectStats: { sceneCount: number; castCount: number; durationMinutes: number; estimatedCredits: number } | null;
+    projectBudgetSummary: SidebarProjectBudgetSummary | null;
     progressData: {
       hasFilmTreatment?: boolean;
       hasScreenplay?: boolean;
@@ -233,6 +235,7 @@ interface AppState {
   setSidebarReviewScores: (scores: { director: number | null; audience: number | null } | null) => void;
   setSidebarAudienceReviewDetails: (details: { categories: { name: string; score: number; weight?: number }[]; targetDemographic?: string; emotionalImpact?: string } | null) => void;
   setSidebarProjectStats: (stats: { sceneCount: number; castCount: number; durationMinutes: number; estimatedCredits: number } | null) => void;
+  setSidebarProjectBudgetSummary: (summary: SidebarProjectBudgetSummary | null) => void;
   setSidebarProgressData: (data: { hasFilmTreatment?: boolean; hasScreenplay?: boolean; sceneCount?: number; refLibraryCount?: number; imageProgress?: number; audioProgress?: number } | null) => void;
   registerQuickActionHandler: (actionId: string, handler: () => void) => void;
   unregisterQuickActionHandler: (actionId: string) => void;
@@ -330,6 +333,7 @@ export const useStore = create<AppState>((set, get) => ({
     reviewScores: null,
     audienceReviewDetails: null,
     projectStats: null,
+    projectBudgetSummary: null,
     progressData: null,
     quickActionHandlers: {},
     isGeneratingReviews: false,
@@ -476,6 +480,9 @@ export const useStore = create<AppState>((set, get) => ({
   setSidebarProjectStats: (stats) => set((state) => ({
     sidebarData: { ...state.sidebarData, projectStats: stats }
   })),
+  setSidebarProjectBudgetSummary: (summary) => set((state) => ({
+    sidebarData: { ...state.sidebarData, projectBudgetSummary: summary }
+  })),
   setSidebarProgressData: (data) => set((state) => ({
     sidebarData: { ...state.sidebarData, progressData: data }
   })),
@@ -502,6 +509,7 @@ export const useStore = create<AppState>((set, get) => ({
       reviewScores: null,
       audienceReviewDetails: null,
       projectStats: null,
+      projectBudgetSummary: null,
       progressData: null,
       quickActionHandlers: {},
       isGeneratingReviews: false,

@@ -266,9 +266,12 @@ export async function POST(
       reason: 'ai_usage',
       ref: projectId,
       meta: {
+        projectId,
         segmentId,
         sceneId,
+        assetCategory: 'clips',
         resolution: targetRes,
+        isRetake: true,
         editMode: resolvedEditMode,
         operation: `omni_edit_${targetRes}`,
       },

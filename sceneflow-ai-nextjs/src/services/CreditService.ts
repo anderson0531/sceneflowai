@@ -18,6 +18,7 @@ import {
 } from '@/lib/credits/creditLots'
 import { resolveUser } from '@/lib/userHelper'
 import {
+  extractSceneSpendAttribution,
   incrementProjectCreditsUsed,
   resolveProjectIdFromCharge,
 } from '@/lib/credits/projectBudget'
@@ -638,7 +639,11 @@ export class CreditService {
       const projectId =
         settled.projectId || resolveProjectIdFromCharge(settled.ref, settled.meta)
       if (projectId) {
-        await incrementProjectCreditsUsed(projectId, settled.charged)
+        await incrementProjectCreditsUsed(
+          projectId,
+          settled.charged,
+          extractSceneSpendAttribution(settled.ref, settled.meta)
+        )
       }
     }
 
@@ -764,7 +769,11 @@ export class CreditService {
         // Await so we do not race the caller's next DB checkout under DB_POOL_MAX=1
         // (void fire-and-forget caused SequelizeConnectionAcquireTimeoutError on
         // getCreditBreakdown / Project loads during Express concurrency).
-        await incrementProjectCreditsUsed(projectId, chargeCredits)
+        await incrementProjectCreditsUsed(
+          projectId,
+          chargeCredits,
+          extractSceneSpendAttribution(ref, meta)
+        )
       }
     }
 
@@ -897,7 +906,11 @@ export class CreditService {
     const projectId = resolveProjectIdFromCharge(ref, meta)
     if (projectId) {
       // See charge(): must not race the caller's next checkout under pool max=1.
-      await incrementProjectCreditsUsed(projectId, credits)
+      await incrementProjectCreditsUsed(
+        projectId,
+        credits,
+        extractSceneSpendAttribution(ref, meta)
+      )
     }
 
     return result

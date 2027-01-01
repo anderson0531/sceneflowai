@@ -9,13 +9,20 @@ import {
   getProjectCreditsBudget,
   getProjectCreditsUsed,
   isProjectIdRef,
+  type SceneSpendAttribution,
 } from './projectBudgetShared'
 
 export {
+  extractSceneSpendAttribution,
   getProjectCreditsBudget,
   getProjectCreditsUsed,
   isProjectIdRef,
+  readSceneSpendMap,
+  readSceneSubBudgets,
   resolveProjectIdFromCharge,
+  type SceneSpendActualRecord,
+  type SceneSpendAttribution,
+  type SceneSubBudgetOverride,
 } from './projectBudgetShared'
 
 const INCREMENT_RETRY_ATTEMPTS = 4
@@ -38,41 +45,151 @@ async function sleep(ms: number): Promise<void> {
  * Single-statement atomic increment so Express concurrent charges do not
  * read-modify-write race, and so pool max=1 only needs one checkout.
  *
+ * When `attribution.sceneId` is present, also atomically updates
+ * `metadata.sceneSpendBySceneId[sceneId]` (total, base vs. retake, category,
+ * and resolution buckets) inside the SAME single PostgreSQL UPDATE statement.
+ *
  * Baseline matches getProjectCreditsUsed (creditsUsed → creationHub → productionCosts).
  */
 async function atomicIncrementCreditsUsed(
   projectId: string,
-  amount: number
+  amount: number,
+  attribution?: SceneSpendAttribution
 ): Promise<number | null> {
   const now = new Date().toISOString()
+  const safeSceneId =
+    attribution?.sceneId && typeof attribution.sceneId === 'string'
+      ? attribution.sceneId.trim().slice(0, 128)
+      : ''
+
+  if (!safeSceneId) {
+    const rows = await sequelize.query<{ credits_used: number | string }>(
+      `
+      UPDATE projects
+      SET
+        metadata = jsonb_set(
+          jsonb_set(
+            COALESCE(metadata, '{}'::jsonb),
+            '{creditsUsed}',
+            to_jsonb(
+              (
+                COALESCE(
+                  NULLIF(metadata->>'creditsUsed', '')::numeric,
+                  NULLIF(metadata #>> '{creationHub,metrics,creditsUsed}', '')::numeric,
+                  NULLIF(metadata #>> '{productionCosts,totalCredits}', '')::numeric,
+                  0
+                ) + :amount
+              )::int
+            )
+          ),
+          '{creditsUpdatedAt}',
+          to_jsonb(:now::text)
+        ),
+        updated_at = NOW()
+      WHERE id = :projectId
+      RETURNING (metadata->>'creditsUsed')::int AS credits_used
+      `,
+      {
+        replacements: { projectId, amount, now },
+        type: QueryTypes.SELECT,
+      }
+    )
+
+    const first = Array.isArray(rows) ? rows[0] : undefined
+    if (!first) return null
+    const next = Number(first.credits_used)
+    return Number.isFinite(next) ? next : null
+  }
+
+  const category = attribution?.category || 'other'
+  const resolution = attribution?.resolution || ''
+  const isRetake = attribution?.isRetake === true
+  const baseDelta = isRetake ? 0 : amount
+  const retakeDelta = isRetake ? amount : 0
+  const retakeCountDelta = isRetake ? 1 : 0
+
   const rows = await sequelize.query<{ credits_used: number | string }>(
     `
     UPDATE projects
     SET
       metadata = jsonb_set(
         jsonb_set(
-          COALESCE(metadata, '{}'::jsonb),
-          '{creditsUsed}',
-          to_jsonb(
-            (
-              COALESCE(
-                NULLIF(metadata->>'creditsUsed', '')::numeric,
-                NULLIF(metadata #>> '{creationHub,metrics,creditsUsed}', '')::numeric,
-                NULLIF(metadata #>> '{productionCosts,totalCredits}', '')::numeric,
-                0
-              ) + :amount
-            )::int
-          )
+          jsonb_set(
+            jsonb_set(
+              COALESCE(metadata, '{}'::jsonb),
+              '{creditsUsed}',
+              to_jsonb(
+                (
+                  COALESCE(
+                    NULLIF(metadata->>'creditsUsed', '')::numeric,
+                    NULLIF(metadata #>> '{creationHub,metrics,creditsUsed}', '')::numeric,
+                    NULLIF(metadata #>> '{productionCosts,totalCredits}', '')::numeric,
+                    0
+                  ) + :amount
+                )::int
+              )
+            ),
+            '{creditsUpdatedAt}',
+            to_jsonb(:now::text)
+          ),
+          '{sceneSpendBySceneId}',
+          COALESCE(metadata->'sceneSpendBySceneId', '{}'::jsonb),
+          true
         ),
-        '{creditsUpdatedAt}',
-        to_jsonb(:now::text)
+        ARRAY['sceneSpendBySceneId', :sceneId],
+        jsonb_build_object(
+          'totalCredits',
+          COALESCE(NULLIF(metadata #>> ARRAY['sceneSpendBySceneId', :sceneId, 'totalCredits'], '')::int, 0) + :amount,
+          'baseCredits',
+          COALESCE(NULLIF(metadata #>> ARRAY['sceneSpendBySceneId', :sceneId, 'baseCredits'], '')::int, 0) + :baseDelta,
+          'retakeCredits',
+          COALESCE(NULLIF(metadata #>> ARRAY['sceneSpendBySceneId', :sceneId, 'retakeCredits'], '')::int, 0) + :retakeDelta,
+          'retakeCount',
+          COALESCE(NULLIF(metadata #>> ARRAY['sceneSpendBySceneId', :sceneId, 'retakeCount'], '')::int, 0) + :retakeCountDelta,
+          'byCategory',
+          jsonb_set(
+            COALESCE(metadata #> ARRAY['sceneSpendBySceneId', :sceneId, 'byCategory'], '{}'::jsonb),
+            ARRAY[:category],
+            to_jsonb(
+              COALESCE(NULLIF(metadata #>> ARRAY['sceneSpendBySceneId', :sceneId, 'byCategory', :category], '')::int, 0) + :amount
+            ),
+            true
+          ),
+          'byResolution',
+          CASE
+            WHEN :resolution <> '' THEN
+              jsonb_set(
+                COALESCE(metadata #> ARRAY['sceneSpendBySceneId', :sceneId, 'byResolution'], '{}'::jsonb),
+                ARRAY[:resolution],
+                to_jsonb(
+                  COALESCE(NULLIF(metadata #>> ARRAY['sceneSpendBySceneId', :sceneId, 'byResolution', :resolution], '')::int, 0) + :amount
+                ),
+                true
+              )
+            ELSE
+              COALESCE(metadata #> ARRAY['sceneSpendBySceneId', :sceneId, 'byResolution'], '{}'::jsonb)
+          END,
+          'updatedAt',
+          :now::text
+        ),
+        true
       ),
       updated_at = NOW()
     WHERE id = :projectId
     RETURNING (metadata->>'creditsUsed')::int AS credits_used
     `,
     {
-      replacements: { projectId, amount, now },
+      replacements: {
+        projectId,
+        amount,
+        now,
+        sceneId: safeSceneId,
+        category,
+        resolution,
+        baseDelta,
+        retakeDelta,
+        retakeCountDelta,
+      },
       type: QueryTypes.SELECT,
     }
   )
@@ -85,14 +202,15 @@ async function atomicIncrementCreditsUsed(
 
 export async function incrementProjectCreditsUsed(
   projectId: string,
-  amount: number
+  amount: number,
+  attribution?: SceneSpendAttribution
 ): Promise<number | null> {
   if (!isProjectIdRef(projectId) || amount <= 0) return null
 
   let lastError: unknown
   for (let attempt = 1; attempt <= INCREMENT_RETRY_ATTEMPTS; attempt++) {
     try {
-      return await atomicIncrementCreditsUsed(projectId, amount)
+      return await atomicIncrementCreditsUsed(projectId, amount, attribution)
     } catch (error) {
       lastError = error
       if (!isRetryableBudgetDbError(error) || attempt === INCREMENT_RETRY_ATTEMPTS) {
@@ -102,6 +220,7 @@ export async function incrementProjectCreditsUsed(
       console.warn('[projectBudget] Retrying creditsUsed increment after transient DB error:', {
         projectId,
         amount,
+        sceneId: attribution?.sceneId ?? null,
         attempt,
         waitMs: wait,
         error: error instanceof Error ? error.message : error,
@@ -113,6 +232,7 @@ export async function incrementProjectCreditsUsed(
   console.warn('[projectBudget] Failed to increment creditsUsed:', {
     projectId,
     amount,
+    sceneId: attribution?.sceneId ?? null,
     error: lastError,
   })
   return null

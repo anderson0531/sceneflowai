@@ -1083,7 +1083,14 @@ async function postGenerateImage(req: NextRequest) {
                 resolution: startFrameRes,
                 imageCount: 1,
               },
-              meta: { label: 'beat_start_frame', sceneIndex, beatIndex: effectiveBeatIndex },
+              meta: {
+                label: 'beat_start_frame',
+                sceneIndex,
+                beatIndex: effectiveBeatIndex,
+                beatId: beat.beatId,
+                assetCategory: 'stills',
+                isRetake: Boolean(beat.storyboardStartImageUrl),
+              },
               execute: async () => {
                 const editResult = await editImageWithGeminiStudio({
                   sourceImage: resolvedStillUrl,
@@ -4293,6 +4300,8 @@ async function postGenerateImage(req: NextRequest) {
     const settlementMeta = {
       label: generationProvider === 'kling' ? 'kling_image_generate' : 'vertex_image_generate',
       sceneIndex,
+      assetCategory: 'stills',
+      resolution: isFinal4K ? '4k' : '1080p',
       model: generationModelId,
       provider: generationProvider,
       stillPolicyMode: stillGenerationMode ?? 'auto',

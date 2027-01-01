@@ -254,8 +254,11 @@ export async function POST(
       reason: 'ai_usage',
       ref: projectId,
       meta: {
+        projectId,
         segmentId,
         sceneId,
+        assetCategory: 'render',
+        resolution: targetRes,
         sourceResolution: sourceRes,
         targetResolution: targetRes,
         operation: finalQuote.operation,
