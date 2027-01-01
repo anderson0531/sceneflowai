@@ -44,15 +44,60 @@ function payloadOf(job: GenerationJob): SceneRenderJobPayload | null {
   }
 }
 
+export const MAX_CONCURRENT_SCENE_RENDERS_PER_PROJECT = 6
+
 export function sceneRenderStreamId(generationJobId: string): string {
   return `scene-render-${generationJobId}`
 }
 
-/** Active mixer render for this project, if one is still queued or processing. */
-export async function findActiveSceneRenderJobId(
+/**
+ * Active mixer render for a specific `(userId, projectId, sceneId, language)` scope,
+ * preventing duplicate concurrent renders of the exact same scene+language while
+ * allowing different scenes and languages to render in parallel on Cloud Run.
+ */
+export async function findActiveSceneRenderForScope(
+  userId: string,
+  projectId: string,
+  sceneId: string,
+  language: string
+): Promise<string | null> {
+  const active = await GenerationJob.findOne({
+    where: {
+      user_id: userId,
+      project_id: projectId,
+      job_type: 'scene_render',
+      status: { [Op.in]: ACTIVE_JOB_STATUSES },
+      payload: { [Op.contains]: { sceneId, language } },
+    } as Record<string, unknown>,
+    order: [['created_at', 'DESC']],
+  })
+  return active?.id ?? null
+}
+
+/** Count currently queued/processing Cloud Run scene renders for a project. */
+export async function countActiveSceneRendersForProject(
   userId: string,
   projectId: string
+): Promise<number> {
+  return GenerationJob.count({
+    where: {
+      user_id: userId,
+      project_id: projectId,
+      job_type: 'scene_render',
+      status: { [Op.in]: ACTIVE_JOB_STATUSES },
+    },
+  })
+}
+
+/** Active mixer render for this project (optionally scoped to sceneId + language). */
+export async function findActiveSceneRenderJobId(
+  userId: string,
+  projectId: string,
+  scope?: { sceneId?: string; language?: string }
 ): Promise<string | null> {
+  if (scope?.sceneId && scope?.language) {
+    return findActiveSceneRenderForScope(userId, projectId, scope.sceneId, scope.language)
+  }
   const active = await findActiveJob({ userId, projectId, jobType: 'scene_render' })
   return active?.id ?? null
 }
@@ -85,7 +130,7 @@ export async function findSceneRenderByRenderJobId(
     where: {
       job_type: 'scene_render',
       payload: { [Op.contains]: { renderJobId } },
-    },
+    } as Record<string, unknown>,
     order: [['created_at', 'DESC']],
   })
 }
@@ -155,11 +200,15 @@ export async function writeSceneRenderOutput(
   })
 }
 
-function resultFor(job: GenerationJob, downloadUrl: string): Record<string, unknown> {
+function resultFor(
+  job: GenerationJob,
+  downloadUrl: string,
+  promoted: boolean = false
+): Record<string, unknown> {
   const payload = payloadOf(job)
   return {
     downloadUrl,
-    promoted: false,
+    promoted,
     sceneId: payload?.sceneId,
     sceneNumber: payload?.sceneNumber,
     language: payload?.language,
@@ -179,6 +228,7 @@ export async function recordSceneRenderCallback(input: {
   phase: 'progress' | 'completed' | 'failed'
   progress?: number
   downloadUrl?: string
+  promoted?: boolean
   error?: string
 }): Promise<void> {
   const job = await findSceneRenderByRenderJobId(input.renderJobId)
@@ -231,7 +281,7 @@ export async function recordSceneRenderCallback(input: {
   const won = await claimTerminal(job, {
     status: 'completed',
     progress: 100,
-    result: resultFor(job, downloadUrl),
+    result: resultFor(job, downloadUrl, input.promoted === true),
     error: null,
   })
   if (!won) return

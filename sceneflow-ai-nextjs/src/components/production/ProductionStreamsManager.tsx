@@ -54,6 +54,7 @@ import {
   buildDraftStream,
   isLocalizeEligibleLanguage,
   mergeStreamsWithLanguages,
+  resolveProjectMasterLanguage,
   resolveStreamCoverage,
   type ProjectStream,
 } from '@/lib/streams/projectStreams'
@@ -1001,13 +1002,12 @@ function StreamCard({
         </div>
       ) : null}
 
-      {localizeOpen && isLocalizeEligibleLanguage(stream.language) ? (
+      {localizeOpen && isLocalizeEligibleLanguage(stream.language, resolveProjectMasterLanguage(metadata as Record<string, unknown> | undefined)) ? (
         <div className="border-t border-zinc-800/80 px-4 py-4 sm:px-5 sm:py-5">
           <div className="mb-3">
-            <h4 className="text-sm font-semibold text-white">Localize Video</h4>
+            <h4 className="text-sm font-semibold text-white">Localize Video (15s Hybrid)</h4>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Each shot uses the Mixer choice for this language — dub, lip-sync, or regenerate —
-              then stitch a localized master.
+              Each shot uses your 2-way plan — Regenerate Clip or Dub Master — rendered concurrently on Cloud Run.
             </p>
           </div>
           <StreamLocalizePanel

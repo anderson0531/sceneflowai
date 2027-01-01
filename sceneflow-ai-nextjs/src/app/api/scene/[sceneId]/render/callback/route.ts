@@ -12,9 +12,52 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { put } from '@vercel/blob'
 import { getJobStatus, setJobStatus, updateJobStatus } from '@/lib/render/jobStatusStore'
 import { getSignedDownloadUrl } from '@/lib/gcs/renderStorage'
 import { recordSceneRenderCallback } from '@/lib/jobs/sceneRenderJob'
+
+export const maxDuration = 120
+export const runtime = 'nodejs'
+
+async function promoteSignedGcsToVercelBlob(
+  signedUrl: string,
+  sceneId: string,
+  jobId: string
+): Promise<{ url: string; promoted: boolean }> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    return { url: signedUrl, promoted: false }
+  }
+  if (!signedUrl.includes('storage.googleapis.com')) {
+    return { url: signedUrl, promoted: !signedUrl.startsWith('gs://') }
+  }
+  try {
+    const upstream = await fetch(signedUrl)
+    if (!upstream.ok || !upstream.body) {
+      console.warn(
+        `[SceneRenderCallback] Could not stream GCS render to Blob (HTTP ${upstream.status}) for job ${jobId}`
+      )
+      return { url: signedUrl, promoted: false }
+    }
+    const contentType = upstream.headers.get('content-type') || 'video/mp4'
+    const safeScene = sceneId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64) || 'scene'
+    const pathname = `renders/${safeScene}-${jobId}.mp4`
+    const uploaded = await put(pathname, upstream.body, {
+      access: 'public',
+      contentType,
+      addRandomSuffix: false,
+      allowOverwrite: true,
+    })
+    console.log(`[SceneRenderCallback] Promoted render ${jobId} server-side to Blob: ${uploaded.url}`)
+    return { url: uploaded.url, promoted: true }
+  } catch (err) {
+    console.warn(
+      `[SceneRenderCallback] Server-side Blob promotion failed for ${jobId}, retaining signed URL fallback:`,
+      err instanceof Error ? err.message : err
+    )
+    return { url: signedUrl, promoted: false }
+  }
+}
 
 interface RenderCallbackPayload {
   jobId: string
@@ -46,8 +89,9 @@ export async function POST(
       )
     }
     
-    // Convert gs:// URL to signed HTTPS URL if needed
+    // Convert gs:// URL to signed HTTPS URL if needed, then promote server-side to permanent Vercel Blob
     let downloadUrl = payload.outputUrl
+    let promoted = false
     if (downloadUrl && downloadUrl.startsWith('gs://')) {
       console.log(`[SceneRenderCallback] Converting gs:// URL to signed URL for job ${payload.jobId}`)
       try {
@@ -61,6 +105,12 @@ export async function POST(
       } catch (error) {
         console.error(`[SceneRenderCallback] Failed to generate signed URL:`, error)
       }
+    }
+
+    if (payload.status === 'COMPLETED' && downloadUrl && downloadUrl.startsWith('https://')) {
+      const promo = await promoteSignedGcsToVercelBlob(downloadUrl, sceneId, payload.jobId)
+      downloadUrl = promo.url
+      promoted = promo.promoted
     }
     
     // Update job status in store
@@ -97,6 +147,7 @@ export async function POST(
         phase: 'completed',
         progress: payload.progress,
         downloadUrl,
+        promoted,
       })
     } else if (payload.status === 'FAILED') {
       console.error(`[SceneRenderCallback] ❌ Job ${payload.jobId} failed: ${payload.error}`)

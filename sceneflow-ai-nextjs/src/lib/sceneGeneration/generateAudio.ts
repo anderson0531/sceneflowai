@@ -45,6 +45,15 @@ export interface GenerateSceneAudioParams {
   narrationVoice: any
   /** Locale of dialog/narration ('en' by default). */
   language?: string
+  /** Optional Master/source language for translation (defaults to project Master / 'en'). */
+  sourceLanguage?: string
+  /**
+   * Optional line IDs to skip during TTS synthesis (e.g. shots scheduled for
+   * `'regenerate'` in a hybrid multilanguage run whose native video carries the speech).
+   */
+  skipLineIds?: Set<string> | string[]
+  /** Optional dialogue indices to skip during TTS synthesis. */
+  skipDialogueIndices?: Set<number> | number[]
   /** Pre-translated narration/dialogue map keyed by sceneIndex. */
   storedTranslations?: Record<
     number,
@@ -346,10 +355,26 @@ export async function generateSceneAudio(
   //    player falls back to English narration.
   if (Array.isArray(scene?.dialogue) && scene.dialogue.length > 0) {
     const dialogueLines: any[] = scene.dialogue
+    const skipLineIdSet = params.skipLineIds
+      ? params.skipLineIds instanceof Set
+        ? params.skipLineIds
+        : new Set(params.skipLineIds)
+      : null
+    const skipDialogueIndexSet = params.skipDialogueIndices
+      ? params.skipDialogueIndices instanceof Set
+        ? params.skipDialogueIndices
+        : new Set(params.skipDialogueIndices)
+      : null
     const dialogueTasks = dialogueLines.map((dialogueLine, dialogueIndex) => ({
       id: dialogueIndex,
       execute: async (control: ConcurrencyStepDownControl) => {
         if (signal?.aborted) return null
+        if (
+          (skipLineIdSet && dialogueLine?.lineId && skipLineIdSet.has(String(dialogueLine.lineId))) ||
+          (skipDialogueIndexSet && skipDialogueIndexSet.has(dialogueIndex))
+        ) {
+          return null
+        }
         if (
           skipExisting &&
           hasDialogueAudioForLine(scene, {
@@ -425,6 +450,7 @@ export async function generateSceneAudio(
                 lineId: dialogueLine.lineId,
                 lineKind,
                 language,
+                ...(params.sourceLanguage ? { sourceLanguage: params.sourceLanguage } : {}),
                 edgeVoiceConfig,
                 characterGender,
                 skipTranslation: !!storedDialogueLine,

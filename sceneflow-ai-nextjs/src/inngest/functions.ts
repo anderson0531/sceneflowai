@@ -46,6 +46,7 @@ import { runReferenceExpressStep } from '@/lib/jobs/referenceExpressWorker'
 import { getReferenceExpressMaxAttempts } from '@/lib/jobs/referenceExpressWorkerState'
 import { runScenePolishStep } from '@/lib/jobs/scenePolishWorker'
 import { runProductionAgentWindowStep } from '@/lib/jobs/productionAgentWorker'
+import { runMultilanguageStreamStep } from '@/lib/jobs/multilanguageStreamWorker'
 
 export function resolveInngestAppUrl(
   env: Record<string, string | undefined> = process.env
@@ -137,6 +138,9 @@ export const processGenerationJob = inngest.createFunction(
     }
     if (jobType === 'production_agent') {
       return { ok: true, delegated: 'process-production-agent' }
+    }
+    if (jobType === 'multilanguage_stream') {
+      return { ok: true, delegated: 'process-multilanguage-stream' }
     }
 
     await step.run('mark-processing', async () => {
@@ -1334,6 +1338,63 @@ export const processClientBlueprintRevise = inngest.createFunction(
   }
 )
 
+/**
+ * Durable Hybrid Multilanguage Stream Builder.
+ * Orchestrates Demucs stems, scene-batched translations, parallel 15s Omni clip regen +
+ * dubbed TTS synthesis, parallel Cloud Run scene renders, and per-language Final Cut stitching.
+ */
+export const processMultilanguageStream = inngest.createFunction(
+  {
+    id: 'process-multilanguage-stream',
+    retries: 2,
+    concurrency: { limit: 4, key: 'event.data.userId' },
+    triggers: [{ event: 'multilanguage/stream.requested' }],
+  },
+  async ({ event, step }) => {
+    const { jobId, userId, projectId, continuationHop = 0 } = event.data as {
+      jobId: string
+      userId: string
+      projectId: string
+      continuationHop?: number
+    }
+
+    const maxStepsPerRun = 300
+    const maxContinuationHops = 6
+
+    for (let i = 0; i < maxStepsPerRun; i++) {
+      const outcome = await step.run(`ml-step-${continuationHop}-${i}`, async () =>
+        runMultilanguageStreamStep(jobId)
+      )
+
+      if (outcome.done) {
+        return { ok: !outcome.error, projectId, ...outcome }
+      }
+
+      if (outcome.retryInMs && outcome.retryInMs > 0) {
+        await step.sleep(`ml-wait-${continuationHop}-${i}`, `${outcome.retryInMs}ms`)
+        continue
+      }
+
+      await step.sleep(`ml-gap-${continuationHop}-${i}`, '1000ms')
+    }
+
+    if (continuationHop < maxContinuationHops) {
+      await step.sendEvent(`continue-ml-stream-${continuationHop + 1}`, {
+        name: 'multilanguage/stream.requested',
+        data: {
+          jobId,
+          userId,
+          projectId,
+          continuationHop: continuationHop + 1,
+        },
+      })
+      return { ok: true, projectId, continued: true, nextHop: continuationHop + 1 }
+    }
+
+    return { ok: false, projectId, error: 'Multilanguage stream worker exceeded continuation hops' }
+  }
+)
+
 export const inngestFunctions = [
   processGenerationJob,
   processBatchGenerationJob,
@@ -1343,6 +1404,7 @@ export const inngestFunctions = [
   processReferenceExpress,
   processScenePolish,
   processProductionAgent,
+  processMultilanguageStream,
   processClientBlueprintProvision,
   processClientBlueprintRevise,
 ]

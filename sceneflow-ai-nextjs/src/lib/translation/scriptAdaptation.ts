@@ -1,5 +1,8 @@
 import { generateText } from '@/lib/vertexai/gemini'
 import { translateWithVertexAI } from '@/lib/vertexai/translate'
+import { GEMINI_PRODUCT_MODELS } from '@/lib/config/modelConfig'
+import { getLanguageName } from '@/constants/languages'
+import { normalizeStreamLanguage } from '@/lib/scene/languageClipVersions'
 import {
   TIMED_DIALOGUE_ADAPTATION_SYSTEM_INSTRUCTION,
   analyzeDialogueCadence,
@@ -392,4 +395,195 @@ export async function translateAndAdaptTimedDialogue(
       withinTolerance: fallbackSyllables <= window.maxSyllables + 2,
     },
   }
+}
+
+export interface SceneLocalizationBatchLine {
+  id: string
+  character?: string
+  text: string
+  /** `'regenerate'` gets full 15s native prosody headroom; `'double'` respects the dub timing handle. */
+  method?: 'regenerate' | 'double'
+  targetDurationSeconds?: number
+}
+
+export interface SceneLocalizationBatchInput {
+  sourceLanguage?: string
+  targetLanguage: string
+  heading?: string
+  description?: string
+  action?: string
+  narration?: string
+  dialogueLines: SceneLocalizationBatchLine[]
+  signageTexts?: string[]
+}
+
+export interface SceneLocalizationBatchResult {
+  heading?: string
+  description?: string
+  action?: string
+  narration?: string
+  dialogueById: Record<string, string>
+  signageByText: Record<string, string>
+  modelUsed: string
+  usedFallback: boolean
+}
+
+function stripJsonCodeFences(raw: string): string {
+  const trimmed = raw.trim()
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)
+  return fenced ? fenced[1].trim() : trimmed
+}
+
+/**
+ * Translate & time-adapt an entire scene (dialogue, narration, heading, action,
+ * and detected on-screen signage) in ONE structured JSON LLM call per `(scene, language)`.
+ *
+ * Uses `GEMINI_PRODUCT_MODELS.gen4Fast` (`gemini-4-hydrogen`) with automatic failover
+ * to `GEMINI_PRODUCT_MODELS.workhorse` (`gemini-3.8-flash`), preserving leading
+ * `[emotion, delivery]` performance cues and scene-wide character tone/pronouns.
+ */
+export async function translateSceneLocalizationBatch(
+  input: SceneLocalizationBatchInput
+): Promise<SceneLocalizationBatchResult | null> {
+  const sourceLang = normalizeStreamLanguage(input.sourceLanguage || 'en')
+  const targetLang = normalizeStreamLanguage(input.targetLanguage)
+  if (sourceLang === targetLang) {
+    const dialogueById: Record<string, string> = {}
+    for (const line of input.dialogueLines) {
+      if (line.id && line.text.trim()) dialogueById[line.id] = line.text.trim()
+    }
+    const signageByText: Record<string, string> = {}
+    for (const s of input.signageTexts ?? []) {
+      if (s.trim()) signageByText[s.trim()] = s.trim()
+    }
+    return {
+      heading: input.heading?.trim() || undefined,
+      description: input.description?.trim() || undefined,
+      action: input.action?.trim() || undefined,
+      narration: input.narration?.trim() || undefined,
+      dialogueById,
+      signageByText,
+      modelUsed: 'passthrough',
+      usedFallback: false,
+    }
+  }
+
+  const sourceName = getLanguageName(sourceLang)
+  const targetName = getLanguageName(targetLang)
+  const nonEmptyLines = input.dialogueLines.filter((l) => l.id && l.text.trim().length > 0)
+  const signageList = Array.from(
+    new Set((input.signageTexts ?? []).map((s) => s.trim()).filter(Boolean))
+  )
+
+  const dialoguePayload = nonEmptyLines.map((line) => {
+    const targetSec = Math.min(14, Math.max(3, line.targetDurationSeconds ?? 13.5))
+    const win = computeTargetSyllableWindow(line.text, targetSec, targetLang)
+    return {
+      id: line.id,
+      ...(line.character ? { character: line.character } : {}),
+      method: line.method === 'regenerate' ? 'regenerate_15s_native' : 'dub_15s_handle',
+      targetDurationSeconds: Math.round(targetSec * 10) / 10,
+      targetSyllableRange: `${win.minSyllables}-${win.maxSyllables}`,
+      text: line.text.trim(),
+    }
+  })
+
+  const promptPayload = {
+    sourceLanguage: sourceName,
+    targetLanguage: targetName,
+    ...(input.heading?.trim() ? { heading: input.heading.trim() } : {}),
+    ...(input.description?.trim() ? { description: input.description.trim() } : {}),
+    ...(input.action?.trim() ? { action: input.action.trim() } : {}),
+    ...(input.narration?.trim() ? { narration: input.narration.trim() } : {}),
+    dialogue: dialoguePayload,
+    ...(signageList.length > 0 ? { signage: signageList } : {}),
+  }
+
+  const systemInstruction = [
+    `You are an elite film & streaming localization director adapting a complete screenplay scene from ${sourceName} into natural, idiomatic ${targetName}.`,
+    'Maintain consistent character voice, register (formal/informal pronouns), recurring names, and dramatic subtext across every line in the scene.',
+    'Rules:',
+    '1. Preserve any leading bracketed performance cue like `[softly, hesitant]` in English at the start of the translated line, followed by the localized spoken dialogue.',
+    '2. Keep each dialogue line naturally speakable within its `targetSyllableRange` and `targetDurationSeconds` without losing emotional punch, ellipses, or meaning.',
+    '3. Never truncate or drop the second half of a thought.',
+    '4. For `signage`, translate visible signs/titles concisely and preserve ALL-CAPS or mathematical/formula notation.',
+    '5. Return STRICT JSON ONLY matching this exact schema:',
+    '{"heading"?: string, "description"?: string, "action"?: string, "narration"?: string, "dialogue": { [id: string]: string }, "signage": { [sourceText: string]: string }}',
+  ].join('\n')
+
+  const userPrompt = `Localize this scene JSON into ${targetName} and return strict JSON only:\n${JSON.stringify(promptPayload, null, 2)}`
+
+  const candidateModels = [GEMINI_PRODUCT_MODELS.gen4Fast, GEMINI_PRODUCT_MODELS.workhorse]
+  for (let i = 0; i < candidateModels.length; i++) {
+    const model = candidateModels[i]!
+    try {
+      const res = await generateText(userPrompt, {
+        model,
+        systemInstruction,
+        temperature: 0.25,
+        maxOutputTokens: 8192,
+        responseMimeType: 'application/json',
+        thinkingBudget: 256,
+        timeoutMs: 25000,
+        maxRetries: 1,
+      })
+
+      const rawText = stripJsonCodeFences(res.text || '')
+      if (!rawText) continue
+      const parsed = JSON.parse(rawText) as {
+        heading?: unknown
+        description?: unknown
+        action?: unknown
+        narration?: unknown
+        dialogue?: Record<string, unknown>
+        signage?: Record<string, unknown>
+      }
+
+      const dialogueById: Record<string, string> = {}
+      const parsedDialogue =
+        parsed && typeof parsed.dialogue === 'object' && parsed.dialogue ? parsed.dialogue : {}
+      for (const line of nonEmptyLines) {
+        const rawOut = parsedDialogue[line.id]
+        if (typeof rawOut !== 'string' || !rawOut.trim()) continue
+        const cleaned = preserveLeadingPerformanceCue(line.text, cleanLlmLine(rawOut))
+        if (cleaned && !isTruncatedTimedTranslation(line.text, cleaned, targetLang)) {
+          dialogueById[line.id] = cleaned
+        }
+      }
+
+      const signageByText: Record<string, string> = {}
+      const parsedSignage =
+        parsed && typeof parsed.signage === 'object' && parsed.signage ? parsed.signage : {}
+      for (const src of signageList) {
+        const rawSign = parsedSignage[src]
+        if (typeof rawSign === 'string' && rawSign.trim()) {
+          signageByText[src] = cleanLlmLine(rawSign)
+        }
+      }
+
+      return {
+        heading: typeof parsed.heading === 'string' && parsed.heading.trim() ? parsed.heading.trim() : undefined,
+        description:
+          typeof parsed.description === 'string' && parsed.description.trim()
+            ? parsed.description.trim()
+            : undefined,
+        action: typeof parsed.action === 'string' && parsed.action.trim() ? parsed.action.trim() : undefined,
+        narration:
+          typeof parsed.narration === 'string' && parsed.narration.trim()
+            ? preserveLeadingPerformanceCue(input.narration || '', cleanLlmLine(parsed.narration))
+            : undefined,
+        dialogueById,
+        signageByText,
+        modelUsed: model,
+        usedFallback: i > 0,
+      }
+    } catch (err) {
+      console.warn(
+        `[SceneLocalizationBatch] ${model} failed for ${sourceLang}->${targetLang}:`,
+        err instanceof Error ? err.message : err
+      )
+    }
+  }
+
+  return null
 }

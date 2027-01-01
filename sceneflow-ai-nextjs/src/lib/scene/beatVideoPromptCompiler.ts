@@ -113,6 +113,8 @@ export interface CompileBeatVideoPromptOptions {
   durationSeconds?: number
   /** When true, allows multi-shot editorial transitions inside a single Omni clip. */
   omniMultiShot?: boolean
+  /** Spoken stream language code (e.g. 'en', 'es', 'ja', 'zh') for accurate speech-window estimation. */
+  language?: string
 }
 
 export interface ShotTemporalEnvelope {
@@ -133,7 +135,7 @@ export interface ShotTemporalEnvelope {
  */
 export function computeShotTemporalEnvelope(
   durationSec?: number | null,
-  opts?: { hasDialogue?: boolean; spokenLine?: string }
+  opts?: { hasDialogue?: boolean; spokenLine?: string; language?: string }
 ): ShotTemporalEnvelope {
   const totalSec =
     typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec > 0
@@ -152,7 +154,7 @@ export function computeShotTemporalEnvelope(
 
   const startEndSec = 2
   if (opts?.hasDialogue && opts.spokenLine?.trim()) {
-    const estSpoken = estimateSpokenDurationSeconds(opts.spokenLine)
+    const estSpoken = estimateSpokenDurationSeconds(opts.spokenLine, opts.language || 'en')
     const padded = Math.ceil(estSpoken * 1.15)
     const speechEndSec = Math.min(totalSec - 3, Math.max(startEndSec + 4, startEndSec + padded))
     const midSec = Math.round((startEndSec + speechEndSec) / 2)
@@ -517,7 +519,7 @@ function hasExplicitTimedClipDirection(beat: SceneBeat): boolean {
  */
 export function buildTimedClipSequence(
   beat: SceneBeat,
-  options?: Pick<CompileBeatVideoPromptOptions, 'durationSeconds' | 'excerpt'>
+  options?: Pick<CompileBeatVideoPromptOptions, 'durationSeconds' | 'excerpt' | 'language'>
 ): string | undefined {
   if (!hasExplicitTimedClipDirection(beat)) return undefined
   const resolved = resolveBeatClipDirection(beat)
@@ -527,6 +529,7 @@ export function buildTimedClipSequence(
   const env = computeShotTemporalEnvelope(options?.durationSeconds, {
     hasDialogue: Boolean(spoken),
     spokenLine: spoken,
+    language: options?.language,
   })
   const parts: string[] = []
 
@@ -571,7 +574,7 @@ export function buildTimedClipSequence(
 function directionClauses(
   beat: SceneBeat,
   existing: string,
-  options?: Pick<CompileBeatVideoPromptOptions, 'durationSeconds' | 'excerpt'>
+  options?: Pick<CompileBeatVideoPromptOptions, 'durationSeconds' | 'excerpt' | 'language'>
 ): string[] {
   const direction = beat.beatDirection
   if (!direction) return []
@@ -652,6 +655,38 @@ function summarizeStatedActionForGuardrail(
  * Who may appear, which objects exist, and whether anyone speaks.
  * Built only from fields this beat actually has.
  */
+/**
+ * Synthesize a grounded, beat-specific emotional follow-through phrase for the
+ * silent post-speech tail of extended (12s–15s) dialogue clips so the video model
+ * uses non-talking space for authentic subtext & subtle physical follow-through
+ * rather than freezing rigidly or hallucinating extra speech.
+ */
+function buildEmotionalTailActionPhrase(beat: SceneBeat): string {
+  const emotion = resolveBeatDirectedEmotion({
+    beatDirectionEmotion: beat.beatDirection?.emotion,
+    beatLine: beat.line,
+    voiceDirection: beat.voiceDirection,
+  })
+    ?.trim()
+    .replace(/\.+$/, '')
+  const rawGaze = beat.beatDirection?.gaze?.trim().replace(/\.+$/, '') || ''
+  const usableGaze =
+    rawGaze && !/\bno (?:characters|people|one|person)\b/i.test(rawGaze)
+      ? rawGaze.slice(0, 80)
+      : ''
+
+  if (emotion && usableGaze) {
+    return `letting the emotional beat (${emotion}) land through subtle breath, micro-expression, and quiet gaze follow-through (${usableGaze}) while holding anchored posture and ambient stillness`
+  }
+  if (emotion) {
+    return `letting the emotional beat (${emotion}) land through subtle breath, micro-expression, and natural physical follow-through while holding anchored posture and ambient stillness`
+  }
+  if (usableGaze) {
+    return `letting the moment land through subtle breath, micro-expression, and quiet gaze follow-through (${usableGaze}) while holding anchored posture and ambient stillness`
+  }
+  return 'letting the moment land through subtle breath, authentic micro-expression, and natural physical follow-through while holding anchored posture and ambient stillness'
+}
+
 export function beatVideoFidelityClose(
   beat: SceneBeat,
   options?: {
@@ -661,6 +696,7 @@ export function beatVideoFidelityClose(
     hasEndFrame?: boolean
     durationSeconds?: number
     omniMultiShot?: boolean
+    language?: string
   }
 ): string {
   const parts: string[] = []
@@ -674,6 +710,7 @@ export function beatVideoFidelityClose(
   const env = computeShotTemporalEnvelope(options?.durationSeconds, {
     hasDialogue: Boolean(effectiveLine),
     spokenLine: effectiveLine || undefined,
+    language: options?.language,
   })
 
   // In Frame mode (FTV/I2V), Start/End frame pixels already lock cast and visible props.
@@ -733,8 +770,9 @@ export function beatVideoFidelityClose(
     if (line) {
       parts.push(`The only spoken line is: "${line}"`)
       if (env.isExtended && beat.kind === 'dialogue') {
+        const emotionalTail = buildEmotionalTailActionPhrase(beat)
         parts.push(
-          "Immediately after the final word, speaker's mouth closes completely and stays silent for the remainder of the clip while holding anchored posture and ambient stillness"
+          `Immediately after the final word, speaker's mouth closes completely and stays silent for the remainder of the clip, ${emotionalTail}`
         )
       }
     } else if (beat.kind === 'narration') {
@@ -918,6 +956,7 @@ function finishVideoPrompt(args: {
   artStyleId?: string
   durationSeconds?: number
   omniMultiShot?: boolean
+  language?: string
 }): BeatVideoPromptResult {
   const isFrameMode = args.targetMethod === 'frame'
   let core = args.core.trim()
@@ -940,6 +979,7 @@ function finishVideoPrompt(args: {
     hasEndFrame: args.hasEndFrame,
     durationSeconds: args.durationSeconds,
     omniMultiShot: args.omniMultiShot,
+    language: args.language,
   })
   if (fidelity && !tokenAlreadyInPrompt(fidelity, core)) {
     core = normalizePromptJoin(core, fidelity)
@@ -1099,6 +1139,7 @@ export function compileBeatFrameVideoPrompt(
   const env = computeShotTemporalEnvelope(options?.durationSeconds, {
     hasDialogue: Boolean(spokenLine),
     spokenLine,
+    language: options?.language,
   })
 
   if (
@@ -1116,15 +1157,20 @@ export function compileBeatFrameVideoPrompt(
     }
   }
 
-  // Zero-Vacuum temporal envelope for extended Start-Frame-Only I2V clips (>10s)
+  // Zero-Vacuum temporal envelope for extended Start-Frame-Only I2V clips (>10s):
+  // Direct both the opening breath and post-speech silent space toward genuine emotional
+  // subtext and subtle physical follow-through instead of dead air or hallucinated speech.
   if (!hasEndFrame && env.isExtended) {
     if (env.speechAnchored) {
+      const reactionDetail = emotionText
+        ? `subtle ${emotionText.replace(/\.+$/, '')} micro-expression, natural breathing, and quiet gaze hold`
+        : 'subtle emotional resonance, natural breathing, micro-expression, and quiet listening stillness'
       segments.push(
-        `0s–${env.startEndSec}s (Opening): natural breath holding start-frame framing. ${env.startEndSec}s–${env.actionEndSec}s (Dialogue & Action): unhurried spoken delivery with anchored posture. ${env.actionEndSec}s–${env.totalSec}s (Silent reaction): hold subtle listening/reaction stillness without inventing new actions`
+        `0s–${env.startEndSec}s (Opening): natural pre-speech breath, settling gaze, and subtle anticipation holding start-frame framing. ${env.startEndSec}s–${env.actionEndSec}s (Dialogue & Action): unhurried spoken delivery with anchored posture and organic facial expression. ${env.actionEndSec}s–${env.totalSec}s (Silent reaction): mouth closed, ${reactionDetail} without inventing new off-script actions`
       )
     } else {
       segments.push(
-        `0s–${env.startEndSec}s (Opening): ease out of the start frame. ${env.startEndSec}s–${env.actionEndSec}s (Action): complete the single directed motion smoothly. ${env.actionEndSec}s–${env.totalSec}s (Reaction & Settle): hold settled posture and ambient stillness without inventing extra actions`
+        `0s–${env.startEndSec}s (Opening): ease naturally out of the start frame with grounded posture. ${env.startEndSec}s–${env.actionEndSec}s (Action): complete the single directed motion smoothly with natural weight. ${env.actionEndSec}s–${env.totalSec}s (Reaction & Settle): let the moment breathe with settled posture, subtle emotional presence, and ambient stillness without inventing extra actions`
       )
     }
   }
@@ -1153,6 +1199,7 @@ export function compileBeatFrameVideoPrompt(
     artStyleId,
     durationSeconds: options?.durationSeconds,
     omniMultiShot: options?.omniMultiShot,
+    language: options?.language,
   })
 }
 
@@ -1181,6 +1228,7 @@ export function compileBeatVideoPrompt(
     continuity: incomingContinuityClause(options, beat),
     durationSeconds: options?.durationSeconds,
     omniMultiShot: options?.omniMultiShot,
+    language: options?.language,
   })
 }
 
@@ -1406,6 +1454,7 @@ function compileOwnedBeatVideoPrompt(
     continuity: incomingContinuityClause(options, beat),
     durationSeconds: options?.durationSeconds,
     omniMultiShot: options?.omniMultiShot,
+    language: options?.language,
   })
 }
 
@@ -1503,6 +1552,7 @@ export function compileBeatVideoPromptFromDirection(
       continuity: incomingContinuityClause(options, beat),
       durationSeconds: options?.durationSeconds,
       omniMultiShot: options?.omniMultiShot,
+      language: options?.language,
     })
   }
 
@@ -1521,6 +1571,7 @@ export function compileBeatVideoPromptFromDirection(
     continuity: incomingContinuityClause(options, beat),
     durationSeconds: options?.durationSeconds,
     omniMultiShot: options?.omniMultiShot,
+    language: options?.language,
   })
 }
 

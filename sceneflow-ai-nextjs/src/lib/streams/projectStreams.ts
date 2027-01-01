@@ -1,12 +1,14 @@
 import { buildFinalCutClips, type BuildFinalCutClipsArgs } from '@/lib/final-cut/useFinalCutClips'
 import { getAvailablePublishLanguages } from '@/lib/publish/buildLanguageAudioTrack'
 import {
+  isMasterStreamLanguage,
   normalizeStreamLanguage,
+  resolveProjectMasterLanguage,
   streamLanguageLabel,
 } from '@/lib/scene/languageClipVersions'
 import type { FinalCutSelection, ProductionFormat } from '@/lib/types/finalCut'
 
-export { normalizeStreamLanguage, streamLanguageLabel }
+export { normalizeStreamLanguage, resolveProjectMasterLanguage, streamLanguageLabel }
 
 type ProjectLike = NonNullable<BuildFinalCutClipsArgs['project']>
 
@@ -89,8 +91,11 @@ export function withLocalizeState(
   }
 }
 
-export function isLocalizeEligibleLanguage(language: string): boolean {
-  return language !== 'en'
+export function isLocalizeEligibleLanguage(
+  language: string,
+  masterLanguage: string = 'en'
+): boolean {
+  return !isMasterStreamLanguage(language, masterLanguage)
 }
 
 export interface StreamCoverage {
@@ -229,15 +234,19 @@ export function getReadyStreamLanguages(streams: ProjectStream[]): string[] {
   ).sort()
 }
 
-/** Languages configured in Streams tab (always includes English as source). */
-export function getConfiguredStreamLanguages(streams: ProjectStream[]): string[] {
-  const langs = new Set<string>(['en'])
+/** Languages configured in Streams tab (always includes project master language first). */
+export function getConfiguredStreamLanguages(
+  streams: ProjectStream[],
+  masterLanguage: string = 'en'
+): string[] {
+  const master = normalizeStreamLanguage(masterLanguage)
+  const langs = new Set<string>([master])
   for (const s of streams) {
-    if (s.language?.trim()) langs.add(s.language.trim())
+    if (s.language?.trim()) langs.add(normalizeStreamLanguage(s.language))
   }
   return Array.from(langs).sort((a, b) => {
-    if (a === 'en') return -1
-    if (b === 'en') return 1
+    if (a === master) return -1
+    if (b === master) return 1
     return a.localeCompare(b)
   })
 }
@@ -245,16 +254,18 @@ export function getConfiguredStreamLanguages(streams: ProjectStream[]): string[]
 /** Union configured stream languages with legacy per-scene audio language keys. */
 export function mergeStreamSelectorLanguages(
   projectStreams: ProjectStream[] | undefined,
-  audioLanguages: Iterable<string> = []
+  audioLanguages: Iterable<string> = [],
+  masterLanguage: string = 'en'
 ): string[] {
-  const langs = new Set<string>(getConfiguredStreamLanguages(projectStreams || []))
+  const master = normalizeStreamLanguage(masterLanguage)
+  const langs = new Set<string>(getConfiguredStreamLanguages(projectStreams || [], master))
   for (const lang of audioLanguages) {
     const code = lang?.trim()
-    if (code) langs.add(code)
+    if (code) langs.add(normalizeStreamLanguage(code))
   }
   return Array.from(langs).sort((a, b) => {
-    if (a === 'en') return -1
-    if (b === 'en') return 1
+    if (a === master) return -1
+    if (b === master) return 1
     return a.localeCompare(b)
   })
 }

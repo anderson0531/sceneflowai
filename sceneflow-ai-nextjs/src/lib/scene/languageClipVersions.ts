@@ -11,28 +11,68 @@ import {
   listPlayableTakes,
   resolveLiveTake,
 } from '@/lib/storyboard/mediaVersions'
+import { toTtsLanguageCode } from '@/i18n/languageCodeBridge'
 
 export const MASTER_STREAM_LANGUAGE = 'en'
 
 export function normalizeStreamLanguage(language?: string | null): string {
-  const code = language?.trim().toLowerCase()
+  const raw = language?.trim()
+  if (!raw) return MASTER_STREAM_LANGUAGE
+  const bridged = toTtsLanguageCode(raw)
+  const code = bridged.trim().toLowerCase()
   return code || MASTER_STREAM_LANGUAGE
 }
 
-export function isMasterStreamLanguage(language?: string | null): boolean {
-  return normalizeStreamLanguage(language) === MASTER_STREAM_LANGUAGE
+/**
+ * Resolve the project's canonical Master Stream language (any of the 14 platform UI languages).
+ * Resolution order:
+ *   1. `metadata.visionPhase.masterLanguage`
+ *   2. `metadata.i18n.sourceLocale` (stamped at blueprint/script creation)
+ *   3. `metadata.finalCut.language`
+ *   4. Default `'en'`
+ */
+export function resolveProjectMasterLanguage(metadata?: unknown): string {
+  if (!metadata || typeof metadata !== 'object') return MASTER_STREAM_LANGUAGE
+  const md = metadata as {
+    visionPhase?: { masterLanguage?: string | null }
+    i18n?: { sourceLocale?: string | null }
+    finalCut?: { language?: string | null }
+  }
+  const candidate =
+    md.visionPhase?.masterLanguage?.trim() ||
+    md.i18n?.sourceLocale?.trim() ||
+    md.finalCut?.language?.trim()
+  return candidate ? normalizeStreamLanguage(candidate) : MASTER_STREAM_LANGUAGE
 }
 
-/** A non-English stream that stores its own clip versions. */
-export function isLanguageClipTarget(language?: string | null): boolean {
+export function isMasterStreamLanguage(
+  language?: string | null,
+  masterLanguage: string = MASTER_STREAM_LANGUAGE
+): boolean {
+  return normalizeStreamLanguage(language) === normalizeStreamLanguage(masterLanguage)
+}
+
+/** A non-master target stream that stores its own clip versions. */
+export function isLanguageClipTarget(
+  language?: string | null,
+  masterLanguage: string = MASTER_STREAM_LANGUAGE
+): boolean {
   const code = language?.trim()
-  return !!code && !isMasterStreamLanguage(code)
+  return !!code && !isMasterStreamLanguage(code, masterLanguage)
 }
 
-export function streamLanguageLabel(code: string, name?: string | null): string {
-  if (isMasterStreamLanguage(code)) return 'English (master)'
+export function streamLanguageLabel(
+  code: string,
+  name?: string | null,
+  masterLanguage: string = MASTER_STREAM_LANGUAGE
+): string {
+  const norm = normalizeStreamLanguage(code)
   const label = name?.trim()
-  return label || normalizeStreamLanguage(code)
+  if (isMasterStreamLanguage(norm, masterLanguage)) {
+    if (label) return `${label} (master)`
+    return norm === 'en' ? 'English (master)' : `${norm.toUpperCase()} (master)`
+  }
+  return label || norm
 }
 
 export function appendLanguageClipTake(
@@ -130,10 +170,11 @@ export function withSelectedLanguageClip<T extends Pick<SceneSegment, 'languageV
 
 export function resolveLanguageClipPlayback(
   segment: Pick<SceneSegment, 'takes' | 'currentTakeId' | 'activeAssetUrl' | 'languageVersions'>,
-  language?: string | null
+  language?: string | null,
+  masterLanguage: string = MASTER_STREAM_LANGUAGE
 ): { url?: string; takeId?: string; usingMaster: boolean } {
   const master = resolveLiveTake(segment.takes, segment.currentTakeId, segment.activeAssetUrl)
-  if (!isLanguageClipTarget(language)) {
+  if (!isLanguageClipTarget(language, masterLanguage)) {
     return { url: master?.url, takeId: master?.id, usingMaster: true }
   }
   const set = segment.languageVersions?.[normalizeStreamLanguage(language)]
@@ -148,9 +189,13 @@ export function presentSegmentForStream<
     SceneSegment,
     'activeAssetUrl' | 'assetType' | 'status' | 'takes' | 'currentTakeId' | 'languageVersions'
   >,
->(segment: T, language?: string | null): T {
-  if (!isLanguageClipTarget(language)) return segment
-  const playback = resolveLanguageClipPlayback(segment, language)
+>(
+  segment: T,
+  language?: string | null,
+  masterLanguage: string = MASTER_STREAM_LANGUAGE
+): T {
+  if (!isLanguageClipTarget(language, masterLanguage)) return segment
+  const playback = resolveLanguageClipPlayback(segment, language, masterLanguage)
   if (playback.usingMaster || !playback.url) return segment
   const langKey = normalizeStreamLanguage(language)
   const langSet = segment.languageVersions?.[langKey]
@@ -171,15 +216,16 @@ export function presentSegmentForStream<
 
 /**
  * Commit a generated clip onto a language stream.
- * Returns null for the English master so callers keep the existing take path.
+ * Returns null for the project master language so callers keep the existing take path.
  */
 export function applyGeneratedClipTake<T extends SceneSegment>(
   segment: T,
   take: SceneSegmentTake,
-  clipLanguage?: string | null
+  clipLanguage?: string | null,
+  masterLanguage: string = MASTER_STREAM_LANGUAGE
 ): T | null {
-  if (!isLanguageClipTarget(clipLanguage)) return null
-  if (!take.assetUrl?.trim()) return null
+  if (!isLanguageClipTarget(clipLanguage, masterLanguage)) return null
+  if (!take.assetUrl?.trim() || !clipLanguage) return null
   return {
     ...segment,
     isStale: false,

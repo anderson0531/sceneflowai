@@ -1,16 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import {
   AUTO_SLOW_VIDEO_MIN_RATE,
+  HYBRID_DUB_VIDEO_MIN_RATE,
   HYBRID_SLOW_VIDEO_MIN_RATE,
+  MAX_DUB_AUDIO_PLAYBACK_RATE,
+  clampDubAudioPlaybackRate,
   computeDubAudioSpeedForVideo,
   computeSlowVideoRateForDub,
   mergeLanguageShotConfigs,
   presentSegmentForShotMethod,
+  resolveHybridDubTiming,
   resolveLanguageShotMethod,
   resolveShotVideoPlaybackRate,
   videoWallDurationSec,
 } from '@/lib/scene/languageShotLocalize'
+import {
+  isMasterStreamLanguage,
+  resolveProjectMasterLanguage,
+} from '@/lib/scene/languageClipVersions'
 import { listIncludedBeatVideos } from '@/lib/scene/mixerBeatInclude'
+import { buildCanonicalSceneRenderSpec } from '@/lib/streams/buildCanonicalSceneRenderSpec'
 import { buildSceneDubRenderRequest } from '@/lib/streams/streamLocalize'
 import type { SceneSegment } from '@/components/vision/scene-production/types'
 
@@ -39,9 +48,18 @@ describe('resolveLanguageShotMethod', () => {
     ).toBe('regenerate')
   })
 
-  it('migrates a saved scene-wide Kling switch onto shots that have no choice', () => {
-    expect(resolveLanguageShotMethod({ klingLipsyncEnabled: true })).toBe('lipsync')
-    expect(resolveLanguageShotMethod({ legacyLocalizeLipsync: true })).toBe('lipsync')
+  it('coerces legacy scene-wide Kling lipsync switches to double in the 2-way model unless allowLegacyLipsync is set', () => {
+    expect(resolveLanguageShotMethod({ klingLipsyncEnabled: true })).toBe('double')
+    expect(resolveLanguageShotMethod({ legacyLocalizeLipsync: true })).toBe('double')
+    expect(
+      resolveLanguageShotMethod({ config: { method: 'lipsync' }, hasLanguageClip: false })
+    ).toBe('double')
+    expect(
+      resolveLanguageShotMethod({ config: { method: 'lipsync' }, hasLanguageClip: true })
+    ).toBe('regenerate')
+    expect(
+      resolveLanguageShotMethod({ klingLipsyncEnabled: true, allowLegacyLipsync: true })
+    ).toBe('lipsync')
   })
 })
 
@@ -82,10 +100,71 @@ describe('video playback rate', () => {
     expect(hybrid.remainingHoldSec).toBeCloseTo(2.5, 2)
   })
 
-  it('computes dubbed audio speed to fit natural video duration', () => {
-    const fit = computeDubAudioSpeedForVideo(10, 12, 1.25)
-    expect(fit.audioPlaybackRate).toBe(1.2)
-    expect(fit.compressedAudioSec).toBeCloseTo(10, 2)
+  it('hard-caps dubbed audio speed at 1.15x even when a higher max is requested', () => {
+    expect(MAX_DUB_AUDIO_PLAYBACK_RATE).toBe(1.15)
+    expect(clampDubAudioPlaybackRate(1.25)).toBe(1.15)
+    const fit12 = computeDubAudioSpeedForVideo(10, 12, 1.25)
+    expect(fit12.audioPlaybackRate).toBe(1.15)
+    expect(fit12.compressedAudioSec).toBeCloseTo(12 / 1.15, 2)
+
+    const fit11 = computeDubAudioSpeedForVideo(10, 11, 1.15)
+    expect(fit11.audioPlaybackRate).toBe(1.1)
+    expect(fit11.compressedAudioSec).toBeCloseTo(10, 2)
+  })
+
+  it('resolves the 15s hybrid dub timing ladder: handle expansion -> 0.85x video -> 1.15x audio cap -> push-hold', () => {
+    // 1. Fits trimmed window directly
+    const fitsTrimmed = resolveHybridDubTiming({
+      trimmedPlayableSec: 9,
+      rawMasterDurationSec: 15,
+      dubAudioSec: 8.5,
+    })
+    expect(fitsTrimmed.strategy).toBe('fits_trimmed')
+    expect(fitsTrimmed.videoPlaybackRate).toBe(1)
+    expect(fitsTrimmed.audioPlaybackRate).toBe(1)
+
+    // 2. Expands into unused 15s Master handle at 1.00x video / 1.00x audio!
+    const expanded = resolveHybridDubTiming({
+      trimmedPlayableSec: 9,
+      rawMasterDurationSec: 15,
+      dubAudioSec: 12.5,
+    })
+    expect(expanded.strategy).toBe('expand_master_handle')
+    expect(expanded.effectiveTrimOutSec).toBeCloseTo(12.5, 2)
+    expect(expanded.videoPlaybackRate).toBe(1)
+    expect(expanded.audioPlaybackRate).toBe(1)
+
+    // 3. Gently slows video down to >= 0.85x when dub exceeds full 15s handle
+    const slowed = resolveHybridDubTiming({
+      trimmedPlayableSec: 12,
+      rawMasterDurationSec: 12,
+      dubAudioSec: 13.5,
+    })
+    expect(slowed.strategy).toBe('gentle_slow_video')
+    expect(slowed.videoPlaybackRate).toBeGreaterThanOrEqual(HYBRID_DUB_VIDEO_MIN_RATE)
+    expect(slowed.audioPlaybackRate).toBe(1)
+
+    // 4. Uses up to 1.15x audio tempo after hitting 0.85x video floor
+    const audioFit = resolveHybridDubTiming({
+      trimmedPlayableSec: 10,
+      rawMasterDurationSec: 10,
+      dubAudioSec: 13,
+    })
+    expect(audioFit.strategy).toBe('audio_tempo_fit')
+    expect(audioFit.videoPlaybackRate).toBe(HYBRID_DUB_VIDEO_MIN_RATE)
+    expect(audioFit.audioPlaybackRate).toBeLessThanOrEqual(MAX_DUB_AUDIO_PLAYBACK_RATE)
+    expect(audioFit.audioPlaybackRate).toBeGreaterThan(1)
+
+    // 5. Caps audio at 1.15x and flags condensation / push-hold for extreme overflow
+    const overflow = resolveHybridDubTiming({
+      trimmedPlayableSec: 8,
+      rawMasterDurationSec: 8,
+      dubAudioSec: 15,
+    })
+    expect(overflow.strategy).toBe('push_hold_or_condense')
+    expect(overflow.videoPlaybackRate).toBe(HYBRID_DUB_VIDEO_MIN_RATE)
+    expect(overflow.audioPlaybackRate).toBe(MAX_DUB_AUDIO_PLAYBACK_RATE)
+    expect(overflow.needsCondensation).toBe(true)
   })
 })
 
@@ -238,5 +317,134 @@ describe('presentSegmentForShotMethod', () => {
       'https://example.com/thunder.mp3',
       'https://example.com/master-2-bg-stem.mp3',
     ])
+  })
+
+  it('suppresses TTS dialogue echo on regenerated shots, preserves video trims, and includes localized narration', () => {
+    const sceneProduction = {
+      isSegmented: true,
+      targetSegmentDuration: 15,
+      mixerSettingsByLanguage: {
+        es: {
+          preserveBackgroundStem: true,
+          includeSpeechStem: false,
+          languageShotConfigs: {
+            'seg-regen': { method: 'regenerate' as const },
+            'seg-dub': { method: 'double' as const },
+          },
+        },
+      },
+      segments: [
+        {
+          segmentId: 'seg-regen',
+          sequenceIndex: 0,
+          startTime: 0,
+          endTime: 10,
+          videoTrimInSec: 0.5,
+          videoTrimOutSec: 9.5,
+          status: 'COMPLETE' as const,
+          assetType: 'video' as const,
+          activeAssetUrl: 'https://example.com/master-regen.mp4',
+          dialogueLineIds: ['line-1'],
+          references: { characterIds: [], sceneRefIds: [], objectRefIds: [] },
+          takes: [],
+          stemSeparation: {
+            status: 'complete' as const,
+            backgroundStemUrl: 'https://example.com/regen-bg-stem-should-be-suppressed.mp3',
+          },
+          languageVersions: {
+            es: {
+              takes: [
+                {
+                  id: 'es-1',
+                  createdAt: '2026-01-01T00:00:00.000Z',
+                  assetUrl: 'https://example.com/es-regen.mp4',
+                  status: 'COMPLETE' as const,
+                },
+              ],
+              currentTakeId: 'es-1',
+            },
+          },
+        },
+        {
+          segmentId: 'seg-dub',
+          sequenceIndex: 1,
+          startTime: 10,
+          endTime: 22,
+          videoTrimInSec: 0,
+          videoTrimOutSec: 12,
+          status: 'COMPLETE' as const,
+          assetType: 'video' as const,
+          activeAssetUrl: 'https://example.com/master-dub.mp4',
+          dialogueLineIds: ['line-2'],
+          references: { characterIds: [], sceneRefIds: [], objectRefIds: [] },
+          takes: [],
+          stemSeparation: {
+            status: 'complete' as const,
+            backgroundStemUrl: 'https://example.com/dub-bg-stem.mp3',
+          },
+        },
+      ],
+    }
+
+    const scriptScene = {
+      id: 'scene-echo-test',
+      narrationAudio: {
+        es: { url: 'https://example.com/es-narration.mp3', duration: 4.5 },
+      },
+      dialogueAudio: {
+        es: [
+          {
+            lineId: 'line-1',
+            audioUrl: 'https://example.com/es-line-1-should-be-muted.mp3',
+            duration: 5,
+            character: 'ELARA',
+          },
+          {
+            lineId: 'line-2',
+            audioUrl: 'https://example.com/es-line-2-dub.mp3',
+            duration: 6,
+            character: 'MARCUS',
+          },
+        ],
+      },
+    }
+
+    const spec = buildCanonicalSceneRenderSpec({
+      projectId: 'proj-1',
+      sceneId: 'scene-echo-test',
+      sceneNumber: 1,
+      scriptScene,
+      sceneProduction,
+      language: 'es',
+      dubSpeed: 1.5, // Should be clamped to 1.15x!
+    })
+
+    expect(spec).not.toBeNull()
+    // Regenerated shot keeps original embedded audio & trim bounds; TTS & Demucs suppressed!
+    expect(spec!.segments[0].audioSource).toBe('original')
+    expect(spec!.segments[0].videoTrimInSec).toBe(0.5)
+    expect(spec!.segments[0].videoTrimOutSec).toBe(9.5)
+    // Only line-2 (for seg-dub) should appear in dialogue tracks — line-1 suppressed to prevent echo!
+    expect(spec!.audioTracks.dialogue?.map((d) => d.url)).toEqual([
+      'https://example.com/es-line-2-dub.mp3',
+    ])
+    expect(spec!.audioTracks.dialogue?.[0].playbackRate).toBeLessThanOrEqual(1.15)
+    // Demucs background stem kept ONLY for seg-dub, suppressed for seg-regen!
+    expect(spec!.audioTracks.sfx?.map((s) => s.url)).toEqual([
+      'https://example.com/dub-bg-stem.mp3',
+    ])
+    // Localized narration cue included!
+    expect(spec!.audioTracks.narration?.map((n) => n.url)).toEqual([
+      'https://example.com/es-narration.mp3',
+    ])
+  })
+
+  it('supports any of the 14 UI languages as Master stream (e.g. Spanish or zh-CN Master -> English target)', () => {
+    expect(resolveProjectMasterLanguage({ i18n: { sourceLocale: 'es' } })).toBe('es')
+    expect(resolveProjectMasterLanguage({ i18n: { sourceLocale: 'zh-CN' } })).toBe('zh')
+    expect(resolveProjectMasterLanguage({ visionPhase: { masterLanguage: 'ja' } })).toBe('ja')
+    expect(isMasterStreamLanguage('es', 'es')).toBe(true)
+    expect(isMasterStreamLanguage('en', 'es')).toBe(false)
+    expect(isMasterStreamLanguage('zh-CN', 'zh')).toBe(true)
   })
 })

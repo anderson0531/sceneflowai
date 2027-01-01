@@ -52,6 +52,8 @@ export interface ExpressOptions {
   missingFramesOnly?: boolean
   /** When true, skip direction/image; translate + dub dialogue/narration only. */
   dialogueOnly?: boolean
+  /** Optional line IDs to skip during TTS synthesis (e.g. shots scheduled for native clip regeneration). */
+  skipLineIds?: string[]
   /** When true, skip direction and audio phases (frame regen pass). */
   framesOnly?: boolean
   /** Limit image generation to these storyboard slot keys. */

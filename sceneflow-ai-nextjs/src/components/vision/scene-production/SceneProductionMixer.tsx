@@ -148,6 +148,7 @@ import {
 import { Progress } from '@/components/ui/progress'
 import { GroupedLanguageSelector } from '@/components/vision/GroupedLanguageSelector'
 import {
+  isMasterStreamLanguage,
   listLanguageClipVersionOptions,
   resolveLanguageClipPlayback,
   streamLanguageLabel,
@@ -155,15 +156,19 @@ import {
 } from '@/lib/scene/languageClipVersions'
 import {
   AUTO_SLOW_VIDEO_MIN_RATE,
+  HYBRID_DUB_VIDEO_MIN_RATE,
   HYBRID_SLOW_VIDEO_MIN_RATE,
+  MAX_DUB_AUDIO_PLAYBACK_RATE,
   computeDubAudioSpeedForVideo,
   computeSlowVideoRateForDub,
   presentSegmentForShotMethod,
   resolveDubTimingStrategy,
+  resolveHybridDubTiming,
   resolveLanguageShotMethod,
   resolveShotVideoPlaybackRate,
   videoWallDurationSec,
 } from '@/lib/scene/languageShotLocalize'
+import { processWithConcurrency } from '@/lib/utils/concurrent-processor'
 import {
   extractPromptSignageText,
   extractSpokenLineFromPrompt,
@@ -481,6 +486,8 @@ interface SceneProductionMixerProps {
   onGenerateLanguageVersion?: (segment: SceneSegment) => void
   /** Segment ID currently generating a language clip version */
   generatingLanguageClipId?: string | null
+  /** Project Master Stream language (any of the 14 UI languages; defaults to 'en'). */
+  masterLanguage?: string
 }
 
 // ============================================================================
@@ -1491,10 +1498,11 @@ function SegmentBeatVideoControls({
         klingLipsyncEnabled: legacyLipsync,
         hasLanguageClip,
       })
-      acc[m] += 1
+      if (m === 'regenerate') acc.regenerate += 1
+      else acc.double += 1
       return acc
     },
-    { double: 0, lipsync: 0, regenerate: 0 }
+    { double: 0, regenerate: 0 }
   )
 
   const toggleSegment = (segmentId: string) => {
@@ -1578,7 +1586,7 @@ function SegmentBeatVideoControls({
                     {languageLabel || 'Language'} Stream Shot Planner
                   </span>
                   <span className="text-[10px] font-mono text-zinc-400">
-                    Retained Master: {methodCounts.double} · Lip-Sync: {methodCounts.lipsync} · Regenerate: {methodCounts.regenerate}
+                    Dub Master: {methodCounts.double} · Regenerate: {methodCounts.regenerate}
                   </span>
                 </div>
                 <div className="flex items-center gap-1 flex-wrap">
@@ -1623,9 +1631,9 @@ function SegmentBeatVideoControls({
                 </div>
               </div>
               <p className="text-[11px] text-amber-200/90 leading-relaxed">
-                {languageLabel || 'This language'} is often 10–30% longer than the English master.
-                Double retains the master shot and overlays dubbed audio, Lip-sync performs it on the picture, and Regenerate
-                builds a localized clip (dialogue &amp; signage) while unselected shots reuse the master stream.
+                {languageLabel || 'This language'} is often 10–30% longer than the Master stream.
+                <strong className="text-zinc-100"> Dub Master</strong> retains the 15s master shot and fits dubbed audio (15s handle → ≥85% video → ≤1.15× audio cap), while{' '}
+                <strong className="text-zinc-100">Regenerate</strong> builds a native localized 15s clip (on-camera dialogue &amp; optional signage).
               </p>
               {onAutoAlignAllShots && (
                 <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-zinc-800/80">
@@ -1635,29 +1643,29 @@ function SegmentBeatVideoControls({
                   <button
                     type="button"
                     disabled={disabled}
-                    onClick={() => onAutoAlignAllShots('slow-video')}
-                    className="px-2 py-0.5 rounded text-[10px] font-medium bg-cyan-500/15 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-500/25 transition-colors"
-                    title="Slow each shot down to 67%–100% speed (e.g. stretching a 10s clip up to 15s) to match dubbed dialogue duration"
+                    onClick={() => onAutoAlignAllShots('hybrid')}
+                    className="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 border border-amber-500/40 text-amber-200 hover:bg-amber-500/25 transition-colors"
+                    title="Expand 15s master handle first, gently slow video down to 85% floor, and cap audio at 1.15× with optical Push Hold"
                   >
-                    Slow Videos to Fit Dub (≤1.5× / 15s)
+                    15s Hybrid Align (Handle → 85% Video → ≤1.15× Audio)
                   </button>
                   <button
                     type="button"
                     disabled={disabled}
-                    onClick={() => onAutoAlignAllShots('hybrid')}
-                    className="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 border border-amber-500/40 text-amber-200 hover:bg-amber-500/25 transition-colors"
-                    title="Slow video to at most 80% speed (1.25×) and use a 103% Ken Burns Push Hold for any remaining tail"
+                    onClick={() => onAutoAlignAllShots('slow-video')}
+                    className="px-2 py-0.5 rounded text-[10px] font-medium bg-cyan-500/15 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-500/25 transition-colors"
+                    title="Slow each shot down to match dubbed dialogue duration"
                   >
-                    Hybrid (Slow 80% + Push Hold)
+                    Slow Videos to Fit Dub
                   </button>
                   <button
                     type="button"
                     disabled={disabled}
                     onClick={() => onAutoAlignAllShots('audio-speed')}
                     className="px-2 py-0.5 rounded text-[10px] font-medium bg-blue-500/15 border border-blue-500/40 text-blue-200 hover:bg-blue-500/25 transition-colors"
-                    title="Speed up dubbed dialogue audio (up to 1.25×) so it fits inside the natural video clip length"
+                    title="Speed up dubbed dialogue audio (hard-capped at 1.15×) so it fits naturally"
                   >
-                    Fit Dub Audio Speed (≤1.25×)
+                    Fit Dub Audio Speed (≤1.15×)
                   </button>
                   <button
                     type="button"
@@ -1762,36 +1770,30 @@ function SegmentBeatVideoControls({
                     </span>
                   ) : null}
 
-                  {/* Stream Source Status Badge when mixing a non-English stream */}
+                  {/* Stream Source Status Badge when mixing a localized stream */}
                   {languageActive && seg && included && (
                     <span
                       className={cn(
                         'px-1.5 py-0.2 rounded text-[9px] font-mono font-semibold uppercase border',
-                        method === 'double'
+                        method !== 'regenerate'
                           ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300'
-                          : method === 'lipsync'
-                            ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
-                            : langPlayback && !langPlayback.usingMaster
-                              ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200'
-                              : 'bg-violet-500/20 border-violet-500/40 text-violet-200'
+                          : langPlayback && !langPlayback.usingMaster
+                            ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200'
+                            : 'bg-violet-500/20 border-violet-500/40 text-violet-200'
                       )}
                       title={
-                        method === 'double'
+                        method !== 'regenerate'
                           ? 'Retaining original master clip and dubbing audio'
-                          : method === 'lipsync'
-                            ? 'Retaining master clip with Kling lip-sync applied on render'
-                            : langPlayback && !langPlayback.usingMaster
-                              ? `Using localized ${languageCode?.toUpperCase()} regenerated video clip`
-                              : 'Marked for localized regeneration — click Regenerate to build clip'
+                          : langPlayback && !langPlayback.usingMaster
+                            ? `Using localized ${languageCode?.toUpperCase()} regenerated video clip`
+                            : 'Marked for localized regeneration — click Regenerate to build clip'
                       }
                     >
-                      {method === 'double'
-                        ? 'Retained Master (Dub)'
-                        : method === 'lipsync'
-                          ? 'Master + Lip-Sync'
-                          : langPlayback && !langPlayback.usingMaster
-                            ? `Localized (${languageCode?.toUpperCase()} ${currentLangOption?.label ?? 'v1'})`
-                            : 'Needs Regen'}
+                      {method !== 'regenerate'
+                        ? 'Dub Master'
+                        : langPlayback && !langPlayback.usingMaster
+                          ? `Localized (${languageCode?.toUpperCase()} ${currentLangOption?.label ?? 'v1'})`
+                          : 'Needs Regen'}
                     </span>
                   )}
 
@@ -1883,8 +1885,7 @@ function SegmentBeatVideoControls({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1">
                         {([
-                          ['double', 'Double'],
-                          ['lipsync', 'Lip-sync'],
+                          ['double', 'Dub Master'],
                           ['regenerate', 'Regenerate'],
                         ] as const).map(([value, label]) => (
                           <button
@@ -1900,7 +1901,7 @@ function SegmentBeatVideoControls({
                             }}
                             className={cn(
                               'px-2 py-0.5 rounded text-[10px] border transition-colors',
-                              method === value
+                              method === value || (value === 'double' && method !== 'regenerate')
                                 ? 'bg-violet-600/40 border-violet-400/50 text-violet-100'
                                 : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-zinc-200'
                             )}
@@ -1996,9 +1997,9 @@ function SegmentBeatVideoControls({
                                 disabled={disabled}
                                 onClick={() => onAutoAlignShotAudioSpeed(seg.segmentId)}
                                 className="px-1.5 py-0.2 rounded bg-blue-500/15 border border-blue-500/40 text-blue-200 hover:bg-blue-500/25 font-sans text-[9px]"
-                                title="Speed up this shot's dubbed dialogue (up to 1.25×) to fit the video clip"
+                                title="Speed up this shot's dubbed dialogue (hard-capped at 1.15×) to fit the video clip"
                               >
-                                Fit Audio Speed
+                                Fit Audio Speed (≤1.15×)
                               </button>
                             )}
                           </>
@@ -3327,9 +3328,10 @@ export function SceneProductionMixer({
   onScriptChange,
   onGenerateLanguageVersion,
   generatingLanguageClipId,
+  masterLanguage = 'en',
 }: SceneProductionMixerProps) {
   const selectedLanguage = productionTarget.language
-  const isEnglish = selectedLanguage === 'en'
+  const isEnglish = isMasterStreamLanguage(selectedLanguage, masterLanguage)
   const [isGeneratingLanguageAudio, setIsGeneratingLanguageAudio] = useState(false)
   const [isRegeneratingNarration, setIsRegeneratingNarration] = useState(false)
   const [resolution, setResolution] = useState<'720p' | '1080p' | '4K'>('1080p')
@@ -3846,16 +3848,29 @@ export function SceneProductionMixer({
     }
     const langUpper = selectedLanguage.toUpperCase()
     const batchToastId = `mixer-batch-regen-${selectedLanguage}`
-    for (let i = 0; i < regenTargets.length; i += 1) {
-      const seg = regenTargets[i]
-      toast.loading(
-        `Regenerating ${langUpper} clip ${i + 1}/${regenTargets.length} (Shot ${(seg.sequenceIndex ?? i) + 1})…`,
-        { id: batchToastId }
-      )
-      await Promise.resolve(onGenerateLanguageVersion(seg))
-    }
+    let completed = 0
+    toast.loading(
+      `Regenerating ${regenTargets.length} ${langUpper} clip${regenTargets.length > 1 ? 's' : ''} concurrently (up to 3×)…`,
+      { id: batchToastId }
+    )
+    await processWithConcurrency(
+      regenTargets.map((seg, i) => ({
+        id: seg.segmentId,
+        execute: async () => {
+          await Promise.resolve(onGenerateLanguageVersion(seg))
+          completed += 1
+          toast.loading(
+            `Regenerated ${completed}/${regenTargets.length} ${langUpper} clip(s) (Shot ${(seg.sequenceIndex ?? i) + 1})…`,
+            { id: batchToastId }
+          )
+        },
+      })),
+      3,
+      undefined,
+      false
+    )
     toast.success(
-      `Finished regenerating ${regenTargets.length} ${langUpper} clip${regenTargets.length > 1 ? 's' : ''}`,
+      `Finished regenerating ${completed}/${regenTargets.length} ${langUpper} clip${regenTargets.length > 1 ? 's' : ''}`,
       { id: batchToastId }
     )
   }, [
@@ -3915,7 +3930,7 @@ export function SceneProductionMixer({
       const { audioPlaybackRate } = computeDubAudioSpeedForVideo(
         playableSec,
         dubInfo.naturalSec,
-        1.25
+        MAX_DUB_AUDIO_PLAYBACK_RATE
       )
       setDialogueClipConfigs((prev) => {
         const next = { ...prev }
@@ -3958,7 +3973,8 @@ export function SceneProductionMixer({
 
       if (mode === 'slow-video' || mode === 'hybrid') {
         const minRate =
-          mode === 'slow-video' ? AUTO_SLOW_VIDEO_MIN_RATE : HYBRID_SLOW_VIDEO_MIN_RATE
+          mode === 'slow-video' ? AUTO_SLOW_VIDEO_MIN_RATE : HYBRID_DUB_VIDEO_MIN_RATE
+        const audioAdjustments: Record<string, number> = {}
         setLanguageShotConfigs((prev) => {
           const next = { ...prev }
           mixerBeatSegments.forEach((seg) => {
@@ -3967,25 +3983,61 @@ export function SceneProductionMixer({
               measuredSegmentDurations[seg.segmentId]
             )
             const trimWin = resolveVideoTrimWindow(seg, sourceDur)
-            const dubSec = dubAudioBySegmentId[seg.segmentId]?.effectiveSec ?? 0
-            const plan = resolveDubTimingStrategy({
-              trimmedPlayableSec: trimWin.playableSec,
-              rawMasterDurationSec: sourceDur,
-              trimInSec: trimWin.inSec,
-              dubAudioSec: dubSec,
-              minRate,
-            })
-            next[seg.segmentId] = {
-              ...next[seg.segmentId],
-              videoPlaybackRate: plan.videoPlaybackRate,
-              ...(plan.strategy === 'expand_master_handle' || plan.strategy === 'slow_video'
-                ? { videoTrimOutSec: plan.effectiveTrimOutSec }
-                : {}),
+            const dubInfo = dubAudioBySegmentId[seg.segmentId]
+            const dubSec = dubInfo?.naturalSec ?? dubInfo?.effectiveSec ?? 0
+            if (mode === 'hybrid') {
+              const timing = resolveHybridDubTiming({
+                trimmedPlayableSec: trimWin.playableSec,
+                rawMasterDurationSec: sourceDur,
+                trimInSec: trimWin.inSec,
+                dubAudioSec: dubSec,
+                minVideoRate: HYBRID_DUB_VIDEO_MIN_RATE,
+                maxAudioRate: MAX_DUB_AUDIO_PLAYBACK_RATE,
+              })
+              next[seg.segmentId] = {
+                ...next[seg.segmentId],
+                videoPlaybackRate: timing.videoPlaybackRate,
+                ...(timing.strategy !== 'fits_trimmed'
+                  ? { videoTrimOutSec: timing.effectiveTrimOutSec }
+                  : {}),
+              }
+              if (dubInfo?.clipIds.length) {
+                dubInfo.clipIds.forEach((cid) => {
+                  audioAdjustments[cid] = timing.audioPlaybackRate
+                })
+              }
+            } else {
+              const plan = resolveDubTimingStrategy({
+                trimmedPlayableSec: trimWin.playableSec,
+                rawMasterDurationSec: sourceDur,
+                trimInSec: trimWin.inSec,
+                dubAudioSec: dubSec,
+                minRate,
+              })
+              next[seg.segmentId] = {
+                ...next[seg.segmentId],
+                videoPlaybackRate: plan.videoPlaybackRate,
+                ...(plan.strategy === 'expand_master_handle' || plan.strategy === 'slow_video'
+                  ? { videoTrimOutSec: plan.effectiveTrimOutSec }
+                  : {}),
+              }
             }
           })
           return next
         })
         if (mode === 'hybrid') {
+          if (Object.keys(audioAdjustments).length > 0) {
+            setDialogueClipConfigs((prev) => {
+              const next = { ...prev }
+              for (const [cid, rate] of Object.entries(audioAdjustments)) {
+                next[cid] = {
+                  ...(next[cid] || { volume: 1, enabled: true }),
+                  playbackRate: rate,
+                }
+              }
+              return next
+            })
+          }
           setSegmentAudioConfigs((prev) => {
             const next = { ...prev }
             mixerBeatSegments.forEach((seg) => {
@@ -3994,10 +4046,12 @@ export function SceneProductionMixer({
             })
             return next
           })
-          toast.success('Applied Hybrid Dub Alignment (slow video down to 80% + 103% Push Hold)')
+          toast.success(
+            'Applied 15s Hybrid Dub Alignment (Master handle → ≥85% video → ≤1.15× audio + Push Hold)'
+          )
         } else {
           toast.success(
-            'Slowed shot videos (down to 67% / up to 1.5× duration) to match dubbed dialogue'
+            'Slowed shot videos to match dubbed dialogue duration'
           )
         }
         return
@@ -4025,7 +4079,7 @@ export function SceneProductionMixer({
             const { audioPlaybackRate } = computeDubAudioSpeedForVideo(
               playableSec,
               dubInfo.naturalSec,
-              1.25
+              MAX_DUB_AUDIO_PLAYBACK_RATE
             )
             dubInfo.clipIds.forEach((clipId) => {
               next[clipId] = {
@@ -4036,7 +4090,7 @@ export function SceneProductionMixer({
           })
           return next
         })
-        toast.success('Adjusted dubbed dialogue speeds (up to 1.25×) to fit shot video durations')
+        toast.success('Adjusted dubbed dialogue speeds (hard-capped at 1.15×) to fit shot durations')
       }
     },
     [mixerBeatSegments, measuredSegmentDurations, dubAudioBySegmentId]
@@ -4832,8 +4886,7 @@ export function SceneProductionMixer({
         if (
           hasClip &&
           (count > prevCount || next[seg.segmentId]?.method === undefined) &&
-          next[seg.segmentId]?.method !== 'regenerate' &&
-          next[seg.segmentId]?.method !== 'lipsync'
+          next[seg.segmentId]?.method !== 'regenerate'
         ) {
           next[seg.segmentId] = {
             ...next[seg.segmentId],
@@ -5969,44 +6022,8 @@ export function SceneProductionMixer({
     setIsQueueingRender(true)
     
     try {
-      let lipsyncedVideoBySegment: Record<string, string> = {}
-      const lipsyncSegments = serverRenderSegments.filter(
-        (seg) => shotMethodFor(seg.segmentId) === 'lipsync'
-      )
-      if (
-        lipsyncSegments.length > 0 &&
-        selectedLanguage !== 'en' &&
-        productionTarget.streamType === 'video' &&
-        audioTracks.dialogue.enabled
-      ) {
-        const { lipsyncSegmentVideosForLanguage } = await import('@/lib/kling/lipsyncWorkflow')
-        const dialogueBySegment = new Map<string, string>()
-        for (const seg of lipsyncSegments) {
-          const clip = resolvedDialogueClips.find(
-            (c) =>
-              c.url &&
-              c.startTime >= (seg.startTime ?? 0) &&
-              c.startTime < (seg.endTime ?? Number.MAX_SAFE_INTEGER)
-          )
-          if (clip?.url) {
-            dialogueBySegment.set(seg.segmentId, clip.url)
-          }
-        }
-        lipsyncedVideoBySegment = await lipsyncSegmentVideosForLanguage({
-          segments: lipsyncSegments.map((seg) => ({
-            segmentId: seg.segmentId,
-            videoUrl: seg.activeAssetUrl!,
-            dialogueAudioUrl: dialogueBySegment.get(seg.segmentId),
-          })),
-          projectId,
-          sceneId,
-          language: selectedLanguage,
-          durationSeconds: Math.ceil(timelineDuration),
-        })
-      }
-
-      // Build segment data
-      const useStemDubbingPolicy = productionTarget.language !== 'en' && preserveBackgroundStem
+      // Build segment data (clean 2-way model: Dub Master vs Regenerated Localized Clip)
+      const useStemDubbingPolicy = !isEnglish && preserveBackgroundStem
       let runningRenderStartSec = 0
       const segmentData = serverRenderSegments.map((seg, index) => {
         const audioConfig = segmentAudioConfigs[seg.segmentId] || { includeAudio: true, volume: 1.0, postSegmentPause: 0 }
@@ -6046,7 +6063,7 @@ export function SceneProductionMixer({
         return {
           segmentId: seg.segmentId,
           sequenceIndex: seg.sequenceIndex,
-          videoUrl: lipsyncedVideoBySegment[seg.segmentId] || seg.activeAssetUrl!,
+          videoUrl: seg.activeAssetUrl!,
           assetType: (seg.assetType === 'image' ? 'image' : 'video') as 'video' | 'image',
           startTime: segStartTime,
           endTime: segEndTime,
@@ -7148,22 +7165,18 @@ export function SceneProductionMixer({
                                       <span
                                         className={cn(
                                           'px-1 rounded text-[7px] uppercase border',
-                                          m === 'double'
+                                          m !== 'regenerate'
                                             ? 'bg-cyan-500/30 border-cyan-400/50 text-cyan-100'
-                                            : m === 'lipsync'
-                                              ? 'bg-amber-500/30 border-amber-400/50 text-amber-100'
-                                              : !lp.usingMaster
-                                                ? 'bg-emerald-500/30 border-emerald-400/50 text-emerald-100'
-                                                : 'bg-violet-500/30 border-violet-400/50 text-violet-100'
+                                            : !lp.usingMaster
+                                              ? 'bg-emerald-500/30 border-emerald-400/50 text-emerald-100'
+                                              : 'bg-violet-500/30 border-violet-400/50 text-violet-100'
                                         )}
                                       >
-                                        {m === 'double'
-                                          ? 'MASTER'
-                                          : m === 'lipsync'
-                                            ? 'LIP-SYNC'
-                                            : !lp.usingMaster
-                                              ? `${selectedLanguage.toUpperCase()}`
-                                              : 'REGEN'}
+                                        {m !== 'regenerate'
+                                          ? 'DUB'
+                                          : !lp.usingMaster
+                                            ? `${selectedLanguage.toUpperCase()}`
+                                            : 'REGEN'}
                                       </span>
                                     )
                                   })()}

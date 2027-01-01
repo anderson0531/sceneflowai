@@ -38,7 +38,9 @@ import { isCloudRunJobsEnabled } from '@/lib/video/CloudRunJobsService'
 import { getJobStatus, getJobStatusAsync, setJobStatus } from '@/lib/render/jobStatusStore'
 import { getSessionUserId } from '@/lib/auth/sessionUser'
 import {
-  findActiveSceneRenderJobId,
+  countActiveSceneRendersForProject,
+  findActiveSceneRenderForScope,
+  MAX_CONCURRENT_SCENE_RENDERS_PER_PROJECT,
   trackSceneRender,
 } from '@/lib/jobs/sceneRenderJob'
 
@@ -184,9 +186,15 @@ export async function POST(
       audioConfig: body.audioConfig,
     })
     
-    // 1. Authenticate user
-    const session = await getServerSession(authOptions)
-    userId = session?.user?.id || session?.user?.email || undefined
+    // 1. Authenticate user (supports both browser session and authenticated internal workers)
+    const internalSecret = process.env.INTERNAL_JOB_SECRET || 'sceneflow-internal'
+    const isInternalWorker = request.headers.get('x-internal-job') === internalSecret
+    const internalUserId = isInternalWorker
+      ? request.headers.get('x-user-id')?.trim() || undefined
+      : undefined
+
+    const session = isInternalWorker ? null : await getServerSession(authOptions)
+    userId = internalUserId || session?.user?.id || session?.user?.email || undefined
     
     if (!userId) {
       return NextResponse.json(
@@ -203,17 +211,35 @@ export async function POST(
       )
     }
 
-    const accountUserId = await getSessionUserId()
+    const accountUserId = internalUserId || (await getSessionUserId())
+    const targetRenderLanguage = body.audioConfig?.language || 'en'
     if (accountUserId && body.projectId) {
-      const activeId = await findActiveSceneRenderJobId(accountUserId, body.projectId)
-      if (activeId) {
+      const sameScopeActiveId = await findActiveSceneRenderForScope(
+        accountUserId,
+        body.projectId,
+        sceneId,
+        targetRenderLanguage
+      )
+      if (sameScopeActiveId) {
         return NextResponse.json(
           {
-            error: 'A scene render is already running',
+            error: `Scene render is already running for this scene (${targetRenderLanguage})`,
             code: 'SCENE_RENDER_ACTIVE',
-            generationJobId: activeId,
+            generationJobId: sameScopeActiveId,
           },
           { status: 409 }
+        )
+      }
+      const activeCount = await countActiveSceneRendersForProject(accountUserId, body.projectId)
+      if (activeCount >= MAX_CONCURRENT_SCENE_RENDERS_PER_PROJECT) {
+        return NextResponse.json(
+          {
+            error: `Project render concurrency limit (${MAX_CONCURRENT_SCENE_RENDERS_PER_PROJECT}) reached; retry shortly`,
+            code: 'SCENE_RENDER_CONCURRENCY_LIMIT',
+            activeCount,
+            limit: MAX_CONCURRENT_SCENE_RENDERS_PER_PROJECT,
+          },
+          { status: 429, headers: { 'Retry-After': '10' } }
         )
       }
     }

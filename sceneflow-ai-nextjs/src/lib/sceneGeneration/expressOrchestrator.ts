@@ -137,6 +137,10 @@ import { isStoryboardNoCharacterScene } from '../script/sceneClassification'
 import { buildEndFramePrompt, buildStartFramePrompt } from '../scene/deriveSegmentsFromBeats'
 import { ensureLanguageStreamTranslations } from '../storyboard/playerTranslations.server'
 import {
+  isMasterStreamLanguage,
+  resolveProjectMasterLanguage,
+} from '../scene/languageClipVersions'
+import {
   DEFAULT_BLUEPRINT_GEMINI_VOICE,
   DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL,
 } from '../tts/blueprintTtsConstants'
@@ -1025,8 +1029,9 @@ async function runAudioPhase(
       voiceId: DEFAULT_BLUEPRINT_GEMINI_VOICE,
       voiceName: DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL,
     }
+    const masterLanguage = resolveProjectMasterLanguage(project?.metadata)
     const storedTranslations =
-      (language !== 'en' && visionPhase.translations?.[language]) || {}
+      (language !== masterLanguage && visionPhase.translations?.[language]) || {}
 
     const result = await generateSceneAudio({
         projectId: options.projectId,
@@ -1035,6 +1040,8 @@ async function runAudioPhase(
         characters,
         narrationVoice,
         language,
+        sourceLanguage: masterLanguage,
+        ...(options.skipLineIds?.length ? { skipLineIds: options.skipLineIds } : {}),
         storedTranslations: storedTranslations as Record<
           number,
           { narration?: string; dialogue?: string[]; dialogueByLineId?: Record<string, string> }
@@ -3130,10 +3137,16 @@ export async function runExpress(
     }
   }
 
-  if (options.dialogueOnly && options.language && options.language !== 'en') {
+  const masterLanguage = resolveProjectMasterLanguage(project?.metadata)
+  if (
+    options.dialogueOnly &&
+    options.language &&
+    !isMasterStreamLanguage(options.language, masterLanguage)
+  ) {
     try {
       await ensureLanguageStreamTranslations(project, scenes, options.language, sceneIndices, {
         forceRetranslate: !!options.regenerate,
+        sourceLanguage: masterLanguage,
       })
     } catch (transErr: any) {
       console.warn(

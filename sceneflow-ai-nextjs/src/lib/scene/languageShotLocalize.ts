@@ -4,16 +4,27 @@ import type {
   SceneSegment,
 } from '@/components/vision/scene-production/types'
 import {
+  MASTER_STREAM_LANGUAGE,
   presentSegmentForStream,
   resolveLanguageClipPlayback,
 } from '@/lib/scene/languageClipVersions'
 
 export const VIDEO_PLAYBACK_RATE_MIN = 0.5
 export const VIDEO_PLAYBACK_RATE_MAX = 1.5
-/** Default floor for auto-slowing a video clip to match longer dubbed dialogue (0.67x = 1.5x duration, e.g. 10s -> 15s). */
+/** Legacy floor for aggressive slow-down (kept for backward compatibility). */
 export const AUTO_SLOW_VIDEO_MIN_RATE = 0.67
-/** Gentle slow-down floor for hybrid alignment (0.80x = 1.25x duration, e.g. 10s -> 12.5s + optical hold). */
+/** Legacy hybrid floor (kept for backward compatibility). */
 export const HYBRID_SLOW_VIDEO_MIN_RATE = 0.8
+/** Locked gentle slow-down floor for 15s-native hybrid dubbing (0.85x = +17.6% visual headroom). */
+export const HYBRID_DUB_VIDEO_MIN_RATE = 0.85
+/** Locked hard ceiling for dubbed dialogue audio playback speed (never exceed 1.15x). */
+export const MAX_DUB_AUDIO_PLAYBACK_RATE = 1.15
+/** Minimum allowed dubbed audio playback speed. */
+export const MIN_DUB_AUDIO_PLAYBACK_RATE = 0.85
+/** Max optical push-hold tail before flagging a line for semantic condensation. */
+export const MAX_HYBRID_PUSH_HOLD_SEC = 2.5
+
+export type ActiveLanguageShotMethod = 'double' | 'regenerate'
 
 const METHODS: LanguageShotMethod[] = ['double', 'lipsync', 'regenerate']
 
@@ -22,24 +33,47 @@ export function clampVideoPlaybackRate(rate: number | undefined): number {
   return Math.min(VIDEO_PLAYBACK_RATE_MAX, Math.max(VIDEO_PLAYBACK_RATE_MIN, rate))
 }
 
+export function clampDubAudioPlaybackRate(rate: number | undefined): number {
+  if (rate == null || !Number.isFinite(rate) || rate <= 0) return 1
+  return Math.min(MAX_DUB_AUDIO_PLAYBACK_RATE, Math.max(MIN_DUB_AUDIO_PLAYBACK_RATE, rate))
+}
+
 export function isLanguageShotMethod(value: unknown): value is LanguageShotMethod {
   return METHODS.includes(value as LanguageShotMethod)
 }
 
+/** Coerce legacy saved `'lipsync'` entries into the clean 2-way `'double' | 'regenerate'` model. */
+export function normalizeActiveLanguageShotMethod(
+  method: LanguageShotMethod | undefined | null
+): ActiveLanguageShotMethod {
+  return method === 'regenerate' ? 'regenerate' : 'double'
+}
+
 /**
- * Explicit per-shot choice wins. When no explicit choice is set, a shot that
- * already has a generated localized clip defaults to 'regenerate'; otherwise a
- * saved scene-wide Kling switch or legacy lip-sync tier applies before 'double'.
+ * Resolve per-shot localization treatment under the clean 2-way Hybrid model:
+ *   - `'regenerate'`: native target-language video + audio clip
+ *   - `'double'`: retain Master picture + overlay dubbed audio / cached background stem
+ *
+ * Legacy saved `'lipsync'` entries gracefully fall back to `'double'` so older projects
+ * never invoke Kling Lip-Sync or break during rendering.
  */
 export function resolveLanguageShotMethod(args: {
   config?: MixerLanguageShotConfig | null
   klingLipsyncEnabled?: boolean
   legacyLocalizeLipsync?: boolean
   hasLanguageClip?: boolean
+  allowLegacyLipsync?: boolean
 }): LanguageShotMethod {
-  if (isLanguageShotMethod(args.config?.method)) return args.config.method
+  if (isLanguageShotMethod(args.config?.method)) {
+    if (args.config.method === 'lipsync' && !args.allowLegacyLipsync) {
+      return args.hasLanguageClip ? 'regenerate' : 'double'
+    }
+    return args.config.method
+  }
   if (args.hasLanguageClip) return 'regenerate'
-  if (args.klingLipsyncEnabled || args.legacyLocalizeLipsync) return 'lipsync'
+  if (args.allowLegacyLipsync && (args.klingLipsyncEnabled || args.legacyLocalizeLipsync)) {
+    return 'lipsync'
+  }
   return 'double'
 }
 
@@ -91,12 +125,12 @@ export function computeSlowVideoRateForDub(
 
 /**
  * Compute the dubbed dialogue playback rate needed to fit a longer translated line
- * inside the shot's natural 1.0x video duration (up to `maxAudioRate`, default 1.25x).
+ * inside the shot's natural 1.0x video duration, strictly hard-capped at `MAX_DUB_AUDIO_PLAYBACK_RATE` (1.15x).
  */
 export function computeDubAudioSpeedForVideo(
   playableVideoSec: number,
   dubAudioSec: number,
-  maxAudioRate = 1.25
+  maxAudioRate = MAX_DUB_AUDIO_PLAYBACK_RATE
 ): {
   audioPlaybackRate: number
   compressedAudioSec: number
@@ -111,7 +145,7 @@ export function computeDubAudioSpeedForVideo(
       remainingHoldSec: 0,
     }
   }
-  const safeMax = Math.min(1.5, Math.max(1, maxAudioRate))
+  const safeMax = Math.min(MAX_DUB_AUDIO_PLAYBACK_RATE, Math.max(1, maxAudioRate))
   const rawRate = target / playable
   const audioPlaybackRate = Math.min(safeMax, Math.max(1, Math.round(rawRate * 100) / 100))
   const compressedAudioSec = target / audioPlaybackRate
@@ -120,6 +154,154 @@ export function computeDubAudioSpeedForVideo(
     audioPlaybackRate,
     compressedAudioSec,
     remainingHoldSec,
+  }
+}
+
+export type HybridDubTimingStrategy =
+  | 'fits_trimmed'
+  | 'expand_master_handle'
+  | 'gentle_slow_video'
+  | 'audio_tempo_fit'
+  | 'push_hold_or_condense'
+
+export interface HybridDubTimingPlan {
+  strategy: HybridDubTimingStrategy
+  effectiveTrimOutSec: number
+  playableVideoSec: number
+  videoPlaybackRate: number
+  stretchedVideoSec: number
+  audioPlaybackRate: number
+  effectiveAudioSec: number
+  remainingHoldSec: number
+  holdStyle: 'freeze' | 'push'
+  /** True when the dubbed line still exceeds the 15s handle + 0.85x video + 1.15x audio + 2.5s push-hold budget. */
+  needsCondensation: boolean
+  /** Maximum natural spoken duration (seconds) that fits cleanly without condensation. */
+  maxNaturalBudgetSec: number
+}
+
+/**
+ * Locked 15s-native hybrid dubbing timing ladder:
+ *   1. `fits_trimmed`          — 1.00x video, 1.00x audio
+ *   2. `expand_master_handle`  — expand `videoTrimOutSec` into unused 15s Master tail at 1.00x / 1.00x
+ *   3. `gentle_slow_video`     — slow video gently down to 0.85x floor while keeping audio at 1.00x
+ *   4. `audio_tempo_fit`       — apply pitch-preserving `atempo` strictly hard-capped at 1.15x
+ *   5. `push_hold_or_condense` — apply up to 2.5s optical push hold, or flag for targeted condensation
+ */
+export function resolveHybridDubTiming(args: {
+  trimmedPlayableSec: number
+  rawMasterDurationSec: number
+  dubAudioSec: number
+  trimInSec?: number
+  minVideoRate?: number
+  maxAudioRate?: number
+  maxPushHoldSec?: number
+}): HybridDubTimingPlan {
+  const trimIn = Math.max(0, Number.isFinite(args.trimInSec) ? (args.trimInSec as number) : 0)
+  const rawMaster = Math.max(0, Number.isFinite(args.rawMasterDurationSec) ? args.rawMasterDurationSec : 0)
+  const availableFromTrimIn = Math.max(0, rawMaster - trimIn)
+  const trimmedPlayable = Math.max(
+    0,
+    Math.min(
+      availableFromTrimIn || args.trimmedPlayableSec,
+      Number.isFinite(args.trimmedPlayableSec) ? args.trimmedPlayableSec : 0
+    )
+  )
+  const dubSec = Math.max(0, Number.isFinite(args.dubAudioSec) ? args.dubAudioSec : 0)
+  const minVideoRate = Math.min(1, Math.max(HYBRID_DUB_VIDEO_MIN_RATE, args.minVideoRate ?? HYBRID_DUB_VIDEO_MIN_RATE))
+  const maxAudioRate = Math.min(MAX_DUB_AUDIO_PLAYBACK_RATE, Math.max(1, args.maxAudioRate ?? MAX_DUB_AUDIO_PLAYBACK_RATE))
+  const maxPushHoldSec = Math.max(0, args.maxPushHoldSec ?? MAX_HYBRID_PUSH_HOLD_SEC)
+
+  const maxPlayable = Math.max(trimmedPlayable, availableFromTrimIn)
+  const maxStretchedSec = videoWallDurationSec(maxPlayable, minVideoRate)
+  const maxNaturalBudgetSec = Math.round(maxStretchedSec * maxAudioRate * 10) / 10
+
+  // Step 1: Fits inside the current trimmed Master window at 1.00x video & 1.00x audio
+  if (dubSec <= trimmedPlayable || trimmedPlayable <= 0) {
+    return {
+      strategy: 'fits_trimmed',
+      effectiveTrimOutSec: Math.round((trimIn + trimmedPlayable) * 1000) / 1000,
+      playableVideoSec: Math.round(trimmedPlayable * 1000) / 1000,
+      videoPlaybackRate: 1,
+      stretchedVideoSec: Math.round(trimmedPlayable * 1000) / 1000,
+      audioPlaybackRate: 1,
+      effectiveAudioSec: Math.round(dubSec * 1000) / 1000,
+      remainingHoldSec: 0,
+      holdStyle: 'freeze',
+      needsCondensation: false,
+      maxNaturalBudgetSec,
+    }
+  }
+
+  // Step 2: Expand into the unused 15s Master handle at 1.00x video & 1.00x audio
+  if (availableFromTrimIn >= dubSec) {
+    const expandedOut = Math.min(rawMaster, trimIn + dubSec)
+    const playable = expandedOut - trimIn
+    return {
+      strategy: 'expand_master_handle',
+      effectiveTrimOutSec: Math.round(expandedOut * 1000) / 1000,
+      playableVideoSec: Math.round(playable * 1000) / 1000,
+      videoPlaybackRate: 1,
+      stretchedVideoSec: Math.round(playable * 1000) / 1000,
+      audioPlaybackRate: 1,
+      effectiveAudioSec: Math.round(dubSec * 1000) / 1000,
+      remainingHoldSec: 0,
+      holdStyle: 'freeze',
+      needsCondensation: false,
+      maxNaturalBudgetSec,
+    }
+  }
+
+  // Step 3: Gentle video slow-down down to 0.85x floor while keeping audio at natural 1.00x
+  const fullTrimOut = Math.round((trimIn + maxPlayable) * 1000) / 1000
+  if (maxStretchedSec >= dubSec) {
+    const slow = computeSlowVideoRateForDub(maxPlayable, dubSec, minVideoRate)
+    return {
+      strategy: 'gentle_slow_video',
+      effectiveTrimOutSec: fullTrimOut,
+      playableVideoSec: Math.round(maxPlayable * 1000) / 1000,
+      videoPlaybackRate: slow.videoPlaybackRate,
+      stretchedVideoSec: Math.round(slow.stretchedVideoSec * 1000) / 1000,
+      audioPlaybackRate: 1,
+      effectiveAudioSec: Math.round(dubSec * 1000) / 1000,
+      remainingHoldSec: 0,
+      holdStyle: 'freeze',
+      needsCondensation: false,
+      maxNaturalBudgetSec,
+    }
+  }
+
+  // Step 4: Keep video at 0.85x floor and apply subtle pitch-preserving audio tempo up to 1.15x hard cap
+  const audioFit = computeDubAudioSpeedForVideo(maxStretchedSec, dubSec, maxAudioRate)
+  if (audioFit.remainingHoldSec <= 0.05) {
+    return {
+      strategy: 'audio_tempo_fit',
+      effectiveTrimOutSec: fullTrimOut,
+      playableVideoSec: Math.round(maxPlayable * 1000) / 1000,
+      videoPlaybackRate: minVideoRate,
+      stretchedVideoSec: Math.round(maxStretchedSec * 1000) / 1000,
+      audioPlaybackRate: audioFit.audioPlaybackRate,
+      effectiveAudioSec: Math.round(audioFit.compressedAudioSec * 1000) / 1000,
+      remainingHoldSec: 0,
+      holdStyle: 'freeze',
+      needsCondensation: false,
+      maxNaturalBudgetSec,
+    }
+  }
+
+  // Step 5: Graceful optical push-hold up to 2.5s, or flag for targeted semantic condensation
+  return {
+    strategy: 'push_hold_or_condense',
+    effectiveTrimOutSec: fullTrimOut,
+    playableVideoSec: Math.round(maxPlayable * 1000) / 1000,
+    videoPlaybackRate: minVideoRate,
+    stretchedVideoSec: Math.round(maxStretchedSec * 1000) / 1000,
+    audioPlaybackRate: audioFit.audioPlaybackRate,
+    effectiveAudioSec: Math.round(audioFit.compressedAudioSec * 1000) / 1000,
+    remainingHoldSec: audioFit.remainingHoldSec,
+    holdStyle: 'push',
+    needsCondensation: audioFit.remainingHoldSec > maxPushHoldSec,
+    maxNaturalBudgetSec,
   }
 }
 
@@ -233,17 +415,21 @@ export function mergeLanguageShotConfigs(
 }
 
 /**
- * Regenerated shots play their language clip. Double and lip-sync keep the
- * master picture; lip-sync replaces it only at render time.
+ * Regenerated shots play their language clip. Dubbed shots retain the Master picture.
  */
 export function presentSegmentForShotMethod<
   T extends Pick<
     SceneSegment,
     'activeAssetUrl' | 'assetType' | 'status' | 'takes' | 'currentTakeId' | 'languageVersions'
   >,
->(segment: T, language: string | null | undefined, method: LanguageShotMethod): T {
+>(
+  segment: T,
+  language: string | null | undefined,
+  method: LanguageShotMethod,
+  masterLanguage: string = MASTER_STREAM_LANGUAGE
+): T {
   if (method !== 'regenerate') return segment
-  return presentSegmentForStream(segment, language)
+  return presentSegmentForStream(segment, language, masterLanguage)
 }
 
 export function languageShotVideoUrl(
@@ -253,14 +439,15 @@ export function languageShotVideoUrl(
   >,
   language: string,
   method: LanguageShotMethod,
-  lipsyncedVideoBySegment?: Record<string, string>
+  lipsyncedVideoBySegment?: Record<string, string>,
+  masterLanguage: string = MASTER_STREAM_LANGUAGE
 ): string | undefined {
   if (method === 'lipsync') {
     const synced = lipsyncedVideoBySegment?.[segment.segmentId]
     if (synced) return synced
   }
   if (method === 'regenerate') {
-    const playback = resolveLanguageClipPlayback(segment, language)
+    const playback = resolveLanguageClipPlayback(segment, language, masterLanguage)
     if (!playback.usingMaster && playback.url) return playback.url
   }
   return segment.activeAssetUrl || undefined

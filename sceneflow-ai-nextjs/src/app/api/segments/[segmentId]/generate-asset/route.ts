@@ -110,6 +110,7 @@ import {
 import {
   isLanguageClipTarget,
   normalizeStreamLanguage,
+  resolveProjectMasterLanguage,
 } from '@/lib/scene/languageClipVersions'
 import { translateWithVertexAI } from '@/lib/vertexai/translate'
 import {
@@ -410,13 +411,17 @@ export async function POST(
           (!englishLine ||
             normalizeSpokenMatchKey(clientSpoken) !== normalizeSpokenMatchKey(englishLine))
       )
-      const isLangClip = isLanguageClipTarget(clipLanguage)
+      const masterLangKey = resolveProjectMasterLanguage(
+        (cachedProject?.metadata as Record<string, unknown> | undefined) ?? undefined
+      )
+      const isLangClip = isLanguageClipTarget(clipLanguage, masterLangKey)
       if (!isLangClip && !clientHasTranslatedSpoken) {
         if (includeCaptions !== undefined || clientRequestedCaptions) {
           return applyClipCaptionsDirective(compiledPrompt, {
             includeCaptions: effectiveIncludeCaptions,
             spokenLine: englishLine,
-            targetLanguage: 'en',
+            targetLanguage: masterLangKey,
+            masterLanguage: masterLangKey,
             kind: beat.kind,
           })
         }
@@ -536,7 +541,7 @@ export async function POST(
                 const result = await translateWithVertexAI({
                   text: spokenToTranslate,
                   targetLanguage: langKey,
-                  sourceLanguage: 'en',
+                  sourceLanguage: masterLangKey,
                 })
                 if (result.translatedText?.trim()) {
                   resolvedTranslatedSpokenLine =
@@ -546,7 +551,7 @@ export async function POST(
                 const adapted = await translateAndAdaptTimedDialogue({
                   sourceText: englishLine,
                   targetLanguage: langKey,
-                  sourceLanguage: 'en',
+                  sourceLanguage: masterLangKey,
                   targetDurationSeconds,
                 })
                 if (adapted.translatedText?.trim()) {
@@ -599,7 +604,7 @@ export async function POST(
             const result = await translateWithVertexAI({
               text: src,
               targetLanguage: langKey,
-              sourceLanguage: 'en',
+              sourceLanguage: masterLangKey,
             })
             if (result.translatedText?.trim()) {
               resolvedSignageTranslations[src] = preserveSignageCaseAndFormulaStyle(
@@ -628,6 +633,7 @@ export async function POST(
           includeCaptions: effectiveIncludeCaptions,
           spokenLine: englishLine,
           targetLanguage: langKey,
+          masterLanguage: masterLangKey,
           kind: beat.kind,
         })
       }
@@ -643,6 +649,7 @@ export async function POST(
         signageTranslatedText: resolvedSignageTranslatedText,
         signageTranslations: resolvedSignageTranslations,
         targetLanguage: langKey,
+        masterLanguage: masterLangKey,
         includeCaptions: effectiveIncludeCaptions,
         durationSeconds: typeof duration === 'number' && duration > 0 ? duration : undefined,
       })
@@ -1017,7 +1024,10 @@ export async function POST(
     }
 
     if ((genType === 'T2V' || genType === 'I2V') && String(cachedBeat?.kind) !== 'title') {
-      const isLangClip = isLanguageClipTarget(clipLanguage)
+      const masterLangForCaptions = resolveProjectMasterLanguage(
+        (cachedProject?.metadata as Record<string, unknown> | undefined) ?? undefined
+      )
+      const isLangClip = isLanguageClipTarget(clipLanguage, masterLangForCaptions)
       if (effectiveIncludeCaptions) {
         prompt = applyClipCaptionsDirective(prompt, {
           includeCaptions: true,
@@ -1025,7 +1035,8 @@ export async function POST(
             resolvedTranslatedSpokenLine ||
             extractSpokenLineFromPrompt(prompt) ||
             cachedBeat?.line,
-          targetLanguage: isLangClip ? normalizeStreamLanguage(clipLanguage) : 'en',
+          targetLanguage: isLangClip ? normalizeStreamLanguage(clipLanguage) : masterLangForCaptions,
+          masterLanguage: masterLangForCaptions,
           kind: cachedBeat?.kind,
         })
         if (negativePrompt) {
@@ -1041,7 +1052,8 @@ export async function POST(
             resolvedTranslatedSpokenLine ||
             extractSpokenLineFromPrompt(prompt) ||
             cachedBeat?.line,
-          targetLanguage: isLangClip ? normalizeStreamLanguage(clipLanguage) : 'en',
+          targetLanguage: isLangClip ? normalizeStreamLanguage(clipLanguage) : masterLangForCaptions,
+          masterLanguage: masterLangForCaptions,
           kind: cachedBeat?.kind,
         })
         const captionNeg = 'subtitles, captions, burned-in text, on-screen dialogue text'

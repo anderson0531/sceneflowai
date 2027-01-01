@@ -1992,11 +1992,17 @@ export async function runProductionAgentWindowStep(
     }
 
     // =========================================================================
-    // STAGE 4b: LOCALIZE (Multi-Language Translated Audio Tracks)
+    // STAGE 4b: LOCALIZE (Hybrid Multilanguage Stream Build or Audio-Only)
     // =========================================================================
     if (worker.stage === 'localize') {
+      const project = projectForBudget ?? (await Project.findByPk(projectId))
+      const md = ((project?.metadata || {}) as Record<string, any>)
+      const { resolveProjectMasterLanguage, isMasterStreamLanguage } = await import(
+        '@/lib/scene/languageClipVersions'
+      )
+      const masterLang = options.language || resolveProjectMasterLanguage(md)
       const extraLangs = (options.targetLanguages || []).filter(
-        (l) => l && l !== (options.language || 'en').toLowerCase()
+        (l) => l && !isMasterStreamLanguage(l, masterLang)
       )
       const langCursor = worker.localizeLangCursor ?? 0
 
@@ -2009,6 +2015,60 @@ export async function runProductionAgentWindowStep(
         }
         await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
         return { done: false, reason: 'stage_advanced' }
+      }
+
+      // If Full Motion clips are present, dispatch the durable 15s Hybrid Multilanguage Stream Worker
+      // across ALL target languages concurrently (Regenerate on-camera dialogue + Dub V.O./action)!
+      const vpLoc = (md.visionPhase || {}) as Record<string, any>
+      const prodScenes = (vpLoc.production?.scenes || {}) as Record<string, any>
+      const hasFullMotionClips = Object.values(prodScenes).some(
+        (p: any) => Array.isArray(p?.segments) && p.segments.some((s: any) => Boolean(s?.activeAssetUrl))
+      )
+
+      if (hasFullMotionClips && langCursor === 0) {
+        try {
+          const { buildMultilanguagePlan } = await import('@/lib/streams/hybridShotClassifier')
+          const { startMultilanguageStreamJob } = await import(
+            '@/lib/jobs/multilanguageStreamWorker'
+          )
+          const locScenes = resolveStoryboardScenes({
+            script: vpLoc.script,
+            visionPhaseScenes: vpLoc.scenes,
+          }) as Array<Record<string, unknown>>
+          const hybridPlan = buildMultilanguagePlan({
+            projectMetadata: md,
+            scenes: locScenes,
+            sceneProductions: prodScenes,
+            targetLanguages: extraLangs,
+            preset: 'hybrid_cinema',
+            includeSignageRegen: false,
+            resolutionPolicy: 'match_master',
+            missingOnly: options.missingOnly !== false,
+            concurrency: options.concurrency ?? 4,
+            sceneIndices: options.selectedSceneIndices,
+          })
+          if (hybridPlan.targetLanguages.length > 0) {
+            await startMultilanguageStreamJob({
+              userId,
+              projectId,
+              plan: hybridPlan,
+            })
+            worker.telemetry.localizedLanguages = Array.from(
+              new Set([...(worker.telemetry.localizedLanguages || []), ...hybridPlan.targetLanguages])
+            )
+            worker.localizeLangCursor = extraLangs.length
+            worker.inFlightAt = null
+            worker.lastSubtitle = `Dispatched 15s Hybrid Multilanguage Stream build for ${hybridPlan.targetLanguages.map((l) => l.toUpperCase()).join(', ')}`
+            await saveWorkerState(jobId, worker)
+            await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+            return { done: false, reason: 'hybrid_localize_dispatched' }
+          }
+        } catch (hybridErr) {
+          console.warn(
+            '[productionAgentWorker] Hybrid multilanguage dispatch fell back to audio-only:',
+            hybridErr instanceof Error ? hybridErr.message : hybridErr
+          )
+        }
       }
 
       const targetLang = extraLangs[langCursor]!

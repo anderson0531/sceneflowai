@@ -3,15 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { SceneProductionData } from '@/components/vision/scene-production/types'
-import { buildFinalCutClips } from '@/lib/final-cut/useFinalCutClips'
-import { lipsyncSegmentVideosForLanguage } from '@/lib/kling/lipsyncWorkflow'
-import { getKlingCreditsForGeneration } from '@/lib/credits/creditCosts'
 import {
-  appendLocalizedProductionStream,
-  buildSceneDubRenderRequest,
-  collectLipsyncSegmentInputs,
-  readScriptScenesFromProject,
-} from '@/lib/streams/streamLocalize'
+  clampDubAudioPlaybackRate,
+  resolveLanguageShotMethod,
+  type ActiveLanguageShotMethod,
+} from '@/lib/scene/languageShotLocalize'
+import {
+  resolveLanguageClipPlayback,
+  resolveProjectMasterLanguage,
+} from '@/lib/scene/languageClipVersions'
+import { readScriptScenesFromProject } from '@/lib/streams/streamLocalize'
 import {
   getLocalizeState,
   type ProjectStream,
@@ -20,7 +21,6 @@ import {
   type StreamStemMode,
 } from '@/lib/streams/projectStreams'
 import type { FinalCutSelection, ProductionLanguage } from '@/lib/types/finalCut'
-import { stitchFinalCutClips } from '@/lib/streams/stitchFinalCutMaster'
 
 export interface UseStreamLocalizeArgs {
   projectId: string
@@ -42,129 +42,19 @@ export interface UseStreamLocalizeArgs {
   reloadSceneProduction: () => Promise<Record<string, SceneProductionData>>
 }
 
-async function pollSceneRenderJob(sceneId: string, jobId: string): Promise<string> {
-  const maxAttempts = 120
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    await new Promise((r) => setTimeout(r, 5000))
-    const response = await fetch(`/api/scene/${sceneId}/render?jobId=${jobId}`)
-    if (!response.ok) continue
-    const data = await response.json()
-    if (data.status === 'COMPLETED' && data.downloadUrl) {
-      let url = data.downloadUrl as string
-      if (url.includes('storage.googleapis.com')) {
-        url = await reuploadRenderToBlob(url, sceneId)
-      }
-      return url
-    }
-    if (data.status === 'FAILED') {
-      throw new Error(data.error || 'Scene render failed')
-    }
-  }
-  throw new Error('Scene render timed out')
-}
-
-async function reuploadRenderToBlob(gcsUrl: string, sceneId: string): Promise<string> {
-  try {
-    const proxyUrl = `/api/proxy-video?url=${encodeURIComponent(gcsUrl)}`
-    const response = await fetch(proxyUrl)
-    if (!response.ok) return gcsUrl
-    const blob = await response.blob()
-    const filename = `renders/localize-${sceneId}-${Date.now()}.mp4`
-    const file = new File([blob], filename, { type: blob.type || 'video/mp4' })
-    const { upload } = await import('@vercel/blob/client')
-    const uploaded = await upload(filename, file, {
-      access: 'public',
-      handleUploadUrl: '/api/segments/upload-video-url',
-    })
-    return uploaded.url
-  } catch {
-    return gcsUrl
-  }
-}
-
-async function pollStemJob(jobId: string): Promise<'complete' | 'failed'> {
-  const maxAttempts = 120
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    await new Promise((r) => setTimeout(r, 5000))
-    const response = await fetch(`/api/audio/stems?jobId=${encodeURIComponent(jobId)}`)
-    if (!response.ok) continue
-    const data = await response.json()
-    const status = String(data.status || '').toUpperCase()
-    if (status === 'COMPLETED') return 'complete'
-    if (status === 'FAILED') throw new Error(data.error || 'Stem separation failed')
-  }
-  throw new Error('Stem separation timed out')
-}
-
-async function ensureSegmentStems(args: {
-  projectId: string
-  sceneId: string
-  segments: Array<{ segmentId: string; activeAssetUrl?: string | null; stemSeparation?: { backgroundStemUrl?: string; status?: string } }>
-  onProgress?: (segmentId: string, index: number, total: number) => void
-}): Promise<string[]> {
-  const pending = args.segments.filter(
-    (seg) =>
-      !!seg.activeAssetUrl &&
-      !seg.stemSeparation?.backgroundStemUrl &&
-      seg.stemSeparation?.status !== 'complete'
-  )
-  const jobIds: string[] = []
-  let idx = 0
-  for (const seg of pending) {
-    args.onProgress?.(seg.segmentId, idx, pending.length)
-    const response = await fetch('/api/audio/stems', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        projectId: args.projectId,
-        sceneId: args.sceneId,
-        segmentId: seg.segmentId,
-        sourceAudioUrl: seg.activeAssetUrl,
-      }),
-    })
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}))
-      console.warn('[StreamLocalize] Stem enqueue failed:', err.error || response.status)
-      idx += 1
-      continue
-    }
-    const data = await response.json()
-    if (data.jobId) jobIds.push(data.jobId)
-    idx += 1
-  }
-  for (const jobId of jobIds) {
-    await pollStemJob(jobId)
-  }
-  return jobIds
-}
-
-function estimateLipsyncCredits(
-  script: unknown,
-  sceneProductionState: Record<string, SceneProductionData>,
-  language: string,
-  legacyLocalizeLipsync: boolean
-): number {
-  const scenes = readScriptScenesFromProject(script)
-  let total = 0
-  for (const { sceneId, scene } of scenes) {
-    const prod = sceneProductionState[sceneId]
-    if (!prod) continue
-    const inputs = collectLipsyncSegmentInputs(scene, prod, language, { legacyLocalizeLipsync })
-    for (const input of inputs) {
-      total += getKlingCreditsForGeneration({
-        operation: 'lipsync',
-        durationSeconds: input.audioDurationSeconds ?? 10,
-        quality: 'pro',
-      })
-    }
-  }
-  return total
+export interface DurableLocalizeJobStatus {
+  id: string
+  status: string
+  progress: number
+  stage: string
+  subtitle: string
+  error?: string | null
+  targetLanguages: string[]
+  streamUrlsByLanguage?: Record<string, string>
 }
 
 export function useStreamLocalize({
   projectId,
-  projectTitle,
   script,
   metadata,
   stream,
@@ -172,18 +62,26 @@ export function useStreamLocalize({
   sceneProductionState,
   finalCutSelection,
   onSaveStreams,
-  onPersistSceneProduction,
   reloadSceneProduction,
 }: UseStreamLocalizeArgs) {
   const [running, setRunning] = useState(false)
-  const [localizeDraft, setLocalizeDraft] = useState<StreamLocalizeState>(() =>
-    getLocalizeState(stream)
-  )
-  const runningLocalizeRef = useRef<StreamLocalizeState>(getLocalizeState(stream))
+  const [activeJob, setActiveJob] = useState<DurableLocalizeJobStatus | null>(null)
+  const [localizeDraft, setLocalizeDraft] = useState<StreamLocalizeState>(() => {
+    const initial = getLocalizeState(stream)
+    return {
+      ...initial,
+      speed: clampDubAudioPlaybackRate(initial.speed),
+    }
+  })
+  const runningLocalizeRef = useRef<StreamLocalizeState>(localizeDraft)
 
   useEffect(() => {
     if (running) return
-    setLocalizeDraft(getLocalizeState(stream))
+    const next = getLocalizeState(stream)
+    setLocalizeDraft({
+      ...next,
+      speed: clampDubAudioPlaybackRate(next.speed),
+    })
   }, [
     running,
     stream.localize?.updatedAt,
@@ -193,11 +91,50 @@ export function useStreamLocalize({
     stream.localize?.status,
   ])
 
+  // Check if a durable server-side multilanguage job is already running for this project/language
+  useEffect(() => {
+    let cancelled = false
+    const checkStatus = async () => {
+      try {
+        const res = await fetch(
+          `/api/streams/localize/status?projectId=${encodeURIComponent(projectId)}`,
+          { credentials: 'include' }
+        )
+        if (!res.ok || cancelled) return
+        const data = (await res.json()) as { job?: any }
+        const job = data.job
+        if (!job || cancelled) return
+        const langs: string[] = Array.isArray(job.targetLanguages) ? job.targetLanguages : []
+        if (langs.length > 0 && !langs.includes(stream.language)) return
+        setActiveJob({
+          id: job.id,
+          status: job.status,
+          progress: job.progress ?? 0,
+          stage: job.stage ?? 'translate',
+          subtitle: job.subtitle ?? '',
+          error: job.error ?? null,
+          targetLanguages: langs,
+          streamUrlsByLanguage: job.telemetry?.streamUrlsByLanguage ?? job.result?.streamUrlsByLanguage,
+        })
+        if (job.status === 'queued' || job.status === 'processing') {
+          setRunning(true)
+        }
+      } catch {
+        // Ignore transient status fetch failures
+      }
+    }
+    void checkStatus()
+    return () => {
+      cancelled = true
+    }
+  }, [projectId, stream.language])
+
   const persistStreamLocalize = useCallback(
     async (patch: Partial<StreamLocalizeState>) => {
       const mergedLocalize: StreamLocalizeState = {
         ...runningLocalizeRef.current,
         ...patch,
+        speed: clampDubAudioPlaybackRate(patch.speed ?? runningLocalizeRef.current.speed),
         updatedAt: new Date().toISOString(),
       }
       runningLocalizeRef.current = mergedLocalize
@@ -215,246 +152,220 @@ export function useStreamLocalize({
     [allStreams, onSaveStreams, stream]
   )
 
-  const updateSceneStatus = useCallback(
-    async (
-      sceneId: string,
-      scenePatch: { status: string; mp4Url?: string; jobId?: string; error?: string },
-      globalPatch?: Partial<StreamLocalizeState>
-    ) => {
-      const sceneStatuses = {
-        ...(runningLocalizeRef.current.sceneStatuses || {}),
-        [sceneId]: scenePatch,
-      }
-      await persistStreamLocalize({ ...globalPatch, sceneStatuses })
-    },
-    [persistStreamLocalize]
-  )
-
   const setDraft = useCallback((patch: Partial<StreamLocalizeState>) => {
-    setLocalizeDraft((prev) => ({ ...prev, ...patch }))
+    setLocalizeDraft((prev) => ({
+      ...prev,
+      ...patch,
+      speed: clampDubAudioPlaybackRate(patch.speed ?? prev.speed),
+    }))
   }, [])
 
   const saveDraftSettings = useCallback(async () => {
     await persistStreamLocalize({
-      mode: localizeDraft.mode,
-      speed: localizeDraft.speed,
+      mode: 'dub',
+      speed: clampDubAudioPlaybackRate(localizeDraft.speed),
       stemMode: localizeDraft.stemMode,
     })
-  }, [localizeDraft.mode, localizeDraft.speed, localizeDraft.stemMode, persistStreamLocalize])
+  }, [localizeDraft.speed, localizeDraft.stemMode, persistStreamLocalize])
 
-  const estimatedLipsyncCredits = estimateLipsyncCredits(
-    script,
-    sceneProductionState,
-    stream.language,
-    localizeDraft.mode === 'lipsync'
-  )
+  // Poll durable server job while active
+  useEffect(() => {
+    if (!activeJob || (activeJob.status !== 'queued' && activeJob.status !== 'processing')) {
+      return
+    }
+    let stopped = false
+    const timer = setInterval(async () => {
+      if (stopped) return
+      try {
+        const res = await fetch(
+          `/api/streams/localize/status?jobId=${encodeURIComponent(activeJob.id)}`,
+          { credentials: 'include' }
+        )
+        if (!res.ok || stopped) return
+        const data = (await res.json()) as { job?: any }
+        const job = data.job
+        if (!job || stopped) return
+
+        const nextStatus: DurableLocalizeJobStatus = {
+          id: job.id,
+          status: job.status,
+          progress: job.progress ?? 0,
+          stage: job.stage ?? 'translate',
+          subtitle: job.subtitle ?? '',
+          error: job.error ?? null,
+          targetLanguages: job.targetLanguages ?? [],
+          streamUrlsByLanguage: job.telemetry?.streamUrlsByLanguage ?? job.result?.streamUrlsByLanguage,
+        }
+        setActiveJob(nextStatus)
+
+        if (job.status === 'completed') {
+          setRunning(false)
+          const masterUrl = nextStatus.streamUrlsByLanguage?.[stream.language]
+          await reloadSceneProduction()
+          if (masterUrl) {
+            const renderedAt = new Date().toISOString()
+            const mergedLocalize: StreamLocalizeState = {
+              ...runningLocalizeRef.current,
+              mode: 'dub',
+              status: 'ready',
+              error: undefined,
+              updatedAt: renderedAt,
+            }
+            runningLocalizeRef.current = mergedLocalize
+            const selection: FinalCutSelection = {
+              ...finalCutSelection,
+              format: 'full-video',
+              language: stream.language as ProductionLanguage,
+              presetId: 'all-video',
+            }
+            const nextStream: ProjectStream = {
+              ...stream,
+              localize: mergedLocalize,
+              status: 'ready',
+              mp4Url: masterUrl,
+              renderedAt,
+              format: 'full-video',
+              finalCutSnapshot: selection,
+            }
+            const updated = allStreams.map((s) =>
+              s.language === stream.language ? nextStream : s
+            )
+            await onSaveStreams(updated, { exportedVideoUrl: masterUrl })
+            setLocalizeDraft(mergedLocalize)
+          }
+          toast.success(`${stream.language.toUpperCase()} localized stream is ready`)
+        } else if (job.status === 'failed' || job.status === 'cancelled') {
+          setRunning(false)
+          await persistStreamLocalize({
+            status: 'error',
+            error: job.error || 'Localization job failed',
+          })
+          toast.error(job.error || 'Localization job failed')
+        }
+      } catch {
+        // Keep polling on transient network error
+      }
+    }, 4500)
+
+    return () => {
+      stopped = true
+      clearInterval(timer)
+    }
+  }, [
+    activeJob,
+    allStreams,
+    finalCutSelection,
+    onSaveStreams,
+    persistStreamLocalize,
+    reloadSceneProduction,
+    stream,
+  ])
 
   const runLocalize = useCallback(async () => {
     if (running) return
     setRunning(true)
-    runningLocalizeRef.current = getLocalizeState(stream)
+    runningLocalizeRef.current = localizeDraft
 
-    const mode = localizeDraft.mode
-    const speed = localizeDraft.speed
-    const stemMode = localizeDraft.stemMode
     const language = stream.language
-    const legacyLocalizeLipsync = mode === 'lipsync'
-    const toastId = toast.loading(`Localizing ${language}…`)
+    const speed = clampDubAudioPlaybackRate(localizeDraft.speed)
+    const stemMode = localizeDraft.stemMode
+    const masterLanguage = resolveProjectMasterLanguage(
+      (metadata as Record<string, unknown> | undefined) ?? undefined
+    )
+    const toastId = toast.loading(`Starting cloud hybrid build for ${language.toUpperCase()}…`)
 
     try {
       await persistStreamLocalize({
-        mode,
+        mode: 'dub',
         speed,
         stemMode,
         status: 'preparing',
         error: undefined,
-        sceneStatuses: {},
       })
 
-      let productionState = { ...sceneProductionState }
+      // Collect current 2-way Mixer shot choices ('regenerate' | 'double') across scenes
+      const shotMethodOverrides: Record<string, ActiveLanguageShotMethod> = {}
+      const signageOverrides: Record<string, string> = {}
       const scriptScenes = readScriptScenesFromProject(script)
-
-      if (stemMode === 'keep-background') {
-        await persistStreamLocalize({ status: 'preparing' })
-        for (const { sceneId } of scriptScenes) {
-          const prod = productionState[sceneId]
-          if (!prod?.segments?.length) continue
-          await updateSceneStatus(sceneId, { status: 'preparing-stems' })
-          await ensureSegmentStems({
-            projectId,
-            sceneId,
-            segments: prod.segments,
-          })
+      for (const { sceneId } of scriptScenes) {
+        const prod = sceneProductionState[sceneId]
+        if (!prod) continue
+        const langMixer = prod.mixerSettingsByLanguage?.[language]
+        const shotConfigs = langMixer?.languageShotConfigs || {}
+        for (const seg of prod.segments || []) {
+          const cfg = shotConfigs[seg.segmentId]
+          const hasLangClip = !resolveLanguageClipPlayback(seg, language, masterLanguage).usingMaster
+          shotMethodOverrides[seg.segmentId] = resolveLanguageShotMethod({
+            config: cfg,
+            hasLanguageClip: hasLangClip,
+          }) as ActiveLanguageShotMethod
+          if (cfg?.signageText?.trim()) {
+            signageOverrides[seg.segmentId] = cfg.signageText.trim()
+          }
         }
-        productionState = await reloadSceneProduction()
       }
 
-      await persistStreamLocalize({ status: 'rendering' })
-
-      for (const { sceneId, scene, sceneNumber } of scriptScenes) {
-        const prod = productionState[sceneId]
-        if (!prod) {
-          await updateSceneStatus(sceneId, { status: 'skipped', error: 'No production data' })
-          continue
-        }
-
-        let lipsyncedVideoBySegment: Record<string, string> | undefined
-        const inputs = collectLipsyncSegmentInputs(scene, prod, language, {
-          legacyLocalizeLipsync,
-        })
-        if (inputs.length > 0) {
-          await updateSceneStatus(sceneId, { status: 'lipsyncing' })
-          lipsyncedVideoBySegment = await lipsyncSegmentVideosForLanguage({
-            segments: inputs,
-            projectId,
-            sceneId,
-            language,
-            onProgress: (segmentId) => {
-              void updateSceneStatus(sceneId, { status: `lipsyncing:${segmentId}` })
-            },
-          })
-        }
-
-        const renderBody = buildSceneDubRenderRequest({
+      const res = await fetch('/api/streams/localize/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
           projectId,
-          sceneId,
-          sceneNumber,
-          scriptScene: scene,
-          sceneProduction: prod,
-          language,
-          speed,
-          stemMode,
-          lipsyncedVideoBySegment,
-          legacyLocalizeLipsync,
-        })
-        if (!renderBody) {
-          await updateSceneStatus(sceneId, { status: 'skipped', error: 'No video segments' })
-          continue
-        }
-
-        await updateSceneStatus(sceneId, { status: 'rendering' })
-        const renderRes = await fetch(`/api/scene/${sceneId}/render`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(renderBody),
-        })
-        if (!renderRes.ok) {
-          const err = await renderRes.json().catch(() => ({}))
-          throw new Error(err.error || `Scene ${sceneId} render failed`)
-        }
-        const { jobId } = await renderRes.json()
-        await updateSceneStatus(sceneId, { status: 'rendering', jobId })
-        const mp4Url = await pollSceneRenderJob(sceneId, jobId)
-
-        onPersistSceneProduction(sceneId, (current) => {
-          if (!current) return current
-          const streams = appendLocalizedProductionStream(
-            current.productionStreams || [],
-            language,
-            mp4Url
-          )
-          return { ...current, productionStreams: streams }
-        })
-        await updateSceneStatus(sceneId, { status: 'complete', mp4Url, jobId })
-      }
-
-      productionState = await reloadSceneProduction()
-
-      await persistStreamLocalize({ status: 'stitching' })
-      const selection: FinalCutSelection = {
-        ...finalCutSelection,
-        format: 'full-video',
-        language: language as ProductionLanguage,
-        presetId: 'all-video',
-      }
-      const projectLike = {
-        id: projectId,
-        metadata: {
-          ...(typeof metadata === 'object' && metadata ? metadata : {}),
-          visionPhase: {
-            ...((metadata as { visionPhase?: Record<string, unknown> } | null)?.visionPhase || {}),
-            production: {
-              scenes: productionState,
-            },
-          },
-        },
-        script:
-          (script as { script?: { scenes?: unknown } } | undefined)?.script ??
-          (script as { scenes?: unknown } | undefined),
-      }
-      const clips = buildFinalCutClips({ project: projectLike, selection })
-      const readyClips = clips.filter((c) => c.status === 'ready' && c.url)
-      if (readyClips.length === 0) {
-        throw new Error('No localized scene clips available for master stitch')
-      }
-
-      const masterUrl = await stitchFinalCutClips({
-        projectId,
-        filenameLabel: `${projectTitle || projectId}-${language}-localized`,
-        clips: readyClips,
-        onProgress: (message) => toast.loading(message, { id: toastId }),
+          targetLanguages: [language],
+          preset: 'hybrid_cinema',
+          resolutionPolicy: 'match_master',
+          missingOnly: true,
+          concurrency: 4,
+          shotMethodOverrides,
+          signageOverrides,
+        }),
       })
 
-      const renderedAt = new Date().toISOString()
-      const mergedLocalize: StreamLocalizeState = {
-        ...runningLocalizeRef.current,
-        mode,
-        speed,
-        stemMode,
-        status: 'ready',
-        error: undefined,
-        updatedAt: renderedAt,
+      const data = (await res.json().catch(() => ({}))) as {
+        jobId?: string
+        dispatchedVia?: string
+        error?: string
       }
-      runningLocalizeRef.current = mergedLocalize
-      const nextStream: ProjectStream = {
-        ...stream,
-        localize: mergedLocalize,
-        status: 'ready',
-        mp4Url: masterUrl,
-        renderedAt,
-        format: 'full-video',
-        finalCutSnapshot: selection,
+      if (!res.ok || !data.jobId) {
+        throw new Error(data.error || `Failed to start cloud localization (HTTP ${res.status})`)
       }
-      const updated = allStreams.map((s) =>
-        s.language === stream.language ? nextStream : s
-      )
-      await onSaveStreams(updated, { exportedVideoUrl: masterUrl })
-      setLocalizeDraft(mergedLocalize)
 
-      toast.success(`${language} localized master ready`, { id: toastId })
+      setActiveJob({
+        id: data.jobId,
+        status: 'processing',
+        progress: 5,
+        stage: 'stems',
+        subtitle: 'Queued autonomous server build (safe to close tab)',
+        targetLanguages: [language],
+      })
+      await persistStreamLocalize({ status: 'rendering' })
+      toast.success(
+        `Cloud build started for ${language.toUpperCase()} — runs concurrently in the background.`,
+        { id: toastId }
+      )
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Localization failed'
       await persistStreamLocalize({ status: 'error', error: message })
       toast.error(message, { id: toastId })
-    } finally {
       setRunning(false)
     }
   }, [
-    allStreams,
-    finalCutSelection,
-    localizeDraft.mode,
-    localizeDraft.speed,
-    localizeDraft.stemMode,
+    localizeDraft,
     metadata,
-    onPersistSceneProduction,
-    onSaveStreams,
     persistStreamLocalize,
     projectId,
-    projectTitle,
-    reloadSceneProduction,
     running,
     sceneProductionState,
     script,
-    stream,
-    updateSceneStatus,
+    stream.language,
   ])
 
   const setMode = useCallback(
-    (mode: StreamLocalizeMode) => setDraft({ mode }),
+    (_mode: StreamLocalizeMode) => setDraft({ mode: 'dub' }),
     [setDraft]
   )
   const setSpeed = useCallback(
-    (speed: number) => setDraft({ speed }),
+    (speed: number) => setDraft({ speed: clampDubAudioPlaybackRate(speed) }),
     [setDraft]
   )
   const setStemMode = useCallback(
@@ -464,11 +375,12 @@ export function useStreamLocalize({
 
   return {
     running,
+    activeJob,
     localizeDraft,
     setDraft,
     saveDraftSettings,
     runLocalize,
-    estimatedLipsyncCredits,
+    estimatedLipsyncCredits: 0,
     setMode,
     setSpeed,
     setStemMode,

@@ -4,6 +4,10 @@
  */
 
 import { getLanguageName } from '@/constants/languages'
+import {
+  MASTER_STREAM_LANGUAGE,
+  normalizeStreamLanguage,
+} from '@/lib/scene/languageClipVersions'
 import { parsePerformanceCue } from '@/lib/scene/performanceCues'
 import {
   analyzeDialogueCadence,
@@ -322,14 +326,17 @@ function injectSignageModelInstruction(
   prompt: string,
   translatedSignageList: string[],
   targetLanguage?: string | null,
-  hasUnquotedSignageSurface?: boolean
+  hasUnquotedSignageSurface?: boolean,
+  masterLanguage: string | null | undefined = MASTER_STREAM_LANGUAGE
 ): string {
   const cleanList = translatedSignageList
     .map((item) => item.replace(/"/g, "'").trim())
     .filter(Boolean)
   const langCode = targetLanguage?.trim()
+  const masterCode = normalizeStreamLanguage(masterLanguage)
+  const normalizedTarget = langCode ? normalizeStreamLanguage(langCode) : ''
   const langName =
-    langCode && langCode.toLowerCase() !== 'en' ? getLanguageName(langCode) : undefined
+    langCode && normalizedTarget !== masterCode ? getLanguageName(langCode) : undefined
 
   let directive = ''
   if (cleanList.length > 0) {
@@ -379,6 +386,7 @@ export function applyClipCaptionsDirective(
     includeCaptions?: boolean
     spokenLine?: string | null
     targetLanguage?: string | null
+    masterLanguage?: string | null
     kind?: string | null
   }
 ): string {
@@ -389,8 +397,10 @@ export function applyClipCaptionsDirective(
 
   const includeCaptions = options?.includeCaptions === true
   const langCode = options?.targetLanguage?.trim()
+  const masterCode = normalizeStreamLanguage(options?.masterLanguage)
+  const normalizedTarget = langCode ? normalizeStreamLanguage(langCode) : ''
   const langName =
-    langCode && langCode.toLowerCase() !== 'en' ? getLanguageName(langCode) : undefined
+    langCode && normalizedTarget !== masterCode ? getLanguageName(langCode) : undefined
   const rawSpoken = options?.spokenLine?.trim() || ''
   const cleanSpoken = cleanSpokenLineText(rawSpoken) || rawSpoken
   const quotedSpoken = cleanSpoken ? quotedSpokenLine(cleanSpoken) : ''
@@ -466,7 +476,7 @@ export function recomputeLocalizedSpeechWindow(
   const estSpokenSec = Math.max(2.5, Math.ceil((syllables / avgSylPerSec) * 1.1))
 
   // Detect existing timed speech window & closing hold (e.g., `2s–10s (Dialogue & Action):` + `10s–15s (End frame):`)
-  const endFrameMatch = prompt.match(/\b(\d+)s[–-](\d+)s\s*\((?:End frame|Reaction & Settle|Silent reaction)\):/i)
+  const endFrameMatch = prompt.match(/\b(\d+)s[–-](\d+)s\s*\((?:End frame|Reaction & Settle|Silent reaction|Emotional settle)\):/i)
   const totalSec =
     (typeof clipDurationSec === 'number' && clipDurationSec >= 8 ? Math.round(clipDurationSec) : null) ??
     (endFrameMatch ? parseInt(endFrameMatch[2], 10) : null)
@@ -480,7 +490,7 @@ export function recomputeLocalizedSpeechWindow(
     `2s–${newSpeechEndSec}s ($1):`
   )
   updated = updated.replace(
-    /\b\d+s[–-]\d+s\s*\((End frame|Reaction & Settle|Silent reaction)\):/i,
+    /\b\d+s[–-]\d+s\s*\((End frame|Reaction & Settle|Silent reaction|Emotional settle)\):/i,
     `${newSpeechEndSec}s–${totalSec}s ($1):`
   )
   updated = updated.replace(
@@ -505,6 +515,7 @@ export function composeLanguageClipPrompt(args: {
   signageTranslatedText?: string | null
   signageTranslations?: Record<string, string> | null
   targetLanguage?: string | null
+  masterLanguage?: string | null
   includeCaptions?: boolean
   durationSeconds?: number | null
 }): { prompt: string; guidePrompt?: string } {
@@ -581,16 +592,18 @@ export function composeLanguageClipPrompt(args: {
     prompt,
     appliedSignageTranslations,
     args.targetLanguage,
-    hasUnquotedSignageSurface
+    hasUnquotedSignageSurface,
+    args.masterLanguage
   )
 
-  const isNonEnglishTarget = Boolean(
-    args.targetLanguage && args.targetLanguage.trim().toLowerCase() !== 'en'
+  const masterCode = normalizeStreamLanguage(args.masterLanguage)
+  const isNonMasterTarget = Boolean(
+    args.targetLanguage && normalizeStreamLanguage(args.targetLanguage) !== masterCode
   )
   const shouldApplyCaptionDirective =
     kind !== 'title' &&
     (args.includeCaptions !== undefined ||
-      (isNonEnglishTarget &&
+      (isNonMasterTarget &&
         (speakInPicture ||
           Boolean(translated) ||
           appliedSignageTranslations.length > 0 ||
@@ -600,6 +613,7 @@ export function composeLanguageClipPrompt(args: {
       includeCaptions: args.includeCaptions === true,
       spokenLine: translated || cleanEnglish,
       targetLanguage: args.targetLanguage,
+      masterLanguage: args.masterLanguage,
       kind,
     })
   }

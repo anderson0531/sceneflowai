@@ -24118,6 +24118,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       <MultilanguageAgentDialog
         open={multilanguageAgentOpen}
         onOpenChange={setMultilanguageAgentOpen}
+        projectId={projectId}
+        projectMetadata={project?.metadata as Record<string, unknown> | undefined}
         scenes={script?.script?.scenes || []}
         sceneProductionState={sceneProductionState}
         streams={projectStreams}

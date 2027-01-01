@@ -57,6 +57,8 @@ export interface BuildBeatVideoClipsArgs {
   >
   includeClipCaptions?: boolean
   streamLanguage?: string | null
+  /** Project's Master stream language (defaults to 'en' when omitted). */
+  masterLanguage?: string | null
   sceneIndex?: number
   scenes?: Array<Record<string, unknown> | null | undefined>
   sceneTranslations?: Record<string, Record<number, StoredSceneLines>>
@@ -84,6 +86,7 @@ export function buildBeatVideoClips({
   languageShotConfigs,
   includeClipCaptions,
   streamLanguage,
+  masterLanguage,
   sceneIndex,
   scenes,
   sceneTranslations,
@@ -91,7 +94,8 @@ export function buildBeatVideoClips({
   videoSourceMethod,
 }: BuildBeatVideoClipsArgs): BeatVideoClip[] {
   const sceneRecord = scene ?? null
-  const isLangStream = isLanguageClipTarget(streamLanguage)
+  const masterLangKey = normalizeStreamLanguage(masterLanguage)
+  const isLangStream = isLanguageClipTarget(streamLanguage, masterLangKey)
   const langKey = isLangStream ? normalizeStreamLanguage(streamLanguage) : ''
   const allBeats = getSceneBeats(sceneRecord)
   const beats = allBeats.filter((beat) => !isBeatExcluded(beat))
@@ -264,13 +268,14 @@ export function buildBeatVideoClips({
           isExcerpt,
         })
       }
+      // 15s Omni clips allow up to 14s spoken window (default 13.5s) without legacy 10s clamping
       const targetDurationSeconds = Math.min(
-        10,
+        14,
         Math.max(
           3,
           typeof beat.durationSeconds === 'number' && beat.durationSeconds > 0
             ? beat.durationSeconds
-            : 10
+            : 13.5
         )
       )
       if (
@@ -344,6 +349,7 @@ export function buildBeatVideoClips({
           signageTranslatedText,
           signageTranslations,
           targetLanguage: langKey,
+          masterLanguage: masterLangKey,
           includeCaptions,
         })
         if (composed.prompt) {
@@ -361,6 +367,7 @@ export function buildBeatVideoClips({
           includeCaptions,
           spokenLine: englishLine,
           targetLanguage: langKey,
+          masterLanguage: masterLangKey,
           kind: beat.kind,
         })
       }
@@ -368,7 +375,8 @@ export function buildBeatVideoClips({
       displayPrompt = applyClipCaptionsDirective(displayPrompt, {
         includeCaptions,
         spokenLine: beat.line,
-        targetLanguage: 'en',
+        targetLanguage: masterLangKey,
+        masterLanguage: masterLangKey,
         kind: beat.kind,
       })
     }

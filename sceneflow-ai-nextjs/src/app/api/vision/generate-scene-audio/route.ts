@@ -62,6 +62,10 @@ import {
   recordProviderRunFinish,
   recordProviderRunStart,
 } from '@/lib/credits/meteredGateway'
+import {
+  normalizeStreamLanguage,
+  resolveProjectMasterLanguage,
+} from '@/lib/scene/languageClipVersions'
 
 export const maxDuration = 180
 export const runtime = 'nodejs'
@@ -138,6 +142,10 @@ interface AudioGenerationRequest {
   /** Optional character id for the line (NARRATOR resolves to 'narrator'). */
   characterId?: string
   language?: string // Target language for TTS (default: 'en')
+  /** Optional master/source language code (resolves from project metadata when omitted). */
+  sourceLanguage?: string
+  /** Optional target shot duration in seconds for timed adaptation (defaults to 13.5s for 15s clips). */
+  targetDurationSeconds?: number
   skipTranslation?: boolean // Skip server-side translation (text is already translated)
   skipDbUpdate?: boolean // Skip database update if called from batch generation
   /** Client-resolved Edge fallback voice (avoids stale DB lookup). */
@@ -189,6 +197,8 @@ export async function POST(req: NextRequest) {
       lineKind,
       characterId,
       language: requestedLanguage,
+      sourceLanguage: requestedSourceLanguage,
+      targetDurationSeconds: requestedTargetDurationSeconds,
       skipTranslation,
       skipDbUpdate = false,
       edgeVoiceConfig: clientEdgeVoiceConfig,
@@ -248,26 +258,47 @@ export async function POST(req: NextRequest) {
     console.log(`[Scene Audio] Generating ${audioType} for scene ${sceneIndex}`)
 
     // Use requested language or default to English
-    const language = requestedLanguage || 'en'
+    const language = requestedLanguage ? normalizeStreamLanguage(requestedLanguage) : 'en'
+    let sourceLanguage = requestedSourceLanguage
+      ? normalizeStreamLanguage(requestedSourceLanguage)
+      : 'en'
+    if (!skipTranslation && !requestedSourceLanguage && projectId) {
+      try {
+        const projectRecord = await Project.findByPk(projectId, { attributes: ['metadata'] })
+        sourceLanguage = resolveProjectMasterLanguage(
+          (projectRecord?.metadata as Record<string, unknown> | undefined) ?? undefined
+        )
+      } catch {
+        // Fallback to 'en' if project lookup fails transiently
+      }
+    }
+    const targetDurationSeconds =
+      typeof requestedTargetDurationSeconds === 'number' &&
+      Number.isFinite(requestedTargetDurationSeconds) &&
+      requestedTargetDurationSeconds > 0
+        ? Math.min(14, Math.max(3, requestedTargetDurationSeconds))
+        : 13.5
     let textToGenerate = text
     let adaptationDiagnostics: AdaptationDiagnostics | null = null
 
-    // Translate text if non-English language is requested
+    // Translate text when target language differs from the project's Master language
     // skipTranslation=true when the client already sent pre-translated text (from stored translations)
     // Uses direct Vertex AI library call (not HTTP fetch) to avoid self-referential URL issues
-    if (language !== 'en' && !skipTranslation) {
+    if (language !== sourceLanguage && !skipTranslation) {
       try {
         if (audioType === 'dialogue' || audioType === 'narration') {
           const adapted = await translateAndAdaptTimedDialogue({
             sourceText: textToGenerate,
             targetLanguage: language,
-            sourceLanguage: 'en',
-            targetDurationSeconds: 10,
+            sourceLanguage,
+            targetDurationSeconds,
           })
           adaptationDiagnostics = adapted.diagnostics
           if (adapted.translatedText) {
             console.log(`[Scene Audio] Timed dialogue adaptation + translation successful:`, {
+              sourceLanguage,
               targetLanguage: language,
+              targetDurationSeconds,
               strategy: adaptationDiagnostics.strategy,
               usedFallback: adaptationDiagnostics.usedFallback,
               sourceSyllables: adaptationDiagnostics.sourceSyllables,
@@ -287,6 +318,7 @@ export async function POST(req: NextRequest) {
           adaptationDiagnostics = adaptation.diagnostics
           textToGenerate = adaptation.adaptedText
           console.log('[Scene Audio] Pre-translation adaptation:', {
+            sourceLanguage,
             targetLanguage: language,
             strategy: adaptationDiagnostics.strategy,
             usedFallback: adaptationDiagnostics.usedFallback,
@@ -297,11 +329,11 @@ export async function POST(req: NextRequest) {
             adaptationError: adaptationDiagnostics.error,
           })
 
-          console.log(`[Scene Audio] Translating text to ${language} via Vertex AI (direct)...`)
+          console.log(`[Scene Audio] Translating text ${sourceLanguage} -> ${language} via Vertex AI (direct)...`)
           const result = await translateWithVertexAI({
             text: textToGenerate,
             targetLanguage: language,
-            sourceLanguage: 'en',
+            sourceLanguage,
           })
           if (result.translatedText) {
             console.log(`[Scene Audio] Translation successful:`, {
@@ -312,11 +344,10 @@ export async function POST(req: NextRequest) {
           }
         }
       } catch (translateError: any) {
-        // CRITICAL: Do NOT silently fall back to English — log prominently and still attempt TTS
-        // The ElevenLabs multilingual models can sometimes handle English text with language hints
-        console.error(`[Scene Audio] ⚠️ Translation FAILED for ${language}, TTS will use English text:`, translateError?.message || translateError)
+        // CRITICAL: Do NOT silently fall back to source — log prominently and still attempt TTS
+        console.error(`[Scene Audio] ⚠️ Translation FAILED for ${sourceLanguage}->${language}, TTS will use source text:`, translateError?.message || translateError)
       }
-    } else if (language !== 'en' && skipTranslation) {
+    } else if (language !== sourceLanguage && skipTranslation) {
       console.log(`[Scene Audio] Skipping translation — text already in ${language} (from stored translations)`)
     }
 

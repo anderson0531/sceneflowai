@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import { Loader2, Sparkles } from 'lucide-react'
+import { CheckCircle2, Cloud, Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
@@ -9,6 +9,10 @@ import {
   clampStreamLocalizeSpeed,
   readScriptScenesFromProject,
 } from '@/lib/streams/streamLocalize'
+import {
+  MAX_DUB_AUDIO_PLAYBACK_RATE,
+  MIN_DUB_AUDIO_PLAYBACK_RATE,
+} from '@/lib/scene/languageShotLocalize'
 import {
   getLocalizeState,
   type ProjectStream,
@@ -36,12 +40,31 @@ export interface StreamLocalizePanelProps {
     updater: (current: SceneProductionData | undefined) => SceneProductionData | undefined
   ) => void
   reloadSceneProduction: () => Promise<Record<string, SceneProductionData>>
+  onOpenMultilanguagePlanner?: () => void
+}
+
+function stageDisplayLabel(stage: string): string {
+  switch (stage) {
+    case 'stems':
+      return 'Demucs Background Stems'
+    case 'translate':
+      return 'Scene-Batched Translation'
+    case 'generate':
+      return 'Parallel 15s Clips & Dub TTS'
+    case 'render_scenes':
+      return 'Parallel Cloud Run Scene Renders'
+    case 'final_cut':
+      return 'Final Cut Master Stitch'
+    case 'done':
+      return 'Completed'
+    default:
+      return stage
+  }
 }
 
 function sceneStatusLabel(status: string): string {
   if (status === 'complete') return 'Complete'
   if (status === 'rendering') return 'Rendering'
-  if (status === 'lipsyncing' || status.startsWith('lipsyncing:')) return 'Lip-syncing'
   if (status === 'preparing-stems') return 'Preparing stems'
   if (status === 'skipped') return 'Skipped'
   if (status === 'error') return 'Error'
@@ -52,11 +75,13 @@ function localizeStatusBadge(status: string | undefined): string {
   const styles: Record<string, string> = {
     idle: 'bg-zinc-700/60 text-zinc-300',
     preparing: 'bg-amber-500/15 text-amber-200',
-    lipsyncing: 'bg-violet-500/15 text-violet-200',
+    processing: 'bg-cyan-500/15 text-cyan-200',
     rendering: 'bg-amber-500/15 text-amber-200',
     stitching: 'bg-cyan-500/15 text-cyan-200',
     ready: 'bg-emerald-500/15 text-emerald-200',
+    completed: 'bg-emerald-500/15 text-emerald-200',
     error: 'bg-red-500/15 text-red-200',
+    failed: 'bg-red-500/15 text-red-200',
   }
   return styles[String(status)] || styles.idle
 }
@@ -73,10 +98,12 @@ export function StreamLocalizePanel({
   onSaveStreams,
   onPersistSceneProduction,
   reloadSceneProduction,
+  onOpenMultilanguagePlanner,
 }: StreamLocalizePanelProps) {
   const persisted = getLocalizeState(stream)
   const {
     running,
+    activeJob,
     localizeDraft,
     setSpeed,
     setStemMode,
@@ -97,43 +124,68 @@ export function StreamLocalizePanel({
 
   const scriptScenes = useMemo(() => readScriptScenesFromProject(script), [script])
   const activeLocalize = running ? localizeDraft : persisted
+  const clampedSpeed = clampStreamLocalizeSpeed(localizeDraft.speed)
 
   return (
     <div className="space-y-4">
       <p className="text-[11px] text-zinc-400 leading-relaxed">
-        Shot treatment comes from the Mixer for this language. Double overlays the dubbed voice,
-        Lip-sync performs it on that shot, and Regenerate uses the translated clip. Translated
-        dialogue is often 10–30% longer than the master — adjust dialogue speed here, and video
-        speed per shot in the Mixer.
+        15s Hybrid Localization uses your clean 2-way plan from the Mixer &amp; Stream Planner:
+        <strong className="text-zinc-200"> Regenerate Clip</strong> builds native localized video for on-camera dialogue &amp; optional signage,
+        while <strong className="text-zinc-200">Dub Master</strong> expands 15s handles first, slows video gently down to 0.85×, and caps dubbed audio speed at{' '}
+        <strong className="text-cyan-300">1.15× max</strong> for natural delivery.
       </p>
+
+      {/* Durable Cloud Job Progress Banner */}
+      {activeJob && (activeJob.status === 'queued' || activeJob.status === 'processing') && (
+        <div className="rounded-lg border border-cyan-500/40 bg-cyan-950/25 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-medium text-cyan-100">
+              <Cloud className="w-4 h-4 text-cyan-300 animate-pulse" />
+              <span>Cloud Build Running: {stageDisplayLabel(activeJob.stage)}</span>
+            </div>
+            <span className="text-xs font-mono text-cyan-200">{activeJob.progress}%</span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-cyan-500 to-violet-500 transition-all duration-500"
+              style={{ width: `${Math.max(4, Math.min(100, activeJob.progress))}%` }}
+            />
+          </div>
+          {activeJob.subtitle && (
+            <p className="text-[11px] text-cyan-200/80">{activeJob.subtitle}</p>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-xs text-zinc-300">Global dialogue speed</span>
+            <span className="text-xs text-zinc-300">Dubbed dialogue speed ceiling</span>
             <span className="text-xs font-mono text-violet-300">
-              {clampStreamLocalizeSpeed(localizeDraft.speed).toFixed(2)}×
+              {clampedSpeed.toFixed(2)}×
             </span>
           </div>
           <input
             type="range"
-            min={0.5}
-            max={1.5}
+            min={MIN_DUB_AUDIO_PLAYBACK_RATE}
+            max={MAX_DUB_AUDIO_PLAYBACK_RATE}
             step={0.05}
-            value={localizeDraft.speed}
+            value={clampedSpeed}
             disabled={running}
             onChange={(e) => setSpeed(Number(e.target.value))}
             className="w-full accent-violet-500"
           />
-          <p className="text-[11px] text-zinc-500 mt-1.5">Adjust dubbed dialogue playback rate (0.5–1.5×).</p>
+          <p className="text-[11px] text-zinc-500 mt-1.5">
+            Quality-locked dubbed audio range ({MIN_DUB_AUDIO_PLAYBACK_RATE.toFixed(2)}× – {MAX_DUB_AUDIO_PLAYBACK_RATE.toFixed(2)}× max).
+          </p>
         </div>
 
         <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs text-zinc-300">Keep original background</p>
+              <p className="text-xs text-zinc-300">Keep original background stems</p>
               <p className="text-[11px] text-zinc-500 mt-0.5">
-                Remove on-video voice only; keep SFX/music via stem separation.
+                Demucs removes Master speech on dubbed shots while preserving ambient SFX &amp; music.
               </p>
             </div>
             <Switch
@@ -144,26 +196,21 @@ export function StreamLocalizePanel({
               }
             />
           </div>
-          {localizeDraft.stemMode === 'keep-background' ? (
-            <p className="text-[11px] text-amber-300/80 mt-2">
-              If stem separation is unavailable, segments fall back to full mute.
-            </p>
-          ) : null}
         </div>
       </div>
 
       <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/30 overflow-hidden">
         <div className="px-3 py-2 border-b border-zinc-800/80 flex items-center justify-between gap-2">
           <span className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">
-            Scene progress
+            Scenes in stream ({scriptScenes.length})
           </span>
           <span
             className={cn(
               'text-[10px] uppercase tracking-wider px-2 py-0.5 rounded',
-              localizeStatusBadge(activeLocalize.status)
+              localizeStatusBadge(activeJob?.status ?? activeLocalize.status)
             )}
           >
-            {activeLocalize.status}
+            {activeJob?.status ?? activeLocalize.status}
           </span>
         </div>
         <ul className="divide-y divide-zinc-800/60 max-h-48 overflow-y-auto">
@@ -188,9 +235,9 @@ export function StreamLocalizePanel({
                 >
                   {sceneStatus
                     ? sceneStatusLabel(sceneStatus.status)
-                    : activeLocalize.status === 'idle'
-                      ? 'Pending'
-                      : '—'}
+                    : activeLocalize.status === 'ready'
+                      ? 'Ready'
+                      : 'Queued on build'}
                 </span>
               </li>
             )
@@ -198,8 +245,8 @@ export function StreamLocalizePanel({
         </ul>
       </div>
 
-      {activeLocalize.error ? (
-        <p className="text-xs text-red-300">{activeLocalize.error}</p>
+      {(activeJob?.error || activeLocalize.error) ? (
+        <p className="text-xs text-red-300">{activeJob?.error || activeLocalize.error}</p>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -215,13 +262,26 @@ export function StreamLocalizePanel({
             <Sparkles className="w-4 h-4 mr-1.5" />
           )}
           {running
-            ? 'Localizing…'
+            ? 'Building in Cloud…'
             : activeLocalize.status === 'ready'
-              ? 'Re-run localize'
-              : 'Run localize'}
+              ? 'Rebuild Localized Master'
+              : 'Build Localized Master (Cloud Hybrid)'}
         </Button>
+        {onOpenMultilanguagePlanner && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-zinc-700 text-zinc-200 hover:bg-zinc-800"
+            onClick={onOpenMultilanguagePlanner}
+          >
+            Edit Hybrid Shot Plan
+          </Button>
+        )}
         {activeLocalize.status === 'ready' && stream.mp4Url ? (
-          <span className="text-xs text-emerald-300">Master updated — Preview or Publish above.</span>
+          <span className="inline-flex items-center gap-1 text-xs text-emerald-300">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Master ready — Preview or Publish above.
+          </span>
         ) : null}
       </div>
     </div>

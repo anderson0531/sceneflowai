@@ -7,6 +7,8 @@ export type GenerationJobType =
   | 'segment_video'
   | 'scene_render'
   | 'production_render'
+  | 'production_agent'
+  | 'multilanguage_stream'
   | 'reference_library'
   | 'reference_express'
   | 'kling_long_take'
