@@ -21,8 +21,6 @@ import type {
 } from '@/lib/creator/multiCamVirtualStudio'
 import { DEFAULT_HOST_STUDIO_PRESET_ID } from '@/lib/creator/multiCamVirtualStudio'
 
-import { normalizeAvatarHandle } from '@/lib/avatar/avatarHandlePolicy'
-
 export type HostEnrollmentAngle = 'front_0' | 'left_45' | 'right_45' | 'full_body_wardrobe'
 
 export const HOST_ENROLLMENT_FACE_ANGLES: readonly ('front_0' | 'left_45' | 'right_45')[] = [
@@ -179,8 +177,6 @@ export interface HostIdentityBundle {
   hostId: string
   characterId: string
   displayName: string
-  /** Canonical reusable Continuity Library handle (e.g. "@me", "@cohost", "@elena"). */
-  avatarHandle?: string | null
   /** Shared Continuity Library ReferenceAsset ID (syncs across projects & series). */
   libraryAssetId?: string | null
   enrollmentVersion: number
@@ -260,7 +256,7 @@ export interface HostEnrollmentReadiness {
   isReadyForVoiceClone: boolean
   isReadyForNativeAvatar: boolean
   /** True when >=3 face plates, clean voice sample, and verified biometric consent & safety checks pass. */
-  isVerifiedHandle: boolean
+  isVerifiedAvatar: boolean
   hasFullBodyWardrobe: boolean
   facePlateCount: number
   missingItems: string[]
@@ -357,7 +353,7 @@ export function computeHostEnrollmentReadiness(
     isReadyForVoiceClone: hasVoiceSample && hasConsent,
     isReadyForNativeAvatar:
       hasNativeToken || (hasGroomingAck && hasFront && hasLeft45 && hasRight45 && hasVoiceSample && hasConsent),
-    isVerifiedHandle: isVerifiedAvatarBundle(bundle),
+    isVerifiedAvatar: isVerifiedAvatarBundle(bundle),
     hasFullBodyWardrobe,
     facePlateCount,
     missingItems,
@@ -403,7 +399,7 @@ export function buildHostEnrollmentPortalSlots(params: {
   characterId: string
   characterName: string
   existingBundle?: Partial<HostIdentityBundle> | null
-  /** Include the 4th neutral full-body / default wardrobe still slot (Google Flow @me parity). */
+  /** Include the 4th neutral full-body / default wardrobe still slot for Cast Avatar capture. */
   includeFullBodyWardrobe?: boolean
 }): HostEnrollmentPortalSlotSpec[] {
   const { characterId, characterName, existingBundle, includeFullBodyWardrobe = false } = params
@@ -543,16 +539,10 @@ export function mergeHostEnrollmentSubmissionIntoCharacter(
   const existingRefImage =
     typeof character.referenceImage === 'string' ? character.referenceImage : null
 
-  const normalizedHandle =
-    normalizeAvatarHandle(subMeta.avatarHandle) ||
-    normalizeAvatarHandle(existing.avatarHandle) ||
-    normalizeAvatarHandle(typeof character.avatarHandle === 'string' ? character.avatarHandle : null)
-
   const nextBundle: HostIdentityBundle = {
     hostId: existing.hostId || `host_${charId || 'primary'}`,
     characterId: charId,
     displayName: existing.displayName || charName,
-    avatarHandle: normalizedHandle,
     libraryAssetId:
       existing.libraryAssetId ||
       (typeof character.libraryAssetId === 'string' ? character.libraryAssetId : null),
@@ -612,9 +602,6 @@ export function mergeHostEnrollmentSubmissionIntoCharacter(
   }
 
   const nextChar: Record<string, unknown> = { ...character }
-  if (normalizedHandle) {
-    nextChar.avatarHandle = normalizedHandle
-  }
 
   if (submission.slot_type === 'host_angle') {
     const parsed = parseHostAngleSlotId(submission.slot_id)

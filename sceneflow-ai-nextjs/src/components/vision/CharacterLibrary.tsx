@@ -31,6 +31,8 @@ import {
   Camera,
   ImagePlus,
   Shield,
+  ShieldCheck,
+  QrCode,
   Clapperboard,
   Clock,
 } from "lucide-react";
@@ -62,6 +64,11 @@ import {
   type CharacterSelfieSaveResult,
   type SelfieSaveTarget,
 } from "@/components/vision/CharacterSelfieStudioDialog";
+import { HostEnrollmentQrModal } from "@/components/vision/scene-production/HostEnrollmentQrModal";
+import {
+  computeHostEnrollmentReadiness,
+  isVerifiedAvatarBundle,
+} from "@/lib/continuity/hostEnrollmentService";
 import {
   resolveCastIdentityGenerationPrompt,
   seedCastDirectorPrompt,
@@ -4087,6 +4094,13 @@ const CharacterCard = ({
 
   const [selfieStudioTarget, setSelfieStudioTarget] =
     useState<SelfieSaveTarget | null>(null);
+  const [qrAvatarOpen, setQrAvatarOpen] = useState(false);
+  const isVerifiedCastAvatar = isVerifiedAvatarBundle(
+    character?.hostIdentityBundle,
+  );
+  const avatarReadiness = character?.hostIdentityBundle
+    ? computeHostEnrollmentReadiness(character.hostIdentityBundle)
+    : null;
 
   const handleSaveSelfie = async (result: CharacterSelfieSaveResult) => {
     if (result.target === "likeness_primary") {
@@ -4311,6 +4325,20 @@ const CharacterCard = ({
           </span>
         </div>
       )}
+      {isVerifiedCastAvatar && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (projectId) setQrAvatarOpen(true);
+          }}
+          title={`Verified Cast Avatar · ${avatarReadiness?.facePlateCount ?? 3} QR face angles${avatarReadiness?.hasFullBodyWardrobe ? " + wardrobe" : ""} + voice & consent — Click to manage or delete biometrics`}
+          className="absolute top-2 right-2 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-950/90 border border-emerald-400/50 px-2 py-0.5 text-[10px] font-semibold text-emerald-200 shadow-sm hover:bg-emerald-900/90 transition-colors"
+        >
+          <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
+          <span>Verified Avatar</span>
+        </button>
+      )}
       {isDeferredImage ? (
         <DeferredImageSkeleton
           className="w-full h-full"
@@ -4443,6 +4471,25 @@ const CharacterCard = ({
         >
           <Camera className="w-5 h-5 text-white" />
         </button>
+        {projectId && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (isUploading || isGenerating) return;
+              setQrAvatarOpen(true);
+            }}
+            disabled={isUploading || isGenerating}
+            className="p-3 bg-teal-600/85 hover:bg-teal-500 rounded-full transition-colors disabled:opacity-50"
+            title={
+              isVerifiedCastAvatar
+                ? "Manage QR Cast Avatar (3 Face Angles + Voice + Consent)"
+                : "QR Avatar Capture (Mobile ≥720p 3 Face Angles + Voice + Consent)"
+            }
+          >
+            <QrCode className="w-5 h-5 text-white" />
+          </button>
+        )}
         {character.referenceImage && !imageError && (
           <button
             type="button"
@@ -7302,6 +7349,15 @@ const CharacterCard = ({
                 input?.click();
               }
             }}
+          />
+        )}
+        {qrAvatarOpen && projectId && (
+          <HostEnrollmentQrModal
+            open={qrAvatarOpen}
+            onOpenChange={setQrAvatarOpen}
+            projectId={projectId}
+            characterId={characterId}
+            characterName={character.name}
           />
         )}
       </div>

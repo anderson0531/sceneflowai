@@ -157,7 +157,7 @@ export function HostAvatarContinuitySpotlight({
           {/* Live Founder Proof Theater: 15:00 Full Avatar Episode (16:9) + 50s Vertical Promo (9:16) */}
           <FounderAvatarPodcastTheater context={context} />
 
-          {/* Live Two-Column Breakdown: QR Verified Enrollment + Full-Scene @handle Cinema */}
+          {/* Two-Column Breakdown: QR Verified Cast Enrollment + Automatic Scene & Shot Direction */}
           <div className="mt-6 grid grid-cols-1 gap-3.5 md:grid-cols-2">
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">

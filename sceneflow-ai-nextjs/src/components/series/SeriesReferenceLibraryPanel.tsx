@@ -22,7 +22,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ReferenceTransferDialog } from './ReferenceTransferDialog'
-import { VerifiedAvatarHandlesBar } from '@/components/vision/VerifiedAvatarHandlesBar'
 import type {
   SeriesCharacterResponse,
   SeriesLocationResponse,
@@ -441,13 +440,6 @@ function SeriesCastSection({
 }) {
   return (
     <div>
-      <VerifiedAvatarHandlesBar
-        characters={characters.map((c) => ({
-          id: c.id,
-          name: c.name,
-          referenceImage: c.referenceImageUrl,
-        }))}
-      />
       <div className="flex items-center justify-between mb-6">
         <div>
           <h3 className="text-sm font-bold text-white">Cast</h3>

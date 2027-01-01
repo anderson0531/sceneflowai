@@ -47,7 +47,7 @@ import {
   isVerifiedAvatarBundle,
   type HostIdentityBundle,
 } from '@/lib/continuity/hostEnrollmentService'
-import { detectWardrobeOverrideInPrompt } from '@/lib/avatar/resolveAvatarHandles'
+import { detectWardrobeOverrideInPrompt } from '@/lib/avatar/castAvatarPolicy'
 
 export type LabeledVideoReference = {
   url: string
@@ -88,7 +88,6 @@ export type ResolveBeatVideoReferencesArgs = {
     defaultWardrobe?: string
     wardrobeAccessories?: string
     wardrobes?: unknown[]
-    avatarHandle?: string | null
     hostIdentityBundle?: Partial<HostIdentityBundle> | null
   }>
   locationReferences: LocationReference[]
@@ -483,9 +482,9 @@ export function resolveBeatVideoReferences(
       continue
     }
 
-    // Verified @handle multi-angle avatar bundle: expand enrolled clean face angles
+    // Verified QR Cast Avatar multi-angle bundle: expand enrolled clean face angles
     // (front 0°, left 45°, right 45°) and automatically drop neutral full-body wardrobe
-    // when the beat prompt specifies a new outfit so Omni doesn't fight the outfit prompt.
+    // when Scene Direction / Shot Direction specifies a new outfit so Omni doesn't fight it.
     if (isVerifiedAvatarBundle(char.hostIdentityBundle)) {
       const bundle = char.hostIdentityBundle!
       const beatText = [

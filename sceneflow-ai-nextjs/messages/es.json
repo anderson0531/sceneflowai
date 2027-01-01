@@ -6799,20 +6799,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Continuidad de Avatares Digitales de Anfitrión y Agente: arréglate una vez, graba toda la temporada",
-    "liveBadge": "Avatares Verificados @me y @cohost · Episodio de 15 Min",
-    "comingSoonBadge": "Cine 3–15s a Escena Completa · Cambios de Vestuario y Multi-Host",
+    "liveBadge": "Avatares Verificados de Elenco y Presentador · Episodio de 15 Min",
+    "comingSoonBadge": "Cine 4–15s a Escena Completa · Cambios de Vestuario y Multi-Host",
     "headlineLead": "Arréglate Una Vez. Graba Toda Una Temporada —",
     "headlineAccent": "Con Tu Rostro y Voz Exactos.",
-    "subtitle": "Integrado en SceneFlow Studio: registra los handles verificados @me y @cohost con QR móvil de alta resolución en tu Biblioteca de Continuidad compartida y escribe @me en cualquier prompt para clips de 4–15s y cambios de vestuario al instante. Mira al fundador Brian Anderson presentar un episodio completo de 15 minutos y su Short vertical de 50 segundos abajo.",
-    "liveTierTitle": "Registro QR Verificado por @handle",
+    "subtitle": "Integrado en SceneFlow Studio: regístrate a ti mismo, a copresentadores o clientes mediante QR móvil de alta resolución directamente en tu Biblioteca de Continuidad compartida junto a tu Elenco. La Dirección de Escena y la Dirección de Plano de SceneFlow vinculan automáticamente tus ángulos faciales verificados, voz y cambios de vestuario en clips de 4–15s—sin escribir prompts manuales. Mira al fundador Brian Anderson presentar un episodio completo de 15 minutos y su Short vertical de 50 segundos abajo.",
+    "liveTierTitle": "Registro QR Verificado de Elenco y Avatares",
     "liveTierItems": [
-      "Captura móvil verificada por QR (≥720p frente 0°, ángulos ±45°, vestuario neutral de cuerpo entero y voz de 15–30s) guardada como handles reutilizables @me y @cohost en tu Biblioteca de Continuidad compartida",
+      "Captura móvil verificada por QR (≥720p frente 0°, ángulos ±45°, vestuario neutral de cuerpo entero y voz de 15–30s) guardada directamente como Avatares de Elenco reutilizables en tu Biblioteca de Continuidad compartida",
       "Flujo modular de Podcast Avatar de 10s–15s y Estudio Virtual Multicámara 2K demostrado arriba, además de soporte Split y PiP de OBS/StreamYard y Shorts 9:16 automáticos"
     ],
-    "comingSoonTierTitle": "Cine @handle de Escena Completa y Cambios de Vestuario",
+    "comingSoonTierTitle": "Continuidad Automática en Dirección de Escena y Plano",
     "comingSoonTierItems": [
-      "Escribe @me o @cohost en cualquier prompt para vincular automáticamente los 3 ángulos faciales, omitir el vestuario neutral al cambiar de atuendo y dirigir clips de 4–15s sin subtítulos ni música superpuesta",
-      "Continuidad multi-host (@me + @cohost) reutilizable en cada proyecto y serie dentro de una Biblioteca de Continuidad privada, impulsada por Google Cloud Vertex AI"
+      "Selecciona tus Avatares de Elenco una sola vez: la Dirección de Escena y la Dirección de Plano vinculan automáticamente los 3 ángulos faciales, cambian el atuendo sin interferencia del vestuario neutral y aplican protecciones contra subtítulos o música superpuesta en clips de 4–15s",
+      "Continuidad multi-host (Presentador + Copresentador) reutilizable en cada proyecto y serie dentro de una Biblioteca de Continuidad privada, impulsada por Google Cloud Vertex AI"
     ],
     "personas": [
       {
@@ -6835,7 +6835,7 @@
       }
     ],
     "safeguardTitle": "Verificado por Consentimiento y Eliminable Permanentemente por Diseño:",
-    "safeguardBody": "Cada @handle exige consentimiento hablado aleatorio con prueba de vida e identidad, bloquea automáticamente a menores y figuras públicas, permanece aislado en tu Biblioteca de Continuidad privada y te permite eliminar permanentemente los datos biométricos faciales y vocales cuando quieras.",
+    "safeguardBody": "Cada Avatar de Elenco exige consentimiento hablado aleatorio con prueba de vida e identidad, bloquea automáticamente a menores y figuras públicas, permanece aislado en tu Biblioteca de Continuidad privada y te permite eliminar permanentemente los datos biométricos faciales y vocales cuando quieras.",
     "ctaStart": "Iniciar Estudio ({price})",
     "ctaPrelaunch": "Solicitar Acceso Anticipado",
     "ctaVsp": "Explorar Soluciones VSP",

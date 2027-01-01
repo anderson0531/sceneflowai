@@ -17,11 +17,10 @@ vi.mock('@/models/ModerationEvent', () => ({
 
 import {
   buildAvatarLivenessConsentPhrase,
-  checkHandleSafetyPolicy,
+  checkCastAvatarSafetyPolicy,
   generateAvatarVerificationCode,
-  normalizeAvatarHandle,
   validateAvatarPlateQuality,
-} from '@/lib/avatar/avatarHandlePolicy'
+} from '@/lib/avatar/castAvatarPolicy'
 import {
   buildHostEnrollmentPortalSlots,
   isVerifiedAvatarBundle,
@@ -42,7 +41,6 @@ function baseEnrollmentBundle(): Partial<HostIdentityBundle> {
     hostId: 'host_brian',
     characterId: 'char_brian',
     displayName: 'Brian Anderson',
-    avatarHandle: '@me',
     plates: {
       front0DegUrl: 'https://blob.test/front.jpg',
       left45DegUrl: 'https://blob.test/left45.jpg',
@@ -73,18 +71,12 @@ const PASSING_ASSESSMENT: BiometricMultimodalAssessment = {
 }
 
 describe('Biometric Consent, Quality Gate, Anti-Impersonation & Permanent Erasure', () => {
-  it('enforces @handle policy and blocks reserved & public-figure/celebrity handles', () => {
-    expect(normalizeAvatarHandle('Me')).toBe('@me')
-    expect(normalizeAvatarHandle('@Co-Host 1')).toBe('@co_host_1')
-
-    expect(checkHandleSafetyPolicy({ handle: '@me', displayName: 'Brian Anderson' }).allowed).toBe(true)
-    expect(checkHandleSafetyPolicy({ handle: '@sceneflow', displayName: 'Test' }).code).toBe(
-      'reserved_handle'
-    )
-    expect(checkHandleSafetyPolicy({ handle: '@taylorswift', displayName: 'Host' }).code).toBe(
+  it('enforces Cast Avatar anti-impersonation policy and blocks public figures / celebrities', () => {
+    expect(checkCastAvatarSafetyPolicy({ displayName: 'Brian Anderson' }).allowed).toBe(true)
+    expect(checkCastAvatarSafetyPolicy({ displayName: 'Taylor Swift' }).code).toBe(
       'public_figure_blocked'
     )
-    expect(checkHandleSafetyPolicy({ handle: '@host', displayName: 'Morgan Freeman' }).code).toBe(
+    expect(checkCastAvatarSafetyPolicy({ displayName: 'Morgan Freeman' }).code).toBe(
       'public_figure_blocked'
     )
   })
@@ -107,13 +99,13 @@ describe('Biometric Consent, Quality Gate, Anti-Impersonation & Permanent Erasur
 
     const script = buildAvatarLivenessConsentPhrase({
       actorName: 'Brian',
-      avatarHandle: '@me',
       verificationCode: 'STUDIO-4819',
       locale: 'en',
     })
     expect(script.fullScript).toContain('STUDIO-4819')
     expect(script.fullScript).toContain('over 18 years old')
     expect(script.fullScript).toContain('owner of this voice')
+    expect(script.fullScript).not.toContain('@me')
     expect(
       transcriptContainsVerificationCode('verification code studio four eight one nine', 'STUDIO-4819')
     ).toBe(true)
@@ -137,7 +129,6 @@ describe('Biometric Consent, Quality Gate, Anti-Impersonation & Permanent Erasur
     const noAttest = await verifyAvatarEnrollmentBiometrics({
       userId: 'user-1',
       displayName: 'Brian Anderson',
-      avatarHandle: '@me',
       bundle: baseEnrollmentBundle(),
       verificationCode: 'STUDIO-4819',
       attestedAdult18Plus: false,
@@ -151,7 +142,6 @@ describe('Biometric Consent, Quality Gate, Anti-Impersonation & Permanent Erasur
     const minorBlock = await verifyAvatarEnrollmentBiometrics({
       userId: 'user-1',
       displayName: 'Young Subject',
-      avatarHandle: '@me',
       bundle: baseEnrollmentBundle(),
       verificationCode: 'STUDIO-4819',
       attestedAdult18Plus: true,
@@ -170,7 +160,6 @@ describe('Biometric Consent, Quality Gate, Anti-Impersonation & Permanent Erasur
     const pubFigBlock = await verifyAvatarEnrollmentBiometrics({
       userId: 'user-1',
       displayName: 'Alias Name',
-      avatarHandle: '@host',
       bundle: baseEnrollmentBundle(),
       verificationCode: 'STUDIO-4819',
       attestedAdult18Plus: true,
@@ -188,7 +177,6 @@ describe('Biometric Consent, Quality Gate, Anti-Impersonation & Permanent Erasur
     const livenessFail = await verifyAvatarEnrollmentBiometrics({
       userId: 'user-1',
       displayName: 'Brian Anderson',
-      avatarHandle: '@me',
       bundle: baseEnrollmentBundle(),
       verificationCode: 'STUDIO-4819',
       attestedAdult18Plus: true,
@@ -202,11 +190,10 @@ describe('Biometric Consent, Quality Gate, Anti-Impersonation & Permanent Erasur
     expect(livenessFail.verified).toBe(false)
     expect(livenessFail.rejectionCode).toBe('liveness_failed')
 
-    // 5. All checks pass -> Verified @me!
+    // 5. All checks pass -> Verified Cast Avatar!
     const verified = await verifyAvatarEnrollmentBiometrics({
       userId: 'user-1',
       displayName: 'Brian Anderson',
-      avatarHandle: '@me',
       bundle: baseEnrollmentBundle(),
       verificationCode: 'STUDIO-4819',
       attestedAdult18Plus: true,
@@ -235,7 +222,6 @@ describe('Biometric Consent, Quality Gate, Anti-Impersonation & Permanent Erasur
 
     const deleted = buildDeletedBiometricBundle(bundle, '2027-01-01T12:00:00.000Z')
     expect(deleted.biometricStatus).toBe('deleted')
-    expect(deleted.avatarHandle).toBeNull()
     expect(deleted.plates.front0DegUrl).toBeNull()
     expect(deleted.plates.fullBodyWardrobeUrl).toBeNull()
     expect(deleted.voice.consentAudioBlobUrl).toBeNull()
@@ -245,7 +231,7 @@ describe('Biometric Consent, Quality Gate, Anti-Impersonation & Permanent Erasur
     expect(isVerifiedAvatarBundle(deleted)).toBe(false)
   })
 
-  it('fixes mobile QR portal bugs (host_angle accepted on upload, selfie capture=user, voice drawer on character_voice)', () => {
+  it('keeps mobile QR portal quality gates and Cast QR capture entry point wired', () => {
     const uploadSrc = fs.readFileSync(
       path.join(process.cwd(), 'src/app/api/share/continuity/[token]/upload/route.ts'),
       'utf8'
@@ -259,5 +245,12 @@ describe('Biometric Consent, Quality Gate, Anti-Impersonation & Permanent Erasur
     )
     expect(portalSrc).toContain("slot.slotType === 'character_voice'")
     expect(portalSrc).toContain("? 'user'")
+
+    const castLibSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/vision/CharacterLibrary.tsx'),
+      'utf8'
+    )
+    expect(castLibSrc).toContain('HostEnrollmentQrModal')
+    expect(castLibSrc).toContain('QR Avatar Capture')
   })
 })

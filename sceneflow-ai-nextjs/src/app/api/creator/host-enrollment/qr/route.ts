@@ -14,10 +14,9 @@ import {
 } from '@/lib/continuity/hostEnrollmentService'
 import {
   buildAvatarLivenessConsentPhrase,
-  checkHandleSafetyPolicy,
+  checkCastAvatarSafetyPolicy,
   generateAvatarVerificationCode,
-  normalizeAvatarHandle,
-} from '@/lib/avatar/avatarHandlePolicy'
+} from '@/lib/avatar/castAvatarPolicy'
 import { VoiceConsent } from '@/models/VoiceConsent'
 
 export const runtime = 'nodejs'
@@ -42,7 +41,6 @@ export async function POST(req: NextRequest) {
       projectId?: string
       characterId?: string
       characterName?: string
-      avatarHandle?: string
       locale?: string
       expiresInDays?: number
       legacyOwnerId?: string
@@ -93,14 +91,8 @@ export async function POST(req: NextRequest) {
 
     const existingBundle = (requestedChar?.hostIdentityBundle ||
       null) as Partial<HostIdentityBundle> | null
-    const requestedHandleRaw =
-      typeof body.avatarHandle === 'string' && body.avatarHandle.trim()
-        ? body.avatarHandle.trim()
-        : existingBundle?.avatarHandle ||
-          (typeof requestedChar?.avatarHandle === 'string' ? requestedChar.avatarHandle : null)
 
-    const policyCheck = checkHandleSafetyPolicy({
-      handle: requestedHandleRaw,
+    const policyCheck = checkCastAvatarSafetyPolicy({
       displayName: characterName,
     })
     if (!policyCheck.allowed) {
@@ -108,20 +100,17 @@ export async function POST(req: NextRequest) {
         {
           success: false,
           code: policyCheck.code,
-          error: policyCheck.reason || 'Handle or name blocked by biometric safety policy',
+          error: policyCheck.reason || 'Cast name blocked by biometric safety policy',
         },
         { status: 400 }
       )
     }
-    const avatarHandle =
-      policyCheck.normalizedHandle || normalizeAvatarHandle(characterName) || '@me'
 
     // Mint randomized liveness verification code + VoiceConsent record for anti-impersonation audit
     const verificationCode =
       existingBundle?.consent?.verificationCode || generateAvatarVerificationCode()
     const livenessConsent = buildAvatarLivenessConsentPhrase({
       actorName: characterName,
-      avatarHandle,
       verificationCode,
       locale: effectiveLocale,
     })
@@ -179,7 +168,6 @@ export async function POST(req: NextRequest) {
       qrPayloadUrl: created.qrPayloadUrl || created.url,
       characterId,
       characterName,
-      avatarHandle,
       libraryAssetId:
         existingBundle?.libraryAssetId ||
         (typeof requestedChar?.libraryAssetId === 'string' ? requestedChar.libraryAssetId : null),

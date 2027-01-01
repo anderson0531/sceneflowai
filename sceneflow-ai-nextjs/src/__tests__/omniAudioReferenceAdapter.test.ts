@@ -49,7 +49,7 @@ describe('Omni 1.2 Flash 10-Ref Capacity & Allowlist-Ready Audio Reference Adapt
       audioReference: {
         url: 'gs://sceneflow-assets/voice-ref.wav',
         mimeType: 'audio/wav',
-        label: 'Speaker voice reference for @me',
+        label: 'Verified Cast Avatar voice reference',
       },
     })
 
@@ -66,7 +66,7 @@ describe('Omni 1.2 Flash 10-Ref Capacity & Allowlist-Ready Audio Reference Adapt
       audioReference: {
         url: 'gs://sceneflow-assets/voice-ref.wav',
         mimeType: 'audio/wav',
-        label: 'Speaker voice reference for @me',
+        label: 'Verified Cast Avatar voice reference',
       },
       negativePrompt: 'no subtitles, no background music',
     })

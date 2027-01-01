@@ -6797,20 +6797,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Preparati una volta, registra un’intera stagione — Continuità Avatar Host e Agenti",
-    "liveBadge": "Avatar Verificati @me e @cohost · Episodio da 15 Min",
-    "comingSoonBadge": "Cinema 3–15s a Scena Intera · Cambi d’Abito e Multi-Host",
+    "liveBadge": "Avatar Verificati Cast e Conduttore · Episodio da 15 Min",
+    "comingSoonBadge": "Cinema 4–15s a Scena Intera · Cambi d’Abito e Multi-Host",
     "headlineLead": "Preparati Una Volta. Registra Un’Intera Stagione —",
     "headlineAccent": "Con il Tuo Volto e la Tua Voce Esatti.",
-    "subtitle": "Integrato in SceneFlow Studio: registra gli handle verificati @me e @cohost tramite QR mobile ad alta risoluzione nella tua Libreria di Continuità condivisa, poi digita @me in qualsiasi prompt per clip da 4–15s e cambi d’abito istantanei. Guarda sotto il fondatore Brian Anderson condurre un episodio completo di 15 minuti e il Short verticale da 50 secondi.",
-    "liveTierTitle": "Registrazione QR Verificata @handle",
+    "subtitle": "Integrato in SceneFlow Studio: registra te stesso, co-conduttori o clienti tramite QR mobile ad alta risoluzione direttamente nella tua Libreria di Continuità condivisa accanto al Cast. La Regia di Scena e la Regia di Inquadratura di SceneFlow collegano automaticamente gli angoli facciali verificati, la voce e i cambi d’abito su clip da 4–15s—senza scrivere prompt manuali. Guarda sotto il fondatore Brian Anderson condurre un episodio completo di 15 minuti e il Short verticale da 50 secondi.",
+    "liveTierTitle": "Registrazione QR Verificata Cast e Avatar",
     "liveTierItems": [
-      "Acquisizione mobile verificata via QR (≥720p fronte 0°, angolazioni ±45°, figura intera neutra e voce 15–30s) salvata come handle riutilizzabili @me e @cohost nella tua Libreria di Continuità condivisa",
+      "Acquisizione mobile verificata via QR (≥720p fronte 0°, angoli ±45°, abito neutro a figura intera e voce 15–30s) salvata direttamente come Avatar di Cast riutilizzabili nella tua Libreria di Continuità condivisa",
       "Flusso modulare Podcast Avatar 10s–15s e Studio Virtuale Multi-Camera 2K dimostrato sopra, più supporto Split e PiP per OBS/StreamYard e Shorts 9:16 automatici"
     ],
-    "comingSoonTierTitle": "Cinema @handle a Scena Intera e Cambi d’Abito",
+    "comingSoonTierTitle": "Continuità Automatica in Regia di Scena e Inquadratura",
     "comingSoonTierItems": [
-      "Digita @me o @cohost in qualsiasi prompt per collegare automaticamente i 3 angoli facciali, escludere l’abito neutro nei cambi di vestiario e dirigere clip da 4–15s senza sottotitoli o musica sovrapposta",
-      "Continuità multi-host (@me + @cohost) riutilizzabile in ogni progetto e serie all’interno di una Libreria di Continuità privata, basata su Google Cloud Vertex AI"
+      "Seleziona i tuoi Avatar di Cast una sola volta: Regia di Scena e Regia di Inquadratura collegano automaticamente i 3 angoli facciali, cambiano abito senza conflitti con il vestiario neutro e applicano protezioni contro sottotitoli o musica sovrapposta su clip da 4–15s",
+      "Continuità multi-host (Conduttore + Co-conduttore) riutilizzabile in ogni progetto e serie all’interno di una Libreria di Continuità privata, basata su Google Cloud Vertex AI"
     ],
     "personas": [
       {
@@ -6833,7 +6833,7 @@
       }
     ],
     "safeguardTitle": "Verificato con Consenso ed Eliminabile Definitivamente per Design:",
-    "safeguardBody": "Ogni @handle richiede consenso vocale casuale con verifica di presenza reale, blocca automaticamente minori e personaggi pubblici, resta isolato nella tua Libreria di Continuità privata e consente la cancellazione definitiva dei dati biometrici su richiesta.",
+    "safeguardBody": "Ogni Avatar di Cast richiede consenso vocale casuale con verifica di autenticità, blocca automaticamente minori e personaggi pubblici, resta isolato nella tua Libreria di Continuità privata e ti consente di eliminare definitivamente i dati biometrici di volto e voce su richiesta.",
     "ctaStart": "Avvia Studio ({price})",
     "ctaPrelaunch": "Richiedi Accesso Anticipato",
     "ctaVsp": "Esplora Soluzioni VSP",

@@ -36,7 +36,6 @@ export function characterToLibraryAttributes(char: ProjectCharacter): ReferenceA
     klingElementId: char.klingElementId,
     role: char.role,
     wardrobes: char.wardrobes,
-    ...(char.avatarHandle !== undefined ? { avatarHandle: char.avatarHandle } : {}),
     ...(char.hostIdentityBundle !== undefined
       ? { hostIdentityBundle: char.hostIdentityBundle }
       : {}),

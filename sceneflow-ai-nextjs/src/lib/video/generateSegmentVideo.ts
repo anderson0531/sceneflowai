@@ -203,7 +203,7 @@ export interface GenerateSegmentVideoInput {
     suggestedAtmosphere?: string
     speakerVoiceCues?: Array<{ characterName: string; cue: string }>
   }
-  /** Optional allowlist-gated speaker voice WAV/MP3 bound by the @handle prompt resolver. */
+  /** Optional allowlist-gated speaker voice WAV/MP3 bound automatically for Verified Cast Avatars. */
   audioReference?: {
     url?: string
     base64?: string

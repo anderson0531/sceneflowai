@@ -8,10 +8,7 @@ import { sanitizeCustomerImageUpload } from '@/lib/producer/quarantineCheck'
 import { ensureProducerPlatformSchema } from '@/lib/database/migrateProducerPlatform'
 import { notifyUser } from '@/lib/jobs/jobService'
 import { parseHostAngleSlotId } from '@/lib/continuity/hostEnrollmentService'
-import {
-  normalizeAvatarHandle,
-  validateAvatarPlateQuality,
-} from '@/lib/avatar/avatarHandlePolicy'
+import { validateAvatarPlateQuality } from '@/lib/avatar/castAvatarPolicy'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -116,11 +113,8 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
       )
     }
 
-    // High-resolution mobile capture quality gate for verified @handle avatar plates
+    // High-resolution mobile capture quality gate for QR Cast Avatar plates
     const parsedHostAngle = slotType === 'host_angle' ? parseHostAngleSlotId(slotId) : null
-    const avatarHandleRaw = formData.get('avatarHandle')
-    const normalizedAvatarHandle =
-      typeof avatarHandleRaw === 'string' ? normalizeAvatarHandle(avatarHandleRaw) : null
     let plateDimensions:
       | { width: number; height: number; bytes: number; passed: boolean }
       | undefined
@@ -192,7 +186,6 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
             }
           : {}),
         ...(plateDimensions ? { plateDimensions } : {}),
-        ...(normalizedAvatarHandle ? { avatarHandle: normalizedAvatarHandle } : {}),
       },
       quarantine_status: sanitized.quarantine.status,
       quarantine_reason: sanitized.quarantine.reason || null,

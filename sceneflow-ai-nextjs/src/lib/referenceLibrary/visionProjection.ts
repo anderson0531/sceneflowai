@@ -13,7 +13,6 @@ export type ProjectCharacter = VisionCharacter & {
   appearance?: string
   voiceId?: string
   lockedPromptTokens?: string[]
-  avatarHandle?: string | null
   hostIdentityBundle?: Record<string, unknown> | null
 }
 
@@ -23,12 +22,6 @@ export function libraryAssetToCharacter(asset: ReferenceAssetRecord): ProjectCha
     attrs.hostIdentityBundle && typeof attrs.hostIdentityBundle === 'object'
       ? (attrs.hostIdentityBundle as Record<string, unknown>)
       : null
-  const handle =
-    typeof attrs.avatarHandle === 'string' && attrs.avatarHandle.trim()
-      ? attrs.avatarHandle.trim()
-      : typeof bundle?.avatarHandle === 'string' && bundle.avatarHandle.trim()
-        ? bundle.avatarHandle.trim()
-        : null
   return {
     id: (attrs.legacyId as string) || asset.id,
     libraryAssetId: asset.id,
@@ -44,7 +37,6 @@ export function libraryAssetToCharacter(asset: ReferenceAssetRecord): ProjectCha
     voiceId: attrs.voiceId,
     lockedPromptTokens: attrs.lockedPromptTokens,
     wardrobes: Array.isArray(attrs.wardrobes) ? (attrs.wardrobes as ProjectCharacter['wardrobes']) : undefined,
-    ...(handle ? { avatarHandle: handle } : {}),
     ...(bundle ? { hostIdentityBundle: bundle } : {}),
   }
 }

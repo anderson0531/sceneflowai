@@ -13,10 +13,10 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 /**
- * POST /api/continuity/avatar-handles/verify
+ * POST /api/continuity/cast-avatars/verify
  *
  * Runs mandatory liveness + spoken consent + minor & public-figure anti-impersonation
- * verification on an enrolled QR cast member, then promotes the verified `@handle`
+ * verification on a QR-enrolled Cast member, then syncs the verified Cast Avatar
  * into BOTH the project character and the shared Continuity Library (`ReferenceAsset`).
  */
 export async function POST(req: NextRequest) {
@@ -30,7 +30,6 @@ export async function POST(req: NextRequest) {
       projectId?: string
       characterId?: string
       characterName?: string
-      avatarHandle?: string
       voiceConsentId?: string
       verificationCode?: string
       consentPhrase?: string
@@ -63,15 +62,15 @@ export async function POST(req: NextRequest) {
     }
 
     const ownerUserId = access.billingOwnerUserId || actorUserId
-    const md = ((access.project.metadata || {}) as Record<string, unknown>)
-    const vp = ((md.visionPhase || {}) as Record<string, unknown>)
+    const md = (access.project.metadata || {}) as Record<string, unknown>
+    const vp = (md.visionPhase || {}) as Record<string, unknown>
     const chars = Array.isArray(vp.characters)
       ? (vp.characters as Array<Record<string, unknown>>)
       : []
     const charIdx = chars.findIndex((c) => String(c.id || '') === characterId)
     if (charIdx < 0) {
       return NextResponse.json(
-        { success: false, error: 'Character not found in project Continuity Library' },
+        { success: false, error: 'Cast member not found in project Continuity Library' },
         { status: 404 }
       )
     }
@@ -81,9 +80,6 @@ export async function POST(req: NextRequest) {
       {}) as Partial<HostIdentityBundle>
     const displayName = String(
       body.characterName || targetChar.name || existingBundle.displayName || 'Cast Member'
-    ).trim()
-    const avatarHandle = String(
-      body.avatarHandle || existingBundle.avatarHandle || targetChar.avatarHandle || '@me'
     ).trim()
     const verificationCode = String(
       body.verificationCode || existingBundle.consent?.verificationCode || ''
@@ -103,7 +99,6 @@ export async function POST(req: NextRequest) {
       userId: ownerUserId,
       projectId,
       displayName,
-      avatarHandle,
       bundle: {
         ...existingBundle,
         characterId,
@@ -116,7 +111,7 @@ export async function POST(req: NextRequest) {
       attestedAuthorizedLikeness: Boolean(body.attestedAuthorizedLikeness),
     })
 
-    // Sync verified (or rejected) status to Shared Continuity Library ReferenceAsset
+    // Sync verified status to Shared Continuity Library ReferenceAsset
     let libraryAssetId =
       existingBundle.libraryAssetId ||
       (typeof targetChar.libraryAssetId === 'string' ? targetChar.libraryAssetId : null)
@@ -135,7 +130,6 @@ export async function POST(req: NextRequest) {
             (typeof targetChar.voiceId === 'string' ? targetChar.voiceId : undefined),
           headshotUrl: result.updatedBundle.plates.front0DegUrl || undefined,
           fullBodyUrl: result.updatedBundle.plates.fullBodyWardrobeUrl || undefined,
-          avatarHandle: result.avatarHandle,
           hostIdentityBundle: result.updatedBundle as unknown as Record<string, unknown>,
         }
 
@@ -146,18 +140,13 @@ export async function POST(req: NextRequest) {
         if (existingAsset) {
           await updateReferenceAsset(existingAsset.id, ownerUserId, {
             name: displayName,
-            referenceImageUrl: result.updatedBundle.plates.front0DegUrl || existingAsset.referenceImageUrl,
+            referenceImageUrl:
+              result.updatedBundle.plates.front0DegUrl || existingAsset.referenceImageUrl,
             attributes: {
               ...(existingAsset.attributes || {}),
               ...assetAttrs,
             },
-            tags: [
-              ...new Set([
-                ...(existingAsset.tags || []),
-                'verified_avatar',
-                ...(result.avatarHandle ? [result.avatarHandle] : []),
-              ]),
-            ],
+            tags: [...new Set([...(existingAsset.tags || []), 'verified_avatar'])],
           })
           libraryAssetId = existingAsset.id
         } else {
@@ -170,10 +159,7 @@ export async function POST(req: NextRequest) {
             referenceImageUrl: result.updatedBundle.plates.front0DegUrl || undefined,
             originProjectId: projectId,
             attributes: assetAttrs,
-            tags: [
-              'verified_avatar',
-              ...(result.avatarHandle ? [result.avatarHandle] : []),
-            ],
+            tags: ['verified_avatar'],
           })
           libraryAssetId = createdAsset.id
           await createReferenceAssetLink({
@@ -185,16 +171,26 @@ export async function POST(req: NextRequest) {
         }
         result.updatedBundle.libraryAssetId = libraryAssetId
       } catch (libErr) {
-        console.warn('[Avatar Verify] Continuity Library sync skipped:', libErr)
+        console.warn('[Cast Avatar Verify] Continuity Library sync skipped:', libErr)
       }
     }
 
-    // Persist updated character bundle on the project
+    // Persist updated Cast character bundle on the project
     const nextChars = [...chars]
     nextChars[charIdx] = {
       ...targetChar,
       ...(libraryAssetId ? { libraryAssetId } : {}),
-      avatarHandle: result.avatarHandle,
+      ...(result.updatedBundle.plates.front0DegUrl
+        ? {
+            referenceImage: result.updatedBundle.plates.front0DegUrl,
+            imageUrl: result.updatedBundle.plates.front0DegUrl,
+          }
+        : {}),
+      ...(result.updatedBundle.plates.fullBodyWardrobeUrl
+        ? {
+            fullBodyUrl: result.updatedBundle.plates.fullBodyWardrobeUrl,
+          }
+        : {}),
       hostIdentityBundle: result.updatedBundle,
     }
     await access.project.update({
@@ -212,7 +208,6 @@ export async function POST(req: NextRequest) {
         success: result.verified,
         verified: result.verified,
         biometricStatus: result.biometricStatus,
-        avatarHandle: result.avatarHandle,
         libraryAssetId,
         consentSha256: result.consentSha256 ?? null,
         safetyScreening: result.safetyScreening,
@@ -223,7 +218,7 @@ export async function POST(req: NextRequest) {
     )
   } catch (err: unknown) {
     const message =
-      err instanceof Error ? err.message : 'Failed to verify biometric avatar enrollment'
+      err instanceof Error ? err.message : 'Failed to verify biometric Cast Avatar enrollment'
     return NextResponse.json({ success: false, error: message }, { status: 500 })
   }
 }

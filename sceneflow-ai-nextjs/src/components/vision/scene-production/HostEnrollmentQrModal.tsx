@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import {
   AlertTriangle,
-  AtSign,
   Camera,
   Check,
   CheckCircle2,
@@ -35,7 +34,6 @@ import type {
   HostEnrollmentReadiness,
   HostGroomingPrepItem,
 } from '@/lib/continuity/hostEnrollmentService'
-import { normalizeAvatarHandle } from '@/lib/avatar/avatarHandlePolicy'
 
 export interface HostEnrollmentQrModalProps {
   open: boolean
@@ -43,7 +41,6 @@ export interface HostEnrollmentQrModalProps {
   projectId: string
   characterId?: string
   characterName?: string
-  initialHandle?: string | null
   locale?: string
   onVerifiedOrDeleted?: () => void
 }
@@ -56,7 +53,6 @@ interface HostEnrollmentQrResponse {
   qrPayloadUrl: string
   characterId: string
   characterName: string
-  avatarHandle?: string | null
   libraryAssetId?: string | null
   voiceConsentId?: string | null
   verificationCode?: string | null
@@ -86,7 +82,7 @@ interface HostEnrollmentQrResponse {
 }
 
 /**
- * QR-Mandatory Verified @handle Biometric Enrollment & Management Modal.
+ * QR-Mandatory Verified Cast Avatar Biometric Capture & Management Modal.
  *
  * Enforces high-resolution mobile camera capture (>=720p) for 3 face angles + neutral
  * full-body wardrobe + spoken liveness/consent audio, runs fail-closed minor & public-figure
@@ -98,7 +94,6 @@ export function HostEnrollmentQrModal({
   projectId,
   characterId,
   characterName,
-  initialHandle,
   locale = 'en',
   onVerifiedOrDeleted,
 }: HostEnrollmentQrModalProps) {
@@ -107,7 +102,6 @@ export function HostEnrollmentQrModal({
   const [sessionData, setSessionData] = useState<HostEnrollmentQrResponse | null>(null)
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const [handleInput, setHandleInput] = useState<string>(initialHandle || '@me')
   const [attestedAdult18Plus, setAttestedAdult18Plus] = useState(false)
   const [attestedAuthorizedLikeness, setAttestedAuthorizedLikeness] = useState(false)
   const [verifying, setVerifying] = useState(false)
@@ -123,64 +117,50 @@ export function HostEnrollmentQrModal({
     quietRoomConfirmed: false,
   })
 
-  useEffect(() => {
-    if (initialHandle) {
-      setHandleInput(initialHandle)
-    }
-  }, [initialHandle])
-
-  const fetchEnrollmentSession = useCallback(
-    async (explicitHandle?: string) => {
-      if (!projectId) return
-      setLoading(true)
-      setError(null)
-      try {
-        const targetHandle = explicitHandle ?? handleInput
-        const res = await fetch('/api/creator/host-enrollment/qr', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            projectId,
-            characterId: characterId || undefined,
-            characterName: characterName || undefined,
-            avatarHandle: targetHandle || undefined,
-            locale,
-          }),
-        })
-        const data = (await res.json()) as HostEnrollmentQrResponse
-        if (!res.ok || !data.success) {
-          throw new Error(data.error || `Failed to generate QR enrollment link (${res.status})`)
-        }
-        setSessionData(data)
-        if (data.avatarHandle) {
-          setHandleInput(data.avatarHandle)
-        }
-        const dataUrl = await QRCode.toDataURL(data.qrPayloadUrl || data.shareUrl, {
-          width: 240,
-          margin: 2,
-          color: {
-            dark: '#0f172a',
-            light: '#ffffff',
-          },
-        })
-        setQrDataUrl(dataUrl)
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Unable to start QR host enrollment'
-        setError(message)
-      } finally {
-        setLoading(false)
+  const fetchEnrollmentSession = useCallback(async () => {
+    if (!projectId) return
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/creator/host-enrollment/qr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId,
+          characterId: characterId || undefined,
+          characterName: characterName || undefined,
+          locale,
+        }),
+      })
+      const data = (await res.json()) as HostEnrollmentQrResponse
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || `Failed to generate QR enrollment link (${res.status})`)
       }
-    },
-    [projectId, characterId, characterName, handleInput, locale]
-  )
+      setSessionData(data)
+      const dataUrl = await QRCode.toDataURL(data.qrPayloadUrl || data.shareUrl, {
+        width: 240,
+        margin: 2,
+        color: {
+          dark: '#0f172a',
+          light: '#ffffff',
+        },
+      })
+      setQrDataUrl(dataUrl)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to start QR Cast Avatar capture'
+      setError(message)
+    } finally {
+      setLoading(false)
+    }
+  }, [projectId, characterId, characterName, locale])
 
   useEffect(() => {
     if (open) {
       setVerifyFeedback(null)
       setConfirmDeleteOpen(false)
-      void fetchEnrollmentSession(initialHandle || undefined)
+      void fetchEnrollmentSession()
     }
-  }, [open, initialHandle]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, characterId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCopyUrl = useCallback(async () => {
     const target = sessionData?.qrPayloadUrl || sessionData?.shareUrl
@@ -188,7 +168,7 @@ export function HostEnrollmentQrModal({
     try {
       await navigator.clipboard.writeText(target)
       setCopied(true)
-      toast.success('Mobile host enrollment link copied')
+      toast.success('Mobile Cast Avatar capture link copied')
       setTimeout(() => setCopied(false), 2000)
     } catch {
       toast.error('Could not copy link to clipboard')
@@ -201,18 +181,16 @@ export function HostEnrollmentQrModal({
       toast.error('Please confirm 18+ age and authorized likeness consent first.')
       return
     }
-    const normalized = normalizeAvatarHandle(handleInput) || sessionData.avatarHandle || '@me'
     setVerifying(true)
     setVerifyFeedback(null)
     try {
-      const res = await fetch('/api/continuity/avatar-handles/verify', {
+      const res = await fetch('/api/continuity/cast-avatars/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           projectId,
           characterId: sessionData.characterId,
           characterName: sessionData.characterName,
-          avatarHandle: normalized,
           voiceConsentId: sessionData.voiceConsentId || undefined,
           verificationCode: sessionData.verificationCode || undefined,
           consentPhrase: sessionData.livenessConsentScript?.fullScript || undefined,
@@ -229,10 +207,10 @@ export function HostEnrollmentQrModal({
       }
       setVerifyFeedback({
         ok: true,
-        message: `${data.avatarHandle || normalized} is now Verified in your shared Continuity Library.`,
+        message: `${sessionData.characterName} is now a Verified Cast Avatar in your shared Continuity Library.`,
       })
-      toast.success(`Verified ${data.avatarHandle || normalized} avatar activated!`)
-      await fetchEnrollmentSession(data.avatarHandle || normalized)
+      toast.success(`Verified Cast Avatar activated for ${sessionData.characterName}!`)
+      await fetchEnrollmentSession()
       onVerifiedOrDeleted?.()
       window.dispatchEvent(new CustomEvent('project-updated'))
     } catch (err) {
@@ -246,7 +224,6 @@ export function HostEnrollmentQrModal({
     sessionData,
     attestedAdult18Plus,
     attestedAuthorizedLikeness,
-    handleInput,
     projectId,
     fetchEnrollmentSession,
     onVerifiedOrDeleted,
@@ -260,7 +237,7 @@ export function HostEnrollmentQrModal({
       const qs = new URLSearchParams()
       qs.set('projectId', projectId)
       qs.set('characterId', sessionData.characterId)
-      const res = await fetch(`/api/continuity/avatar-handles/${assetPath}?${qs.toString()}`, {
+      const res = await fetch(`/api/continuity/cast-avatars/${assetPath}?${qs.toString()}`, {
         method: 'DELETE',
       })
       const data = await res.json()
@@ -286,7 +263,7 @@ export function HostEnrollmentQrModal({
     checkedPrep.lightingConfirmed &&
     checkedPrep.quietRoomConfirmed
 
-  const isVerified = Boolean(sessionData?.readiness?.isVerifiedHandle)
+  const isVerified = Boolean(sessionData?.readiness?.isVerifiedAvatar)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -294,8 +271,8 @@ export function HostEnrollmentQrModal({
         <DialogHeader className="pb-3 border-b border-slate-800/80">
           <DialogTitle className="flex flex-wrap items-center gap-2 text-base sm:text-lg font-semibold text-white">
             <QrCode className="h-5 w-5 text-cyan-400" />
-            QR Verified Avatar Enrollment
-            {sessionData?.avatarHandle && (
+            QR Cast Avatar Capture
+            {sessionData?.characterName && (
               <span
                 className={cn(
                   'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
@@ -304,17 +281,12 @@ export function HostEnrollmentQrModal({
                     : 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200'
                 )}
               >
-                {sessionData.avatarHandle} {isVerified ? '✓ Verified' : ''}
-              </span>
-            )}
-            {sessionData?.characterName && (
-              <span className="text-xs font-normal text-slate-400">
-                ({sessionData.characterName})
+                {sessionData.characterName} {isVerified ? '✓ Verified' : ''}
               </span>
             )}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-400 mt-1">
-            Mobile QR capture is required to guarantee ≥720p likeness sharpness across 3 facial angles + neutral full-body wardrobe + spoken liveness consent. Stored in your shared Continuity Library for cross-project reuse.
+            Mobile QR capture guarantees ≥720p likeness sharpness across 3 facial angles + neutral full-body wardrobe + spoken liveness consent. Stored on this Cast member in your shared Continuity Library and bound automatically by Scene &amp; Shot Direction.
           </DialogDescription>
         </DialogHeader>
 
@@ -339,55 +311,8 @@ export function HostEnrollmentQrModal({
           </div>
         ) : sessionData ? (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2">
-            {/* LEFT: @handle Assignment + QR Code + Readiness + Permanent Erasure */}
+            {/* LEFT: QR Code + Readiness + Permanent Erasure */}
             <div className="md:col-span-5 space-y-4">
-              {/* Reusable @handle Picker */}
-              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5 space-y-2">
-                <label className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
-                  <AtSign className="h-3.5 w-3.5 text-cyan-400" />
-                  Continuity Library Handle
-                </label>
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={handleInput}
-                    onChange={(e) => setHandleInput(e.target.value)}
-                    placeholder="@me or @cohost"
-                    className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-mono text-white focus:border-cyan-500 focus:outline-none"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void fetchEnrollmentSession(handleInput)}
-                    disabled={loading}
-                    className="h-8 text-[11px] border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
-                  >
-                    Apply
-                  </Button>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {['@me', '@cohost', '@host'].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => {
-                        setHandleInput(preset)
-                        void fetchEnrollmentSession(preset)
-                      }}
-                      className={cn(
-                        'rounded-full border px-2 py-0.5 text-[10px] font-mono transition-colors',
-                        handleInput === preset
-                          ? 'border-cyan-500/50 bg-cyan-500/20 text-cyan-200'
-                          : 'border-slate-700 bg-slate-950 text-slate-400 hover:text-white'
-                      )}
-                    >
-                      {preset}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 flex flex-col items-center text-center gap-3">
                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-cyan-300">
                   <Smartphone className="h-3.5 w-3.5" />
@@ -502,7 +427,7 @@ export function HostEnrollmentQrModal({
                         : 'border-amber-500/30 bg-amber-500/10 text-amber-200'
                     )}
                   >
-                    {isVerified ? 'Verified @handle' : 'Unverified'}
+                    {isVerified ? 'Verified Avatar' : 'Unverified'}
                   </span>
                 </div>
                 <Button
@@ -714,7 +639,7 @@ export function HostEnrollmentQrModal({
                   ) : (
                     <>
                       <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
-                      Verify Biometrics & Activate {handleInput || '@me'}
+                      Verify Biometrics &amp; Save Cast Avatar
                     </>
                   )}
                 </Button>

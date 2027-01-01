@@ -8,10 +8,10 @@ export const maxDuration = 60
 type RouteCtx = { params: Promise<{ assetId: string }> }
 
 /**
- * DELETE /api/continuity/avatar-handles/[assetId]
+ * DELETE /api/continuity/cast-avatars/[assetId]
  *
  * Permanently erases all stored biometric face plates, wardrobe stills, voice samples,
- * consent recordings, and cloned voice bindings for a Continuity Library avatar handle
+ * consent recordings, and cloned voice bindings for a Continuity Library Cast Avatar
  * (and scrubs all linked project references).
  */
 export async function DELETE(req: NextRequest, ctx: RouteCtx) {

@@ -6797,20 +6797,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Einmal stylen, eine ganze Staffel drehen — Digitale Host- & Makler-Avatar-Kontinuität",
-    "liveBadge": "Verifizierte @me & @cohost Avatare · 15-Min-Gründerbeweis",
-    "comingSoonBadge": "3–15s Voll-Szenen-Kino · Outfit-Wechsel & Multi-Host",
+    "liveBadge": "Verifizierte Cast- & Host-Avatare · 15-Min-Gründerbeweis",
+    "comingSoonBadge": "4–15s Voll-Szenen-Kino · Outfit-Wechsel & Multi-Host",
     "headlineLead": "Einmal stylen. Eine ganze Staffel drehen —",
     "headlineAccent": "Mit deinem exakten Gesicht & deiner Stimme.",
-    "subtitle": "Direkt in SceneFlow Studio integriert: Registriere verifizierte @me- und @cohost-Handles per hochauflösendem Mobile-QR in deiner geteilten Kontinuitäts-Bibliothek und tippe @me in jeden Prompt für 4–15s Voll-Szenen-Clips und sofortige Outfit-Wechsel. Sieh dir unten die vollständige 15-Minuten-Folge mit Gründer Brian Anderson und den 50-Sekunden-Short an.",
-    "liveTierTitle": "QR-Verifizierte @handle-Registrierung",
+    "subtitle": "Direkt in SceneFlow Studio integriert: Registriere dich, Co-Hosts oder Kunden per hochauflösendem Mobile-QR direkt neben deinem Cast in deiner geteilten Kontinuitäts-Bibliothek. Die Szenenregie und Einstellungsregie von SceneFlow binden automatisch deine verifizierten Gesichtswinkel, deine Stimme und Outfit-Wechsel in 4–15s Voll-Szenen-Clips ein—ganz ohne manuelles Prompt-Schreiben. Sieh dir unten die vollständige 15-Minuten-Folge mit Gründer Brian Anderson und den 50-Sekunden-Short an.",
+    "liveTierTitle": "QR-Verifizierte Cast- & Avatar-Registrierung",
     "liveTierItems": [
-      "QR-verifizierte Mobilaufnahme (≥720p Front 0°, ±45°-Gesichtswinkel, neutrales Ganzkörper-Outfit & 15–30s Stimme) gespeichert als wiederverwendbare @me- und @cohost-Handles in deiner geteilten Kontinuitäts-Bibliothek",
+      "QR-verifizierte Mobilaufnahme (≥720p Front 0°, ±45°-Winkel, neutrales Ganzkörper-Outfit & 15–30s Stimme) direkt als wiederverwendbare Cast-Avatare in deiner geteilten Kontinuitäts-Bibliothek gespeichert",
       "Modularer 10s–15s Avatar-Podcast-Workflow & 2K Multi-Cam Virtual Studio wie oben bewiesen — plus OBS/StreamYard Split- & PiP-Support sowie automatisierte 9:16-Shorts"
     ],
-    "comingSoonTierTitle": "Voll-Szenen-@handle-Kino & Outfit-Wechsel",
+    "comingSoonTierTitle": "Automatische Kontinuität in Szenen- & Einstellungsregie",
     "comingSoonTierItems": [
-      "Tippe @me oder @cohost in jeden Prompt, um 3 Gesichtswinkel automatisch zu binden, das neutrale Outfit bei Kleidungswechseln auszublenden und 4–15s Clips ohne Untertitel oder Hintergrundmusik zu steuern",
-      "Wiederverwendbare Multi-Host-Kontinuität (@me + @cohost) über jedes Projekt und jede Serie hinweg in einer privaten Kontinuitäts-Bibliothek — auf Basis von Google Cloud Vertex AI"
+      "Wähle deine Cast-Avatare einmal aus — Szenenregie und Einstellungsregie binden automatisch 3 Gesichtswinkel ein, blenden das neutrale Outfit bei Kleidungswechseln aus und steuern 4–15s Clips ohne störende Untertitel oder Hintergrundmusik",
+      "Wiederverwendbare Multi-Host-Kontinuität (Host + Co-Host) über jedes Projekt und jede Serie hinweg in einer privaten Kontinuitäts-Bibliothek — auf Basis von Google Cloud Vertex AI"
     ],
     "personas": [
       {
@@ -6833,7 +6833,7 @@
       }
     ],
     "safeguardTitle": "Einwilligungsgeprüft & Jederzeit Dauerhaft Löschbar:",
-    "safeguardBody": "Jedes @handle erfordert eine zufällige gesprochene Liveness- und Einwilligungsprüfung, blockiert Minderjährige und Personen des öffentlichen Lebens automatisch, bleibt privat in deiner Kontinuitäts-Bibliothek isoliert und lässt sich auf Wunsch dauerhaft löschen.",
+    "safeguardBody": "Jeder Cast-Avatar erfordert eine verbindliche zufällige Sprach- und Lebendigkeitseinwilligung, blockiert automatisch Minderjährige und Personen des öffentlichen Lebens, bleibt isoliert in deiner privaten Kontinuitäts-Bibliothek und erlaubt jederzeit die dauerhafte Löschung aller Gesichts- und Stimmbiometrie.",
     "ctaStart": "Studio starten ({price})",
     "ctaPrelaunch": "Vorabzugang anfragen",
     "ctaVsp": "VSP-Lösungen entdecken",

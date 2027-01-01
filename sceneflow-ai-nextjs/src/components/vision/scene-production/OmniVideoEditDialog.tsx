@@ -28,8 +28,6 @@ import {
 } from '@/lib/credits/quoteGenerationCredits'
 import type { SceneSegment } from './types'
 import { resolveLiveTake } from '@/lib/storyboard/mediaVersions'
-import { AvatarHandlePromptPreview } from '../AvatarHandlePromptPreview'
-import type { AvatarHandleCandidate } from '@/lib/avatar/resolveAvatarHandles'
 
 export interface OmniVideoEditSubmitPayload {
   instruction: string
@@ -121,7 +119,6 @@ export function OmniVideoEditDialog({
     defaultEditResolution(sourceResolution || liveTake?.resolution || segment.resolution)
   )
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [avatarCandidates, setAvatarCandidates] = useState<AvatarHandleCandidate[]>([])
 
   useEffect(() => {
     if (!open) {
@@ -132,44 +129,6 @@ export function OmniVideoEditDialog({
     setResolution(
       defaultEditResolution(sourceResolution || liveTake?.resolution || segment.resolution)
     )
-    let cancelled = false
-    void fetch('/api/continuity/avatar-handles')
-      .then(async (res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data?.success || !Array.isArray(data.handles)) return
-        setAvatarCandidates(
-          data.handles.map((h: any) => ({
-            id: h.characterId,
-            libraryAssetId: h.assetId,
-            name: h.name,
-            avatarHandle: h.avatarHandle,
-            hostIdentityBundle: {
-              characterId: h.characterId,
-              displayName: h.name,
-              avatarHandle: h.avatarHandle,
-              biometricStatus: h.verified ? 'verified' : h.biometricStatus,
-              plates: {
-                front0DegUrl: h.front0DegUrl,
-                left45DegUrl: h.left45DegUrl,
-                right45DegUrl: h.right45DegUrl,
-                fullBodyWardrobeUrl: h.fullBodyWardrobeUrl,
-              },
-              voice: {
-                locale: 'en-US',
-                referenceSliceWavUrl: h.hasVoiceClone ? 'verified' : null,
-              },
-              consent: {
-                voiceConsentId: h.voiceConsentId,
-                verifiedAt: h.consentVerifiedAt,
-              },
-            },
-          }))
-        )
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
   }, [open, sourceResolution, liveTake?.resolution, segment.resolution])
 
   const creditEstimate = useMemo(
@@ -285,13 +244,9 @@ export function OmniVideoEditDialog({
           <DictationTextarea
             value={instruction}
             onChange={setInstruction}
-            placeholder="e.g., Remove the extra coffee cup on the desk and warm the overhead lighting — or mention @me / @cohost to bind verified multi-angle references."
+            placeholder="e.g., Remove the extra coffee cup on the desk and warm the overhead lighting (Continuity Library Cast Avatars are bound automatically)."
             rows={4}
             className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500"
-          />
-          <AvatarHandlePromptPreview
-            prompt={instruction}
-            candidates={avatarCandidates}
           />
         </div>
 

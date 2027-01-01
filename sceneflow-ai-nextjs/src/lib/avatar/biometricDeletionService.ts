@@ -126,7 +126,6 @@ export function buildDeletedBiometricBundle(
     hostId: existing?.hostId || 'deleted_host',
     characterId: existing?.characterId || '',
     displayName: existing?.displayName || 'Deleted Biometric Profile',
-    avatarHandle: null,
     libraryAssetId: existing?.libraryAssetId || null,
     enrollmentVersion: (existing?.enrollmentVersion || 0) + 1,
     enrollmentGroomingAckAt: null,
@@ -275,7 +274,6 @@ export async function permanentlyDeleteAvatarBiometrics(args: {
 
       mutated = true
       const scrubbed = { ...ch }
-      scrubbed.avatarHandle = null
       scrubbed.hostIdentityBundle = buildDeletedBiometricBundle(chBundle, deletedAt)
       if (scrubbed.referenceImage && chBundle?.plates?.front0DegUrl === scrubbed.referenceImage) {
         scrubbed.referenceImage = undefined
@@ -354,7 +352,6 @@ export async function permanentlyDeleteAvatarBiometrics(args: {
     assetRow.reference_image_url = null
     assetRow.attributes = {
       ...prevAttrs,
-      avatarHandle: null,
       headshotUrl: undefined,
       fullBodyUrl: undefined,
       voiceId: undefined,

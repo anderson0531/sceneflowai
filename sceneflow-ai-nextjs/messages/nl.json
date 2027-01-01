@@ -6797,20 +6797,20 @@
   },
   "hostAvatarSpotlight": {
     "ariaLabel": "Één keer klaarmaken, een heel seizoen opnemen — Digitale Host- & Makelaar-Avatar Continuïteit",
-    "liveBadge": "Geverifieerde @me & @cohost Avatars · 15-Min Oprichtersbewijs",
-    "comingSoonBadge": "3–15s Volledige Scènes · Outfitwissels & Multi-Host",
+    "liveBadge": "Geverifieerde Cast- & Host-Avatars · 15-Min Oprichtersbewijs",
+    "comingSoonBadge": "4–15s Volledige Scènes · Outfitwissels & Multi-Host",
     "headlineLead": "Één Keer Klaarmaken. Een Heel Seizoen Filmen —",
     "headlineAccent": "Met Jouw Exacte Gezicht & Stem.",
-    "subtitle": "Ingebouwd in SceneFlow Studio: registreer geverifieerde @me- en @cohost-handles via hoge-resolutie mobiele QR in je gedeelde Continuïteitsbibliotheek en typ @me in elke prompt voor 4–15s clips en directe outfitwissels. Bekijk hieronder oprichter Brian Anderson in een volledige aflevering van 15 minuten en de verticale Short van 50 seconden.",
-    "liveTierTitle": "QR-Geverifieerde @handle-Registratie",
+    "subtitle": "Ingebouwd in SceneFlow Studio: registreer jezelf, co-hosts of klanten via hoge-resolutie mobiele QR direct naast je Cast in je gedeelde Continuïteitsbibliotheek. De Scèneregie en Shotregie van SceneFlow koppelen automatisch je geverifieerde gezichtshoeken, stem en outfitwissels over 4–15s volledige scènes—zonder handmatig prompts te schrijven. Bekijk hieronder oprichter Brian Anderson in een volledige aflevering van 15 minuten en de verticale Short van 50 seconden.",
+    "liveTierTitle": "QR-Geverifieerde Cast- & Avatar-Registratie",
     "liveTierItems": [
-      "QR-geverifieerde mobiele opname (≥720p vooraanzicht 0°, ±45°-gezichtshoeken, neutrale full-body outfit & 15–30s stem) opgeslagen als herbruikbare @me- en @cohost-handles in je gedeelde Continuïteitsbibliotheek",
+      "QR-geverifieerde mobiele opname (≥720p vooraanzicht 0°, ±45°-hoeken, neutrale volledige outfit & 15–30s stem) direct opgeslagen als herbruikbare Cast-Avatars in je gedeelde Continuïteitsbibliotheek",
       "Modulaire 10s–15s Avatar Podcast-workflow & 2K Multi-Cam Virtual Studio zoals hierboven bewezen — plus OBS/StreamYard Split & PiP en automatische 9:16 Shorts"
     ],
-    "comingSoonTierTitle": "Volledige Scène @handle-Cinema & Outfitwissels",
+    "comingSoonTierTitle": "Automatische Continuïteit in Scène- & Shotregie",
     "comingSoonTierItems": [
-      "Typ @me of @cohost in elke prompt om automatisch 3 gezichtshoeken te koppelen, de neutrale outfit weg te laten bij kledingwissels en 4–15s clips zonder ondertitels of achtergrondmuziek te regisseren",
-      "Herbruikbare multi-host continuïteit (@me + @cohost) voor elk project en elke serie binnen één privé-Continuïteitsbibliotheek — gebouwd op Google Cloud Vertex AI"
+      "Selecteer je Cast-Avatars eenmalig: Scèneregie en Shotregie koppelen automatisch 3 gezichtshoeken, laten de neutrale outfit weg bij kledingwissels en regisseren 4–15s clips met schone ondertitel- en muziekbeveiliging",
+      "Herbruikbare multi-host continuïteit (Host + Co-host) voor elk project en elke serie binnen één privé-Continuïteitsbibliotheek — gebouwd op Google Cloud Vertex AI"
     ],
     "personas": [
       {
@@ -6833,7 +6833,7 @@
       }
     ],
     "safeguardTitle": "Toestemmingsgeverifieerd & Permanent Verwijderbaar:",
-    "safeguardBody": "Elke @handle vereist willekeurige gesproken liveness- en toestemmingsverificatie, blokkeert automatisch minderjarigen en publieke figuren, blijft privé in je eigen Continuïteitsbibliotheek en laat je opgeslagen gezichts- en stembiometrie op verzoek permanent wissen.",
+    "safeguardBody": "Elke Cast-Avatar vereist verplichte willekeurige gesproken liveness- en portrettoestemming, blokkeert automatisch minderjarigen en publieke figuren, blijft geïsoleerd in je privé-Continuïteitsbibliotheek en laat je opgeslagen gezichts- en stembiometrie op elk moment permanent wissen.",
     "ctaStart": "Start Studio ({price})",
     "ctaPrelaunch": "Vraag Voorvertoning Aan",
     "ctaVsp": "Ontdek VSP-Oplossingen",

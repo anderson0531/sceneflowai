@@ -23,11 +23,6 @@ import {
 import { deleteGcsUriSafe } from '@/lib/storage/omniGcsStaging'
 import { uploadVideoToBlob } from '@/lib/storage/blob'
 import { runInVideoGenerationGate } from '@/lib/video/videoGenerationGate'
-import {
-  extractAvatarHandlesFromText,
-  resolveAvatarHandlesInPrompt,
-} from '@/lib/avatar/resolveAvatarHandles'
-import { loadSharedAvatarHandleCandidates } from '@/lib/avatar/loadSharedAvatarHandles'
 import { getVideoDurationFromBuffer } from '@/lib/video/serverVideoDuration'
 import { appendTakeToProductionSceneFast } from '@/lib/projects/fastProductionScenePatch'
 import { classifyVertexRateLimitHttp } from '@/lib/gemini/vertexRateLimit'
@@ -173,52 +168,15 @@ export async function POST(
     })
 
     let resolvedEditMode: 'stateful' | 'stateless' = 'stateless'
-    let dispatchEditInstruction = modelInstruction
-    let dispatchEditRefs = referenceImages
-
-    if (extractAvatarHandlesFromText(modelInstruction || '').length > 0) {
-      try {
-        const handleCandidates = await loadSharedAvatarHandleCandidates({
-          userId: dbUserId,
-          projectCharacters: [],
-        })
-        const resolved = resolveAvatarHandlesInPrompt({
-          prompt: modelInstruction,
-          candidates: handleCandidates,
-          separateScoreActive: true,
-        })
-        if (resolved.resolvedHandles.length > 0) {
-          dispatchEditInstruction = resolved.resolvedPrompt
-          const seenUrls = new Set(
-            dispatchEditRefs.map((r) => r.imageUrl || r.url).filter(Boolean)
-          )
-          const extraRefs = resolved.referenceImages
-            .filter((p) => !seenUrls.has(p.url))
-            .map((p) => ({
-              imageUrl: p.url,
-              url: p.url,
-              type: 'character' as const,
-              label: p.label,
-            }))
-          dispatchEditRefs = [...extraRefs, ...dispatchEditRefs]
-          console.log(
-            '[AvatarHandleResolver][ClipDirector] Resolved @handles:',
-            JSON.stringify(resolved.auditLog)
-          )
-        }
-      } catch (handleErr) {
-        console.warn('[AvatarHandleResolver][ClipDirector] Resolution skipped:', handleErr)
-      }
-    }
 
     const result = await runInVideoGenerationGate(async () => {
       const submit = await editVideoWithOmni({
-        instruction: dispatchEditInstruction,
+        instruction: modelInstruction,
         sourceVideoUrl: sourceVideoUrl || undefined,
         previousInteractionId: previousInteractionId || undefined,
         previousInteractionExpiry: body.previousInteractionExpiry,
         resolution: targetRes,
-        referenceImages: dispatchEditRefs.length > 0 ? dispatchEditRefs : undefined,
+        referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
         scopeId: projectId,
       })
       resolvedEditMode = submit.editMode

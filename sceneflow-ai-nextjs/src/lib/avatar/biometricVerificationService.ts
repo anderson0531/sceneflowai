@@ -2,9 +2,9 @@
  * Biometric Liveness, Consent & Anti-Impersonation Verification Service.
  *
  * Enforces SceneFlow's commercial right-of-publicity and biometric safety policy
- * before any enrolled cast member can be promoted to a Verified `@handle` avatar:
+ * before any QR-enrolled Cast member can be promoted to a Verified Cast Avatar:
  *  1. Mandatory 18+ adult & authorized likeness attestation
- *  2. Deterministic handle/name public-figure pre-screen
+ *  2. Deterministic Cast name public-figure pre-screen
  *  3. High-resolution >= 3 face angle plates (`front_0`, `left_45`, `right_45`) + voice sample + spoken consent audio
  *  4. Multimodal `gemini-3.8-flash` liveness & safety check:
  *     - Verifies spoken audio recites the randomized liveness verification code & consent intent
@@ -18,10 +18,7 @@
 import crypto from 'node:crypto'
 import { generateWithVision, type VisionPart } from '@/lib/vertexai/gemini'
 import { getGeminiTextModel } from '@/lib/config/modelConfig'
-import {
-  checkHandleSafetyPolicy,
-  normalizeAvatarHandle,
-} from '@/lib/avatar/avatarHandlePolicy'
+import { checkCastAvatarSafetyPolicy } from '@/lib/avatar/castAvatarPolicy'
 import type {
   AvatarSafetyScreeningRecord,
   HostIdentityBundle,
@@ -46,7 +43,6 @@ export interface VerifyAvatarBiometricsInput {
   userId: string
   projectId?: string | null
   displayName: string
-  avatarHandle: string
   bundle: Partial<HostIdentityBundle>
   verificationCode: string
   consentPhrase?: string | null
@@ -67,7 +63,6 @@ export interface VerifyAvatarBiometricsInput {
 export interface VerifyAvatarBiometricsResult {
   verified: boolean
   biometricStatus: 'verified' | 'rejected'
-  avatarHandle: string | null
   rejectionCode?:
     | 'attestation_missing'
     | 'policy_blocked'
@@ -269,13 +264,11 @@ export async function verifyAvatarEnrollmentBiometrics(
   input: VerifyAvatarBiometricsInput
 ): Promise<VerifyAvatarBiometricsResult> {
   const nowIso = new Date().toISOString()
-  const normalizedHandle = normalizeAvatarHandle(input.avatarHandle)
 
   const baseBundle: HostIdentityBundle = {
     hostId: input.bundle.hostId || `host_${input.bundle.characterId || 'primary'}`,
     characterId: input.bundle.characterId || 'host_primary',
     displayName: input.displayName || input.bundle.displayName || 'Enrolled Cast',
-    avatarHandle: normalizedHandle,
     libraryAssetId: input.bundle.libraryAssetId || null,
     enrollmentVersion: input.bundle.enrollmentVersion || 1,
     enrollmentGroomingAckAt: input.bundle.enrollmentGroomingAckAt || null,
@@ -332,7 +325,7 @@ export async function verifyAvatarEnrollmentBiometrics(
       projectId: input.projectId,
       action: 'blocked',
       flaggedCategories: flagged,
-      preview: `Avatar enrollment rejected (${code}): ${input.displayName} / ${normalizedHandle || input.avatarHandle}`,
+      preview: `Cast Avatar enrollment rejected (${code}): ${input.displayName}`,
       report: { code, reason, ...partialScreening },
     })
 
@@ -356,7 +349,6 @@ export async function verifyAvatarEnrollmentBiometrics(
     return {
       verified: false,
       biometricStatus: 'rejected',
-      avatarHandle: normalizedHandle,
       rejectionCode: code,
       rejectionReason: reason,
       safetyScreening,
@@ -377,15 +369,14 @@ export async function verifyAvatarEnrollmentBiometrics(
     )
   }
 
-  // 2. Deterministic handle & name anti-impersonation policy
-  const policy = checkHandleSafetyPolicy({
-    handle: input.avatarHandle,
+  // 2. Deterministic Cast name anti-impersonation policy
+  const policy = checkCastAvatarSafetyPolicy({
     displayName: input.displayName,
   })
-  if (!policy.allowed || !policy.normalizedHandle) {
+  if (!policy.allowed) {
     return reject(
       policy.code === 'public_figure_blocked' ? 'public_figure_blocked' : 'policy_blocked',
-      policy.reason || 'Handle or display name rejected by biometric safety policy.',
+      policy.reason || 'Cast name rejected by biometric safety policy.',
       [policy.code || 'policy_blocked'],
       { publicFigureCheckPassed: policy.code !== 'public_figure_blocked' }
     )
@@ -531,9 +522,8 @@ export async function verifyAvatarEnrollmentBiometrics(
     projectId: input.projectId,
     action: 'allowed',
     flaggedCategories: [],
-    preview: `Verified @handle avatar enrollment: ${policy.normalizedHandle} (${input.displayName})`,
+    preview: `Verified Cast Avatar enrollment: ${input.displayName}`,
     report: {
-      avatarHandle: policy.normalizedHandle,
       verificationCode: input.verificationCode,
       consentSha256,
       estimatedAgeBracket: assessment.estimatedAgeBracket,
@@ -563,7 +553,6 @@ export async function verifyAvatarEnrollmentBiometrics(
 
   const updatedBundle: HostIdentityBundle = {
     ...baseBundle,
-    avatarHandle: policy.normalizedHandle,
     biometricStatus: 'verified',
     consent: {
       ...baseBundle.consent,
@@ -578,7 +567,6 @@ export async function verifyAvatarEnrollmentBiometrics(
   return {
     verified: true,
     biometricStatus: 'verified',
-    avatarHandle: policy.normalizedHandle,
     consentSha256,
     safetyScreening,
     updatedBundle,

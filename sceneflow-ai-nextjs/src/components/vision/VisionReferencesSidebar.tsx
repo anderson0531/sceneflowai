@@ -16,7 +16,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/textarea'
 import { CharacterLibrary, CharacterLibraryProps } from './CharacterLibrary'
-import { VerifiedAvatarHandlesBar } from './VerifiedAvatarHandlesBar'
 import { SceneImageFrame } from './SceneImageFrame'
 import { VisualReference, VisualReferenceType, ObjectCategory, LocationReference, LocationVersion } from '@/types/visionReferences'
 import { BackdropGeneratorModal, SceneForBackdrop, CharacterForBackdrop } from './BackdropGeneratorModal'
@@ -2060,10 +2059,6 @@ export function VisionReferencesSidebar(props: VisionReferencesSidebarProps) {
               kind="character"
               linkedAssetIds={linkedAssetIds}
               onAddFromLibrary={handleAddCharacterFromLibrary}
-            />
-            <VerifiedAvatarHandlesBar
-              projectId={projectId}
-              characters={characters as Array<Record<string, unknown>>}
             />
             </div>
             <CharacterLibrary

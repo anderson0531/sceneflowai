@@ -16,10 +16,10 @@ import {
 } from '@/lib/video/generateSegmentVideo'
 import { runInVideoGenerationGate } from '@/lib/video/videoGenerationGate'
 import {
-  extractAvatarHandlesFromText,
-  resolveAvatarHandlesInPrompt,
-} from '@/lib/avatar/resolveAvatarHandles'
-import { loadSharedAvatarHandleCandidates } from '@/lib/avatar/loadSharedAvatarHandles'
+  isVerifiedAvatarBundle,
+  type HostIdentityBundle,
+} from '@/lib/continuity/hostEnrollmentService'
+import { appendAvatarNegativeGuardrails } from '@/lib/avatar/castAvatarPolicy'
 import { getAggregatorCreditsForModel, getAggregatorModel } from '@/lib/aggregator/modelRegistry'
 import { isAggregatorEnabled } from '@/lib/aggregator/config'
 import { buildAggregatorRouteProbeResult, buildRoutingTrace } from '@/lib/aggregator/routeProbe'
@@ -1348,75 +1348,54 @@ export async function POST(
             }
           : undefined
 
-      // Intercept verified @handle tokens (e.g. @me, @cohost) from Shared Continuity Library
-      // + Project Cast before dispatching to Omni/Veo/Kling — auto-injecting multi-angle face
-      // plates, dropping neutral wardrobe on outfit override, adding subtitle/music guardrails,
-      // and binding allowlist-ready voice references with structured audit logging.
-      let dispatchPrompt = effectivePrompt
+      // Automatically apply Verified Cast Avatar voice reference & separate-score negative
+      // guardrails whenever a QR-verified Cast character participates in this segment
+      // (multi-angle face plates & wardrobe-override drop are already handled by resolveBeatVideoReferences).
+      const dispatchPrompt = effectivePrompt
       let dispatchNegativePrompt = negativePrompt
-      let dispatchReferenceImages = referenceImages
-      let dispatchGenerationMethod = resolvedGenerationMethod
+      const dispatchReferenceImages = referenceImages
+      const dispatchGenerationMethod = resolvedGenerationMethod
       let dispatchAudioReference:
         | { url?: string; mimeType?: string; label?: string }
         | undefined
 
-      if (extractAvatarHandlesFromText(effectivePrompt || '').length > 0) {
-        try {
-          const projectCharsRaw =
-            ((cachedProjectMeta?.visionPhase as Record<string, unknown> | undefined)?.characters as
-              | Array<Record<string, unknown>>
-              | undefined) ?? []
-          const handleCandidates = await loadSharedAvatarHandleCandidates({
-            userId: dbUserId,
-            projectCharacters: projectCharsRaw,
-          })
-          const handleResolution = resolveAvatarHandlesInPrompt({
-            prompt: effectivePrompt || '',
-            candidates: handleCandidates,
-            negativePrompt,
-            separateScoreActive: true,
-          })
-          if (handleResolution.resolvedHandles.length > 0) {
-            dispatchPrompt = handleResolution.resolvedPrompt
-            dispatchNegativePrompt = handleResolution.negativePrompt
-            const existingUrls = new Set(
-              (dispatchReferenceImages ?? []).map((r) => r.url?.trim()).filter(Boolean)
-            )
-            const avatarRefEntries = handleResolution.referenceImages
-              .filter((p) => !existingUrls.has(p.url))
-              .map((p) => ({
-                url: p.url,
-                type: 'character' as const,
-                name: p.label,
-                role: p.role,
-                characterName: p.characterName,
-              }))
-            dispatchReferenceImages = [
-              ...avatarRefEntries,
-              ...(dispatchReferenceImages ?? []),
-            ]
-            if (dispatchGenerationMethod === 'T2V' && dispatchReferenceImages.length > 0) {
-              dispatchGenerationMethod = 'REF'
-            }
-            if (handleResolution.primaryAudioReference) {
-              dispatchAudioReference = {
-                url: handleResolution.primaryAudioReference.url,
-                mimeType: handleResolution.primaryAudioReference.mimeType,
-                label: `Speaker voice reference for ${handleResolution.primaryAudioReference.handle}`,
-              }
-            }
-            console.log(
-              '[AvatarHandleResolver] Resolved @handles before video dispatch:',
-              JSON.stringify(handleResolution.auditLog)
-            )
-          } else if (handleResolution.rejectedUnverifiedHandles.length > 0) {
-            console.warn(
-              '[AvatarHandleResolver] Unverified @handles skipped:',
-              JSON.stringify(handleResolution.rejectedUnverifiedHandles)
-            )
+      const projectCharsRaw =
+        ((cachedProjectMeta?.visionPhase as Record<string, unknown> | undefined)?.characters as
+          | Array<{
+              id?: string
+              name?: string
+              hostIdentityBundle?: Partial<HostIdentityBundle> | null
+            }>
+          | undefined) ?? []
+      const refCharNamesLower = new Set(
+        (referenceImages ?? [])
+          .map((r) => (typeof (r as { characterName?: string }).characterName === 'string'
+            ? (r as { characterName?: string }).characterName!.trim().toLowerCase()
+            : ''))
+          .filter(Boolean)
+      )
+      const matchedVerifiedCastAvatars = projectCharsRaw.filter((ch) => {
+        if (!isVerifiedAvatarBundle(ch.hostIdentityBundle)) return false
+        const nameLower = (ch.name || '').trim().toLowerCase()
+        if (!nameLower) return false
+        if (refCharNamesLower.has(nameLower)) return true
+        return promptAndGuideLower.includes(nameLower)
+      })
+      if (matchedVerifiedCastAvatars.length > 0) {
+        dispatchNegativePrompt = appendAvatarNegativeGuardrails({
+          existingNegative: negativePrompt,
+          separateScoreActive: true,
+        }).combined
+        const primaryVoiceAvatar = matchedVerifiedCastAvatars.find((ch) =>
+          Boolean(ch.hostIdentityBundle?.voice?.referenceSliceWavUrl?.trim())
+        )
+        const voiceWavUrl = primaryVoiceAvatar?.hostIdentityBundle?.voice?.referenceSliceWavUrl?.trim()
+        if (voiceWavUrl) {
+          dispatchAudioReference = {
+            url: voiceWavUrl,
+            mimeType: 'audio/wav',
+            label: `Verified Cast Avatar voice reference (${primaryVoiceAvatar?.name || 'Cast'})`,
           }
-        } catch (handleErr) {
-          console.warn('[AvatarHandleResolver] Resolution skipped:', handleErr)
         }
       }
 

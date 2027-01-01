@@ -309,7 +309,7 @@ export function VspSolutionPage() {
         </div>
       </section>
 
-      {/* Digital Agent & Memoir Host Continuity — QR Verified @handle Avatars */}
+      {/* Digital Agent & Memoir Host Continuity — QR Verified Cast Avatars */}
       <HostAvatarContinuitySpotlight context="vsp" />
 
       {/* Refocused Existing Full White-Label Vertical Playbooks & Proof */}
