@@ -654,7 +654,7 @@ export function RealEstateVerticalPage() {
               },
               {
                 icon: Film,
-                tier: 'Veo 3.1 I2V',
+                tier: 'Omni 1.2 Flash',
                 title: '1-Click Living Motion Clips',
                 body: 'Turn any 360° room into an 8-second photorealistic lifestyle loop (Family Gathering, Sunset Cocktails, Private Dinner, Morning Coffee).',
               },

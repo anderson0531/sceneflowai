@@ -14,7 +14,7 @@ export const ENGINEERING_TRUST_COPY = {
         'Built on Google Cloud infrastructure with scalable orchestration for production workloads and growing teams.',
       highlights: [
         'Vertex AI for generation workflows',
-        'Imagen 4 and Veo 3.1 synthesis',
+        'Imagen 4 and Omni 1.2 Flash synthesis',
         'ElevenLabs TTS integration',
         'BYOK for enterprise billing control',
       ],
@@ -52,7 +52,7 @@ export const ENGINEERING_TRUST_COPY = {
   ],
   vertexSection: {
     title: 'Why Google Vertex AI?',
-    subtitle: 'Google Cloud Vertex AI orchestration — Gemini, Imagen & Veo 3.1',
+    subtitle: 'Google Cloud Vertex AI orchestration — Gemini, Imagen & Omni 1.2 Flash',
     cards: [
       {
         title: 'Data Privacy',

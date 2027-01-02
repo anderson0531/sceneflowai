@@ -252,7 +252,7 @@ export function FounderSection() {
           <blockquote className="text-xl sm:text-2xl text-gray-300 italic">
             {tr(
               'quote',
-              '“SceneFlow Studio is the commercial showcase for Google Cloud’s generative AI video capabilities—combining Veo 3.1, Imagen, and Gemini into one production-ready studio.”'
+              '“SceneFlow Studio is the commercial showcase for Google Cloud’s generative AI video capabilities—combining Omni 1.2 Flash, Imagen, and Gemini into one production-ready studio.”'
             )}
           </blockquote>
           <p className="text-slate-400 mt-4">{tr('attribution', '— Brian Anderson, Founder')}</p>

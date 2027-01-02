@@ -3894,7 +3894,7 @@
         "badge": "Carril 1 · Serie cinematográfica",
         "metric": "IP de Hype de 7 días",
         "title": "Series y largometrajes de ciencia ficción y drama en un universo compartido",
-        "body": "Fija el reparto, las localizaciones y el tono en Series Room, automatiza los episodios recurrentes y prepara montajes de 45 a 60 minutos para televisión. Genera diálogos con continuidad y acción cinematográfica en Google Cloud Vertex AI (Veo 3.1) y activa alertas de YouTube Hype."
+        "body": "Fija el reparto, las localizaciones y el tono en Series Room, automatiza los episodios recurrentes y prepara montajes de 45 a 60 minutos para televisión. Genera diálogos con continuidad y acción cinematográfica en Google Cloud Vertex AI (Omni 1.2 Flash) y activa alertas de YouTube Hype."
       },
       "docs": {
         "badge": "Carril 2 · Serie documental",
@@ -3940,7 +3940,7 @@
       }
     ],
     "safeguardBadge": "Diseñado para cumplir con la política de contenido no auténtico de YouTube y proteger el RPM de los anuncios.",
-    "safeguardBody": "YouTube desmonetiza el contenido repetitivo generado en masa, pero premia el cine narrativo original dirigido por humanos. SceneFlow reúne en una sola suite QA narrativo (Audience Resonance™), Continuity Vault, vídeo con Google Cloud Vertex AI (Veo 3.1), clonación de voz y doblaje en más de 70 idiomas.",
+    "safeguardBody": "YouTube desmonetiza el contenido repetitivo generado en masa, pero premia el cine narrativo original dirigido por humanos. SceneFlow reúne en una sola suite QA narrativo (Audience Resonance™), Continuity Vault, vídeo con Google Cloud Vertex AI (Omni 1.2 Flash), clonación de voz y doblaje en más de 70 idiomas.",
     "safeguardBullets": [
       "Retención real de la trama (no clips aleatorios)",
       "Activadores de correo electrónico integrados para la campaña de expectativa de 7 días en YouTube",
@@ -4284,7 +4284,13 @@
         "cost": "Bajo consumo de cómputo · Reproducción de 0 créditos",
         "note": "Intercambia más de 70 pistas de voz en off sin volver a renderizar el video · 0 visualizaciones."
       }
-    ]
+    ],
+    "prelaunchInviteBanner": "Invitaciones de prelanzamiento abiertas: solicita acceso anticipado en cualquier plan para asegurar los precios de lanzamiento desde $9 Explorer (sin cobro hoy).",
+    "prelaunchTrustBadge": "No se requiere tarjeta para solicitar invitación",
+    "expandAllDetailsTitle": "Comparar todos los planes, recargas mayoristas y BYOK",
+    "expandAllDetailsSubtitle": "Tabla comparativa · 4 perfiles de producción · recargas de 12 meses · Google Cloud Vertex AI BYOK",
+    "showAllDetailsCta": "Comparar",
+    "hideAllDetailsCta": "Ocultar"
   },
   "trustExtras": {
     "disclosureSubtitle": "Las fotos, voces e historias de los clientes nunca se utilizan para entrenar IA compartida · Datos GPS EXIF eliminados · Borrado con un solo clic",
@@ -4318,7 +4324,7 @@
         "description": "Maestría en Dinámica Organizacional (Penn) • Licenciatura en Tecnologías de la Información (Drexel)"
       }
     ],
-    "quote": "“SceneFlow Studio es el escaparate comercial de las capacidades de vídeo con IA generativa de Google. Nuestro éxito valida directamente Veo 3.1, Imagen 3 y Gemini 3.1 Pro como herramientas creativas listas para producción.”",
+    "quote": "“SceneFlow Studio es el escaparate comercial de las capacidades de vídeo con IA generativa de Google. Nuestro éxito valida directamente Omni 1.2 Flash, Imagen 3 y Gemini 3.1 Pro como herramientas creativas listas para producción.”",
     "attribution": "— Brian Anderson, fundador",
     "podcastProofBadge": "Prueba en Vivo del Avatar del Fundador · Episodio 01",
     "podcastProofTitle": "Mira al Avatar digital de Brian presentar el pódcast SceneFlow de 15 minutos",
@@ -6083,7 +6089,7 @@
         "description": "Desarrollado sobre la infraestructura Google Cloud, con orquestación escalable para cargas de trabajo de producción y equipos en crecimiento.",
         "highlights": [
           "Vertex AI para flujos de trabajo de generación",
-          "Síntesis de Imagen 4 y Veo 3.1",
+          "Síntesis de Imagen 4 y Omni 1.2 Flash",
           "ElevenLabs Integración de TTS",
           "BYOK para el control de facturación empresarial"
         ]
@@ -6131,7 +6137,7 @@
     ],
     "vertexSection": {
       "title": "¿Por qué Google Vertex AI?",
-      "subtitle": "Orquestación en Google Cloud Vertex AI — Gemini, Imagen y Veo 3.1",
+      "subtitle": "Orquestación en Google Cloud Vertex AI — Gemini, Imagen y Omni 1.2 Flash",
       "cards": [
         {
           "title": "Privacidad de datos",
@@ -6357,7 +6363,7 @@
       ],
       "supportedProviders": "Proveedores compatibles",
       "vertexName": "Google Vertex AI",
-      "vertexDetail": "Generaciones con Gemini, Imagen y Veo 3.1",
+      "vertexDetail": "Generaciones con Gemini, Imagen y Omni 1.2 Flash",
       "elevenLabsName": "Google Cloud TTS y Voz",
       "elevenLabsDetail": "Voces neuronales y doblaje en más de 70 idiomas",
       "savingsLabel": "Tarifa del 15 %–20 %",
@@ -6500,7 +6506,7 @@
             "1,35× capacidad de cómputo a precio mayorista (~20,70 $ por episodio de 15 min · ~65 $ por película Smart 4K de 50 min)",
             "1.500 créditos iniciales al mes incluidos + recargas a $0,01/crédito (válidas por 12 meses)",
             "100 GB de Active Continuity Vault + 2 licencias de equipo",
-            "Todos los modelos 4K Express y Full-Motion (Veo 3.1, Imagen & Vertex AI Video) + Cola de prioridad",
+            "Todos los modelos 4K Express y Full-Motion (Omni 1.2 Flash, Imagen & Vertex AI Video) + Cola de prioridad",
             "5 clones de voz personalizados y doblaje en más de 70 idiomas con pistas separadas",
             "Soporte prioritario por correo electrónico"
           ]
@@ -6516,7 +6522,7 @@
             "Almacenamiento de 150 GB para clientes activos y continuidad (25 portales de cliente personalizados)",
             "Proceso de admisión 100% marca blanca, pase \"Blueprint\" por $29, continuidad y sala de evaluación",
             "PWA complementaria para móviles + eliminación automática de datos GPS EXIF y registro de consentimiento",
-            "4K Express y Full-Motion (Veo 3.1 4K), 5 clones de voz y BYOK (comisión del 20 %)",
+            "4K Express y Full-Motion (Omni 1.2 Flash 4K), 5 clones de voz y BYOK (comisión del 20 %)",
             "3 licencias de equipo (Kanban SLA, CRM de clientes, Revisor de QA) y soporte prioritario"
           ]
         },
@@ -6530,7 +6536,7 @@
             "Los créditos mensuales no utilizados vencen al finalizar el periodo.",
             "750 GB de almacenamiento activo para clientes y Continuity Vault (portales de cliente ilimitados)",
             "Portales con dominio personalizado + RBAC para múltiples gestores de proyectos (PM), enrutamiento automático según la configuración regional y cuadro de mando del cliente en el CRM",
-            "Cola de prioridad Veo 3.1 4K, 25 clones de voz, delegación de series y comisión del 15 % por BYOK",
+            "Cola de prioridad Omni 1.2 Flash 4K, 25 clones de voz, delegación de series y comisión del 15 % por BYOK",
             "10 licencias de equipo (cambio de espacio de trabajo y revisores de QA) + Gestor de cuenta dedicado",
             "SLA para empresas disponible bajo petición"
           ]

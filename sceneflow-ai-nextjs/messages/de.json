@@ -2314,7 +2314,7 @@
           "tabLabel": "Episodenserien & stilisierte Animation",
           "badge": "Multi-Episoden-IP · Fixierte Art-Direction & Cast-Kontinuität",
           "headline": "Führen Sie eine komplette Showrunner-Bibel von Folge 1 bis zum Staffelfinale",
-          "description": "Entwickeln Sie mehrteilige Staffelhandlungsbögen, frieren Sie fotorealistische oder stilisierte 3D-Art-Direction über jede Folge ein, lenken Sie Storyboards sowie Keyframes und rendern Sie mit dem einheitlichen Production Agent kino-reife 10-Sek.-Clips samt selbstheilendem Vertex AI Veo 3.1 Fallback.",
+          "description": "Entwickeln Sie mehrteilige Staffelhandlungsbögen, frieren Sie fotorealistische oder stilisierte 3D-Art-Direction über jede Folge ein, lenken Sie Storyboards sowie Keyframes und rendern Sie mit dem einheitlichen Production Agent kino-reife 10-Sek.-Clips samt selbstheilendem Vertex AI Omni 1.2 Flash Fallback.",
           "featureIcons": [
             "newSeries",
             "seriesReview",
@@ -3892,7 +3892,7 @@
         "badge": "Lane 1 · Cinematic Series",
         "metric": "7-Tage-Hype-IP",
         "title": "Sci-Fi-/Drama-Serien und Spielfilme in einem gemeinsamen Universum",
-        "body": "Fixieren Sie Besetzung, Drehorte und Tonalität im Series Room, automatisieren Sie wiederkehrende Episoden und stellen Sie 45–60-minütige Langfassungen für den TV-Filmabend bereit. Rendern Sie konsistente Dialoge und dynamische Action auf Google Cloud Vertex AI (Veo 3.1) und starten Sie YouTube-Hype-Impulse."
+        "body": "Fixieren Sie Besetzung, Drehorte und Tonalität im Series Room, automatisieren Sie wiederkehrende Episoden und stellen Sie 45–60-minütige Langfassungen für den TV-Filmabend bereit. Rendern Sie konsistente Dialoge und dynamische Action auf Google Cloud Vertex AI (Omni 1.2 Flash) und starten Sie YouTube-Hype-Impulse."
       },
       "docs": {
         "badge": "Bahn 2 · Dokumentarserie",
@@ -3938,7 +3938,7 @@
       }
     ],
     "safeguardBadge": "Entwickelt, um die YouTube-Richtlinie zu nicht authentischen Inhalten zu erfüllen und den Werbe-RPM zu schützen.",
-    "safeguardBody": "YouTube demonetarisiert generische Massenclips, belohnt jedoch originelle, menschlich geführte Erzählfilme. SceneFlow ersetzt sechs Einzelabos durch Audience Resonance™ Story-QA, Continuity Vault, Google Cloud Vertex AI (Veo 3.1), Voice Cloning und 70+-Sprachen-Synchronisation in einer einzigen Studio-Suite.",
+    "safeguardBody": "YouTube demonetarisiert generische Massenclips, belohnt jedoch originelle, menschlich geführte Erzählfilme. SceneFlow ersetzt sechs Einzelabos durch Audience Resonance™ Story-QA, Continuity Vault, Google Cloud Vertex AI (Omni 1.2 Flash), Voice Cloning und 70+-Sprachen-Synchronisation in einer einzigen Studio-Suite.",
     "safeguardBullets": [
       "Echter Handlungszusammenhang (keine willkürlichen Clips)",
       "Integrierte E-Mail-Trigger für die 7-tägige YouTube-Hype-Phase",
@@ -4282,7 +4282,13 @@
         "cost": "Geringer Rechenaufwand · Wiedergabe für 0 Credits",
         "note": "Über 70 Voiceover-Spuren austauschen, ohne das Video neu zu rendern · 0 Zuschaueraufrufe."
       }
-    ]
+    ],
+    "prelaunchInviteBanner": "Pre-Launch-Einladungen sind offen — fordern Sie Frühzugang für einen beliebigen Tarif unten an und sichern Sie sich Launch-Preise ab $9 Explorer (heute kostenlos).",
+    "prelaunchTrustBadge": "Keine Kreditkarte für die Einladung nötig",
+    "expandAllDetailsTitle": "Alle Tarife, Großhandels-Top-Ups & BYOK vergleichen",
+    "expandAllDetailsSubtitle": "Tarifmatrix im Vergleich · 4 Produktionsperspektiven · 12-Monats-Top-Ups · Google Cloud Vertex AI BYOK",
+    "showAllDetailsCta": "Vergleichen",
+    "hideAllDetailsCta": "Ausblenden"
   },
   "trustExtras": {
     "disclosureSubtitle": "Fotos, Stimmen und Geschichten von Kunden werden nie zum Training gemeinsamer KI-Modelle verwendet · EXIF-GPS-Daten entfernt · Löschung mit einem Klick",
@@ -4316,7 +4322,7 @@
         "description": "M.Sc. in Organizational Dynamics (Penn) • B.Sc. in IT (Drexel)"
       }
     ],
-    "quote": "„SceneFlow Studio ist das kommerzielle Aushängeschild für die Fähigkeiten von Google im Bereich der generativen KI-Videoproduktion. Unser Erfolg bestätigt unmittelbar, dass Veo 3.1, Imagen 3 und Gemini 3.1 Pro produktionsreife Kreativwerkzeuge sind.“",
+    "quote": "„SceneFlow Studio ist das kommerzielle Aushängeschild für die Fähigkeiten von Google im Bereich der generativen KI-Videoproduktion. Unser Erfolg bestätigt unmittelbar, dass Omni 1.2 Flash, Imagen 3 und Gemini 3.1 Pro produktionsreife Kreativwerkzeuge sind.“",
     "attribution": "— Brian Anderson, Gründer",
     "podcastProofBadge": "Live-Gründer-Avatar-Beweis · Episode 01",
     "podcastProofTitle": "Brians digitaler Avatar moderiert den 15-minütigen SceneFlow Podcast",
@@ -6081,7 +6087,7 @@
         "description": "Aufgebaut auf der Google Cloud-Infrastruktur mit skalierbarer Orchestrierung für Produktions-Workloads und wachsende Teams.",
         "highlights": [
           "Vertex AI für Generierungs-Workflows",
-          "Synthese von Imagen 4 und Veo 3.1",
+          "Synthese von Imagen 4 und Omni 1.2 Flash",
           "ElevenLabs TTS-Integration",
           "BYOK für die Abrechnungssteuerung im Unternehmen"
         ]
@@ -6129,7 +6135,7 @@
     ],
     "vertexSection": {
       "title": "Warum Google Vertex AI?",
-      "subtitle": "Google Cloud Vertex AI-Orchestrierung — Gemini, Imagen & Veo 3.1",
+      "subtitle": "Google Cloud Vertex AI-Orchestrierung — Gemini, Imagen & Omni 1.2 Flash",
       "cards": [
         {
           "title": "Datenschutz",
@@ -6355,7 +6361,7 @@
       ],
       "supportedProviders": "Unterstützte Anbieter",
       "vertexName": "Google Vertex AI",
-      "vertexDetail": "Gemini-, Imagen- & Veo 3.1-Generierungen",
+      "vertexDetail": "Gemini-, Imagen- & Omni 1.2 Flash-Generierungen",
       "elevenLabsName": "Google Cloud TTS & Stimme",
       "elevenLabsDetail": "Neuronale Stimmen & Synchronisation in 70+ Sprachen",
       "savingsLabel": "15 %–20 % Gebühr",
@@ -6498,7 +6504,7 @@
             "1,35-fache Rechenleistung zum Großhandelspreis (~20,70 $ pro 15-minütiger Episode · ~65 $ pro 50-minütigem Smart-4K-Film)",
             "1.500 Start-Credits/Monat inklusive + 0,01 $/Credit für Aufladungen mit 12 Monaten Laufzeit",
             "100 GB Active Continuity Vault + 2 Team-Lizenzen",
-            "Alle 4K-Express- und Full-Motion-Modelle (Veo 3.1, Imagen & Vertex AI Video) + Prioritätswarteschlange",
+            "Alle 4K-Express- und Full-Motion-Modelle (Omni 1.2 Flash, Imagen & Vertex AI Video) + Prioritätswarteschlange",
             "5 individuelle Stimmklone & Synchronisation in über 70 Sprachen mit getrennten Audiospuren",
             "Bevorzugter E-Mail-Support"
           ]
@@ -6514,7 +6520,7 @@
             "150 GB Active Client & Continuity Vault (25 gebrandete Kundenportale)",
             "100 % White-Label-Aufnahmeprozess, 29-$-Blueprint-Pass, Continuity & Screening Room",
             "Mobile Companion-PWA + automatische Entfernung von EXIF-GPS-Daten & Protokoll der Einwilligungserklärungen",
-            "4K Express & Full-Motion (Veo 3.1 4K), 5 Stimmklone & BYOK (20 % Gebühr)",
+            "4K Express & Full-Motion (Omni 1.2 Flash 4K), 5 Stimmklone & BYOK (20 % Gebühr)",
             "3 Team-Lizenzen (Kanban-SLA, Kunden-CRM, QA-Prüfer) & Priorisierter Support"
           ]
         },
@@ -6528,7 +6534,7 @@
             "Nicht genutzte monatliche Guthaben verfallen am Ende des Zeitraums.",
             "750 GB Active Client & Continuity Vault (unbegrenzte Kundenportale)",
             "Portale mit eigener Domain + rollenbasierte Zugriffssteuerung (RBAC) für mehrere Projektmanager, automatisches Routing nach Region/Sprache & CRM-Scorecard für Kunden",
-            "Veo 3.1 4K-Prioritätswarteschlange, 25 Stimmklone, Serien-Delegierung & 15 % BYOK-Gebühr",
+            "Omni 1.2 Flash 4K-Prioritätswarteschlange, 25 Stimmklone, Serien-Delegierung & 15 % BYOK-Gebühr",
             "10 Team-Plätze (Workspace-Wechsler & QA-Prüfer) + Fester Account-Manager",
             "Enterprise-SLA auf Anfrage erhältlich"
           ]

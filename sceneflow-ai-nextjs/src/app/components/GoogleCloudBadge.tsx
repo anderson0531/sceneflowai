@@ -6,7 +6,7 @@ import Image from 'next/image';
 
 export function GoogleCloudBadge() {
   const googleServices = [
-    { name: 'Veo 3.1', description: 'Video Generation', icon: Video },
+    { name: 'Omni 1.2 Flash', description: 'Video Generation', icon: Video },
     { name: 'Imagen', description: 'Image Creation', icon: ImageIcon },
     { name: 'Gemini', description: 'AI Intelligence', icon: Brain },
   ];

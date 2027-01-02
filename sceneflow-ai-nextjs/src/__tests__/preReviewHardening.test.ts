@@ -28,8 +28,11 @@ const LOCKED_ADMIN_API_ROUTES = [
 
 const NO_DUPLICATE_SUFFIX_PAGES = [
   'src/app/about/page.tsx',
+  'src/app/for/creators/page.tsx',
+  'src/app/for/filmmakers/page.tsx',
   'src/app/for/funeral-homes/page.tsx',
   'src/app/for/indie-studios/page.tsx',
+  'src/app/for/vsp/page.tsx',
   'src/app/founding-operators/page.tsx',
   'src/app/property-tours/workflow/page.tsx',
   'src/app/showcase/page.tsx',
@@ -114,8 +117,8 @@ describe('Pre-Review Security & SEO Hardening', () => {
     expect(src).not.toContain('Veo 2')
     expect(src).not.toContain('$4.99')
     expect(src).not.toContain('reference librarys')
-    expect(src).toContain('Veo 3.1')
-    expect(src).toContain('Nano Banana 3')
+    expect(src).toContain('Omni 1.2 Flash')
+    expect(src).toContain('Gemini 3 Image')
     expect(src).toContain('Gemini 3.1 Pro')
     expect(src).toContain('$9')
     expect(src).toContain('$29')

@@ -2314,7 +2314,7 @@
           "tabLabel": "Séries Épisodiques & Animation Stylisée",
           "badge": "IP Multi-Épisodes · Direction Artistique & Cast Verrouillés",
           "headline": "Pilotez une Bible de Showrunner Complète de l’Épisode 1 au Final de Saison",
-          "description": "Construisez un arc saisonnier multi-épisodes, figez une direction artistique photoréaliste ou 3D stylisée sur chaque épisode, dirigez storyboards et images clés, et lancez le Production Agent unifié pour rendre des clips cinéma 10s avec repli auto-réparateur Vertex AI Veo 3.1.",
+          "description": "Construisez un arc saisonnier multi-épisodes, figez une direction artistique photoréaliste ou 3D stylisée sur chaque épisode, dirigez storyboards et images clés, et lancez le Production Agent unifié pour rendre des clips cinéma 10s avec repli auto-réparateur Vertex AI Omni 1.2 Flash.",
           "featureIcons": [
             "newSeries",
             "seriesReview",
@@ -3892,7 +3892,7 @@
         "badge": "Voie 1 · Série Cinématographique",
         "metric": "IP « Hype » de 7 jours",
         "title": "Séries de science-fiction et dramatiques à univers partagé et longs métrages",
-        "body": "Verrouillez le casting, les décors et le ton dans Series Room, automatisez les épisodes récurrents et assemblez des films de 45 à 60 minutes pour la TV connectée. Générez dialogues cohérents et scènes d’action sur Google Cloud Vertex AI (Veo 3.1), puis déclenchez YouTube Hype."
+        "body": "Verrouillez le casting, les décors et le ton dans Series Room, automatisez les épisodes récurrents et assemblez des films de 45 à 60 minutes pour la TV connectée. Générez dialogues cohérents et scènes d’action sur Google Cloud Vertex AI (Omni 1.2 Flash), puis déclenchez YouTube Hype."
       },
       "docs": {
         "badge": "Couloir 2 · Série documentaire",
@@ -3938,7 +3938,7 @@
       }
     ],
     "safeguardBadge": "Conçu pour respecter la politique de YouTube sur les contenus inauthentiques et protéger le RPM publicitaire.",
-    "safeguardBody": "YouTube démonétise les clips génériques produits à la chaîne, mais valorise les films narratifs originaux dirigés par des humains. SceneFlow réunit Audience Resonance™, Continuity Vault, Google Cloud Vertex AI (Veo 3.1), clonage vocal et doublage en 70+ langues dans un seul studio.",
+    "safeguardBody": "YouTube démonétise les clips génériques produits à la chaîne, mais valorise les films narratifs originaux dirigés par des humains. SceneFlow réunit Audience Resonance™, Continuity Vault, Google Cloud Vertex AI (Omni 1.2 Flash), clonage vocal et doublage en 70+ langues dans un seul studio.",
     "safeguardBullets": [
       "Véritable maintien de la continuité narrative (pas de simples extraits aléatoires)",
       "Déclencheurs d'e-mails intégrés pour la campagne « YouTube Hype » de 7 jours",
@@ -4282,7 +4282,13 @@
         "cost": "Faible consommation de ressources · Lecture à 0 crédit",
         "note": "Remplacez plus de 70 pistes de voix off sans ré-encoder la vidéo · 0 vue."
       }
-    ]
+    ],
+    "prelaunchInviteBanner": "Invitations pré-lancement ouvertes — demandez un accès anticipé sur l’offre de votre choix pour bloquer les tarifs de lancement dès $9 Explorer (aucun frais aujourd’hui).",
+    "prelaunchTrustBadge": "Aucune carte bancaire requise pour l’invitation",
+    "expandAllDetailsTitle": "Comparer toutes les offres, recharges gros et BYOK",
+    "expandAllDetailsSubtitle": "Tableau comparatif · 4 profils de production · recharges valables 12 mois · Google Cloud Vertex AI BYOK",
+    "showAllDetailsCta": "Comparer",
+    "hideAllDetailsCta": "Masquer"
   },
   "trustExtras": {
     "disclosureSubtitle": "Les photos, voix et histoires des clients ne servent jamais à entraîner une IA partagée · Données GPS EXIF supprimées · Suppression en un clic",
@@ -4316,7 +4322,7 @@
         "description": "Master en dynamique organisationnelle (Penn) • Licence en informatique (Drexel)"
       }
     ],
-    "quote": "« SceneFlow Studio constitue la vitrine commerciale des capacités de Google en matière d’IA générative vidéo. Notre succès confirme directement que Veo 3.1, Imagen 3 et Gemini 3.1 Pro sont des outils créatifs prêts pour la production. »",
+    "quote": "« SceneFlow Studio constitue la vitrine commerciale des capacités de Google en matière d’IA générative vidéo. Notre succès confirme directement que Omni 1.2 Flash, Imagen 3 et Gemini 3.1 Pro sont des outils créatifs prêts pour la production. »",
     "attribution": "— Brian Anderson, fondateur",
     "podcastProofBadge": "Preuve Avatar du Fondateur · Épisode 01",
     "podcastProofTitle": "Regardez l’Avatar numérique de Brian animer le podcast SceneFlow de 15 minutes",
@@ -6081,7 +6087,7 @@
         "description": "Reposant sur l'infrastructure Google Cloud, avec une orchestration évolutive pour les charges de travail en production et les équipes en pleine croissance.",
         "highlights": [
           "Vertex AI pour les flux de travail de génération",
-          "Synthèse sur Imagen 4 et Veo 3.1",
+          "Synthèse sur Imagen 4 et Omni 1.2 Flash",
           "ElevenLabs Intégration de la synthèse vocale (TTS)",
           "BYOK pour le contrôle de la facturation en entreprise"
         ]
@@ -6129,7 +6135,7 @@
     ],
     "vertexSection": {
       "title": "Pourquoi rechercher « SFTERM19 » sur Google ?",
-      "subtitle": "Orchestration Google Cloud Vertex AI — Gemini, Imagen et Veo 3.1",
+      "subtitle": "Orchestration Google Cloud Vertex AI — Gemini, Imagen et Omni 1.2 Flash",
       "cards": [
         {
           "title": "Confidentialité des données",
@@ -6355,7 +6361,7 @@
       ],
       "supportedProviders": "Fournisseurs pris en charge",
       "vertexName": "Google Vertex AI",
-      "vertexDetail": "Générations Gemini, Imagen et Veo 3.1",
+      "vertexDetail": "Générations Gemini, Imagen et Omni 1.2 Flash",
       "elevenLabsName": "Google Cloud TTS & Voix",
       "elevenLabsDetail": "Voix neuronales et doublage dans plus de 70 langues",
       "savingsLabel": "Frais de 15 %–20 %",
@@ -6498,7 +6504,7 @@
             "1,35× Tarif de gros pour le calcul (~20,70 $ par épisode de 15 min · ~65 $ par film Smart 4K de 50 min)",
             "1 500 crédits initiaux par mois inclus + recharges à 0,01 $ le crédit (valables 12 mois)",
             "Coffre-fort de continuité active de 100 Go + 2 licences d'équipe",
-            "Tous les modèles 4K Express et Full-Motion (Veo 3.1, Imagen & Vertex AI Video) + File d'attente prioritaire",
+            "Tous les modèles 4K Express et Full-Motion (Omni 1.2 Flash, Imagen & Vertex AI Video) + File d'attente prioritaire",
             "5 clones vocaux personnalisés et doublage en plus de 70 langues avec séparation des pistes audio",
             "Assistance prioritaire par e-mail"
           ]
@@ -6514,7 +6520,7 @@
             "Coffre-fort de 150 Go pour clients actifs et continuité (25 portails clients personnalisés)",
             "Parcours d'admission 100 % marque blanche, Pass « Blueprint » à 29 $, programme de continuité et espace de pré-sélection",
             "PWA compagnon mobile + suppression automatique des données GPS EXIF et registre des consentements",
-            "4K Express et Full-Motion (Veo 3.1 4K), 5 clones vocaux et BYOK (frais de 20 %)",
+            "4K Express et Full-Motion (Omni 1.2 Flash 4K), 5 clones vocaux et BYOK (frais de 20 %)",
             "3 licences d'équipe (Kanban SLA, CRM client, Validateur QA) et support prioritaire"
           ]
         },
@@ -6528,7 +6534,7 @@
             "Les crédits mensuels inutilisés expirent à la fin de la période.",
             "Coffre-fort de 750 Go pour les clients actifs et la continuité (portails clients illimités)",
             "Portails à domaine personnalisé + RBAC multi-PM, routage automatique par locale et tableau de bord CRM client",
-            "File d'attente prioritaire Veo 3.1 4K, 25 clones de voix, délégation de série et frais BYOK de 15 %",
+            "File d'attente prioritaire Omni 1.2 Flash 4K, 25 clones de voix, délégation de série et frais BYOK de 15 %",
             "10 accès pour l'équipe (bascule entre espaces de travail et relecteurs QA) + Chargé de compte dédié",
             "SLA pour entreprises disponible sur demande"
           ]

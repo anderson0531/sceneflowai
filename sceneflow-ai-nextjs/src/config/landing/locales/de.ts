@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
         badge: 'Multi-Episoden-IP · Fixierte Art-Direction & Cast-Kontinuität',
         headline: 'Führen Sie eine komplette Showrunner-Bibel von Folge 1 bis zum Staffelfinale',
         description:
-          'Entwickeln Sie mehrteilige Staffelhandlungsbögen, frieren Sie fotorealistische oder stilisierte 3D-Art-Direction über jede Folge ein, lenken Sie Storyboards sowie Keyframes und rendern Sie mit dem einheitlichen Production Agent kino-reife 10-Sek.-Clips samt selbstheilendem Vertex AI Veo 3.1 Fallback.',
+          'Entwickeln Sie mehrteilige Staffelhandlungsbögen, frieren Sie fotorealistische oder stilisierte 3D-Art-Direction über jede Folge ein, lenken Sie Storyboards sowie Keyframes und rendern Sie mit dem einheitlichen Production Agent kino-reife 10-Sek.-Clips samt selbstheilendem Vertex AI Omni 1.2 Flash Fallback.',
         featureIcons: [
           'newSeries',
           'seriesReview',

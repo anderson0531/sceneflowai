@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_JA: StudioLandingCopy = {
         badge: '複数話 IP · アート様式＆キャスト完全ロック',
         headline: '第1話からシーズン最終話まで、ひとつのショーランナー・バイブルで統括',
         description:
-          '複数話のシーズン構成を設計し、実写質感またはスタイライズド 3D のアートディレクションを全話固定。絵コンテとキーフレームを演出し、統合 Production Agent で自己修復 Vertex AI Veo 3.1 フォールバック付きのシネマ品質10秒クリップを連続レンダリングします。',
+          '複数話のシーズン構成を設計し、実写質感またはスタイライズド 3D のアートディレクションを全話固定。絵コンテとキーフレームを演出し、統合 Production Agent で自己修復 Vertex AI Omni 1.2 Flash フォールバック付きのシネマ品質10秒クリップを連続レンダリングします。',
         featureIcons: [
           'newSeries',
           'seriesReview',

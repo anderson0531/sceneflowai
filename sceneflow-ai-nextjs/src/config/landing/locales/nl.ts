@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_NL: StudioLandingCopy = {
         badge: 'Multi-Aflevering IP · Vergrendelde Art Direction & Cast',
         headline: 'Run een Complete Showrunner-Bijbel van Aflevering 1 tot Seizoensfinale',
         description:
-          'Bouw een seizoensboog over meerdere afleveringen, bevries fotorealistische of gestileerde 3D-artdirection per aflevering, regisseer storyboard-beats en keyframes, en draai de geünificeerde Production Agent voor bioscoopwaardige 10s-clips met zelfherstellende Vertex AI Veo 3.1-fallback.',
+          'Bouw een seizoensboog over meerdere afleveringen, bevries fotorealistische of gestileerde 3D-artdirection per aflevering, regisseer storyboard-beats en keyframes, en draai de geünificeerde Production Agent voor bioscoopwaardige 10s-clips met zelfherstellende Vertex AI Omni 1.2 Flash-fallback.',
         featureIcons: [
           'newSeries',
           'seriesReview',

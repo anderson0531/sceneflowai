@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_FR: StudioLandingCopy = {
         badge: 'IP Multi-Épisodes · Direction Artistique & Cast Verrouillés',
         headline: 'Pilotez une Bible de Showrunner Complète de l’Épisode 1 au Final de Saison',
         description:
-          'Construisez un arc saisonnier multi-épisodes, figez une direction artistique photoréaliste ou 3D stylisée sur chaque épisode, dirigez storyboards et images clés, et lancez le Production Agent unifié pour rendre des clips cinéma 10s avec repli auto-réparateur Vertex AI Veo 3.1.',
+          'Construisez un arc saisonnier multi-épisodes, figez une direction artistique photoréaliste ou 3D stylisée sur chaque épisode, dirigez storyboards et images clés, et lancez le Production Agent unifié pour rendre des clips cinéma 10s avec repli auto-réparateur Vertex AI Omni 1.2 Flash.',
         featureIcons: [
           'newSeries',
           'seriesReview',

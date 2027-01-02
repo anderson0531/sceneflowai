@@ -2314,7 +2314,7 @@
           "tabLabel": "에피소드 시리즈 & 스타일라이즈드 애니메이션",
           "badge": "멀티 에피소드 IP · 아트 & 캐스트 연속성 고정",
           "headline": "1화부터 시즌 피날레까지 하나의 쇼러너 바이블로 완주하세요",
-          "description": "멀티 에피소드 시즌 아크를 구축하고 모든 회차에 걸쳐 포토리얼 또는 스타일라이즈드 3D 아트 디렉션을 고정한 뒤, 스토리보드와 키프레임을 연출하고 통합 Production Agent와 자가 복구 Vertex AI Veo 3.1 폴백으로 시네마급 10초 클립을 렌더링하세요.",
+          "description": "멀티 에피소드 시즌 아크를 구축하고 모든 회차에 걸쳐 포토리얼 또는 스타일라이즈드 3D 아트 디렉션을 고정한 뒤, 스토리보드와 키프레임을 연출하고 통합 Production Agent와 자가 복구 Vertex AI Omni 1.2 Flash 폴백으로 시네마급 10초 클립을 렌더링하세요.",
           "featureIcons": [
             "newSeries",
             "seriesReview",
@@ -3892,7 +3892,7 @@
         "badge": "레인 1 · 시네마틱 시리즈",
         "metric": "7일간의 하이프 IP",
         "title": "공유 세계관 SF/드라마 시리즈 및 장편 영화",
-        "body": "Series Room에서 캐스트, 로케이션, 톤을 고정하고 정기 에피소드를 자동화하여 스마트 TV용 45~60분 장편 컷을 완성하세요. Google Cloud Vertex AI(Veo 3.1)로 일관된 대사와 역동적인 액션을 렌더링한 뒤 YouTube Hype 알림을 실행할 수 있습니다."
+        "body": "Series Room에서 캐스트, 로케이션, 톤을 고정하고 정기 에피소드를 자동화하여 스마트 TV용 45~60분 장편 컷을 완성하세요. Google Cloud Vertex AI(Omni 1.2 Flash)로 일관된 대사와 역동적인 액션을 렌더링한 뒤 YouTube Hype 알림을 실행할 수 있습니다."
       },
       "docs": {
         "badge": "레인 2 · 다큐멘터리 시리즈",
@@ -3938,7 +3938,7 @@
       }
     ],
     "safeguardBadge": "YouTube의 비진정성 콘텐츠 정책을 준수하고 광고 RPM을 보호하도록 설계됨",
-    "safeguardBody": "YouTube는 대량 생성된 단조로운 클립의 수익 창출을 제한하지만, 사람이 연출한 독창적인 서사 영화에는 보상을 제공합니다. SceneFlow는 Audience Resonance™, Continuity Vault, Google Cloud Vertex AI(Veo 3.1), 음성 복제, 70개 이상 언어 더빙을 하나의 스튜디오로 통합합니다.",
+    "safeguardBody": "YouTube는 대량 생성된 단조로운 클립의 수익 창출을 제한하지만, 사람이 연출한 독창적인 서사 영화에는 보상을 제공합니다. SceneFlow는 Audience Resonance™, Continuity Vault, Google Cloud Vertex AI(Omni 1.2 Flash), 음성 복제, 70개 이상 언어 더빙을 하나의 스튜디오로 통합합니다.",
     "safeguardBullets": [
       "실질적인 스토리라인 유지 (단순 무작위 클립이 아님)",
       "내장형 7일간의 YouTube Hype 이메일 트리거",
@@ -4282,7 +4282,13 @@
         "cost": "저연산 · 0 크레딧 재생",
         "note": "영상 재렌더링 없이 70개 이상의 보이스오버 트랙 교체 · 0회 시청."
       }
-    ]
+    ],
+    "prelaunchInviteBanner": "프리런치 초대 진행 중 — 아래 원하는 요금제로 얼리 액세스를 신청하고 $9 Explorer부터 시작하는 출시 가격을 확보하세요(오늘 결제 없음).",
+    "prelaunchTrustBadge": "초대 신청 시 신용카드 불필요",
+    "expandAllDetailsTitle": "모든 요금제, 도매 충전 팩 및 BYOK 비교",
+    "expandAllDetailsSubtitle": "요금제 비교표 · 4가지 제작 시나리오 · 12개월 유효 충전 팩 · Google Cloud Vertex AI BYOK",
+    "showAllDetailsCta": "비교",
+    "hideAllDetailsCta": "숨기기"
   },
   "trustExtras": {
     "disclosureSubtitle": "고객의 사진, 음성, 이야기는 공유 AI 학습에 절대 사용되지 않음 · EXIF GPS 정보 제거 · 클릭 한 번으로 데이터 완전 삭제",
@@ -4316,7 +4322,7 @@
         "description": "조직 역학 석사 (펜실베이니아 대학교) • IT 학사 (드렉셀 대학교)"
       }
     ],
-    "quote": "“SceneFlow Studio은 Google의 생성형 AI 비디오 기술력을 보여주는 상업용 쇼케이스입니다. 이번 성공은 Veo 3.1, Imagen 3, Gemini 3.1 Pro가 실무 제작에 즉시 투입 가능한 창작 도구임을 확실하게 입증합니다.”",
+    "quote": "“SceneFlow Studio은 Google의 생성형 AI 비디오 기술력을 보여주는 상업용 쇼케이스입니다. 이번 성공은 Omni 1.2 Flash, Imagen 3, Gemini 3.1 Pro가 실무 제작에 즉시 투입 가능한 창작 도구임을 확실하게 입증합니다.”",
     "attribution": "— 브라이언 앤더슨, 설립자",
     "podcastProofBadge": "라이브 창업자 아바타 실증 · 에피소드 01",
     "podcastProofTitle": "Brian의 디지털 아바타가 진행하는 15분 SceneFlow 팟캐스트 보기",
@@ -6081,7 +6087,7 @@
         "description": "확장 가능한 오케스트레이션을 갖춘 Google Cloud 인프라를 기반으로 구축되어, 프로덕션 워크로드와 성장하는 팀을 지원합니다.",
         "highlights": [
           "생성 워크플로용 Vertex AI",
-          "Imagen 4와 Veo 3.1의 결합",
+          "Imagen 4와 Omni 1.2 Flash의 결합",
           "ElevenLabs TTS 통합",
           "기업용 청구 관리 솔루션 BYOK"
         ]
@@ -6129,7 +6135,7 @@
     ],
     "vertexSection": {
       "title": "왜 Google Vertex AI인가?",
-      "subtitle": "Google Cloud Vertex AI 오케스트레이션 — Gemini, Imagen 및 Veo 3.1",
+      "subtitle": "Google Cloud Vertex AI 오케스트레이션 — Gemini, Imagen 및 Omni 1.2 Flash",
       "cards": [
         {
           "title": "데이터 개인정보 보호",
@@ -6355,7 +6361,7 @@
       ],
       "supportedProviders": "지원되는 제공업체",
       "vertexName": "Google Vertex AI",
-      "vertexDetail": "Gemini, Imagen 및 Veo 3.1 생성",
+      "vertexDetail": "Gemini, Imagen 및 Omni 1.2 Flash 생성",
       "elevenLabsName": "Google Cloud TTS 및 음성",
       "elevenLabsDetail": "70개 이상 언어 신경망 음성 및 더빙 경로",
       "savingsLabel": "15%–20% 수수료",
@@ -6498,7 +6504,7 @@
             "1.35배 도매가 컴퓨팅 비용 (15분 에피소드당 약 $20.70 · 50분 Smart 4K 영화당 약 $65)",
             "월 1,500 스타터 크레딧 포함 + 크레딧당 $0.01(12개월 충전 옵션)",
             "100GB Active Continuity Vault + 팀용 시트 2개",
-            "모든 4K Express 및 Full-Motion 모델(Veo 3.1, Imagen & Vertex AI Video) + 우선 대기열",
+            "모든 4K Express 및 Full-Motion 모델(Omni 1.2 Flash, Imagen & Vertex AI Video) + 우선 대기열",
             "5개의 맞춤형 음성 복제 및 70개 이상 언어의 음원 분리 기반 더빙",
             "우선 이메일 지원"
           ]
@@ -6514,7 +6520,7 @@
             "150GB 활성 고객 및 연속성 보관소 (브랜드 적용 고객 포털 25개)",
             "100% 화이트 라벨 고객 접수, 29달러 블루프린트 패스, 지속 관리 및 스크리닝 룸",
             "모바일 컴패니언 PWA + 자동 EXIF GPS 정보 제거 및 동의 기록 관리",
-            "4K Express 및 Full-Motion(Veo 3.1 4K), 5개 음성 복제 및 BYOK(수수료 20%)",
+            "4K Express 및 Full-Motion(Omni 1.2 Flash 4K), 5개 음성 복제 및 BYOK(수수료 20%)",
             "3개 팀용 시트(Kanban SLA, Client CRM, QA Reviewer) 및 우선 지원"
           ]
         },
@@ -6528,7 +6534,7 @@
             "사용하지 않은 월간 크레딧은 해당 기간 종료 시 소멸됩니다.",
             "750GB Active Client 및 Continuity Vault (무제한 클라이언트 포털)",
             "맞춤형 도메인 포털 + 다중 PM RBAC, 로케일 자동 라우팅 및 고객 CRM 스코어카드",
-            "Veo 3.1 4K 우선 대기열, 25개 음성 복제, 시리즈 위임 및 15% BYOK 수수료",
+            "Omni 1.2 Flash 4K 우선 대기열, 25개 음성 복제, 시리즈 위임 및 15% BYOK 수수료",
             "10개 팀 시트(워크스페이스 전환 및 QA 검토자) + 전담 계정 관리자",
             "요청 시 엔터프라이즈 SLA 제공"
           ]

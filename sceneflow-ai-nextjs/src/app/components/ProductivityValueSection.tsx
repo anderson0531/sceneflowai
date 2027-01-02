@@ -258,7 +258,7 @@ const CostTab = ({ scenario }: { scenario: Scenario }) => {
         
         <div className="space-y-2 mb-4">
           {[
-            { name: 'Veo 3.1 (1080p)', cost: calculations.veoCost },
+            { name: 'Omni 1.2 Flash (1080p)', cost: calculations.veoCost },
             { name: 'Imagen 3', cost: calculations.imagenCost },
             { name: 'Gemini 3.0 Pro', cost: calculations.geminiCost },
             { name: 'ElevenLabs Pro', cost: calculations.elevenLabsCost },

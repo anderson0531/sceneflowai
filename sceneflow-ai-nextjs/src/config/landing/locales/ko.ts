@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_KO: StudioLandingCopy = {
         badge: '멀티 에피소드 IP · 아트 & 캐스트 연속성 고정',
         headline: '1화부터 시즌 피날레까지 하나의 쇼러너 바이블로 완주하세요',
         description:
-          '멀티 에피소드 시즌 아크를 구축하고 모든 회차에 걸쳐 포토리얼 또는 스타일라이즈드 3D 아트 디렉션을 고정한 뒤, 스토리보드와 키프레임을 연출하고 통합 Production Agent와 자가 복구 Vertex AI Veo 3.1 폴백으로 시네마급 10초 클립을 렌더링하세요.',
+          '멀티 에피소드 시즌 아크를 구축하고 모든 회차에 걸쳐 포토리얼 또는 스타일라이즈드 3D 아트 디렉션을 고정한 뒤, 스토리보드와 키프레임을 연출하고 통합 Production Agent와 자가 복구 Vertex AI Omni 1.2 Flash 폴백으로 시네마급 10초 클립을 렌더링하세요.',
         featureIcons: [
           'newSeries',
           'seriesReview',

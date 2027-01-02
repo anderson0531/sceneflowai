@@ -4,7 +4,7 @@ import { loadLandingPageMessages } from '@/lib/i18n/loadLandingPageMessages'
 import { FilmmakersSolutionPage } from '@/components/marketing/FilmmakersSolutionPage'
 
 export const metadata: Metadata = {
-  title: 'Independent Filmmakers — Hybrid Live-Action + AI Production | SceneFlow Studio',
+  title: 'Independent Filmmakers — Hybrid Live-Action + AI Production',
   description:
     'Bring Hollywood’s hybrid live-action + AI workflow to indie film. Cut location, action-unit, period-set, VFX, and reshoot costs by up to 75% by seamlessly combining SceneFlow AI scenes with filmed principal photography.',
   alternates: { canonical: '/for/filmmakers' },

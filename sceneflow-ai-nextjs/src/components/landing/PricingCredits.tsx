@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -13,6 +13,7 @@ import {
   Shield,
   Cloud,
   CheckCircle2,
+  ChevronDown,
   Film,
   Layers,
   Tv,
@@ -35,7 +36,12 @@ const SECTION_ID = 'pricing'
 const TRUST_ICONS = [Cloud, Shield, CheckCircle2, Clock] as const
 const PERSPECTIVE_ICONS = [Film, Layers, Tv, Clapperboard] as const
 
-export function PricingCredits() {
+export interface PricingCreditsProps {
+  /** Collapse the comparison table, perspective cards, top-up packs & BYOK behind a 1-click expandable panel */
+  collapseSecondaryDetails?: boolean
+}
+
+export function PricingCredits({ collapseSecondaryDetails = true }: PricingCreditsProps = {}) {
   const locale = useLocale()
   const t = useTranslations('pricing')
   const tExtras = useTranslations('pricingExtras')
@@ -43,6 +49,7 @@ export function PricingCredits() {
     localizeUsdText(tExtras.has(key) ? tExtras(key) : fallback, locale)
   const { data: session } = useSession()
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
+  const [showSecondaryDetails, setShowSecondaryDetails] = useState(!collapseSecondaryDetails)
 
   const handlePlanClick = useCallback(
     (tierName: string) => {
@@ -121,9 +128,26 @@ export function PricingCredits() {
           <p className="text-base sm:text-lg text-gray-400 max-w-3xl mx-auto mb-3">
             {localizeUsdText(t('subtitle'), locale)}
           </p>
-          <p className="text-sm text-indigo-300/80 max-w-2xl mx-auto mb-6">
+          <p className="text-sm text-indigo-300/80 max-w-2xl mx-auto mb-4">
             {localizeUsdText(t('explorerHighlight'), locale)}
           </p>
+
+          {prelaunchOnly ? (
+            <div
+              data-testid="pricing-prelaunch-banner"
+              className="mx-auto mb-6 inline-flex max-w-2xl items-center justify-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-4 py-2 text-xs sm:text-sm font-medium text-cyan-100"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden />
+              <span>
+                {trX(
+                  'prelaunchInviteBanner',
+                  'Pre-launch invites open — request early access on any tier below to lock in launch pricing starting at $9 Explorer (no charge today).'
+                )}
+              </span>
+            </div>
+          ) : (
+            <div className="mb-6" />
+          )}
 
           {/* Value Anchor Strip */}
           <div className="mx-auto flex max-w-xl flex-col items-center justify-center gap-1.5 rounded-xl border border-indigo-500/20 bg-slate-900/80 px-4 py-3 text-xs sm:inline-flex sm:max-w-none sm:flex-row sm:flex-wrap sm:gap-4 sm:rounded-2xl sm:px-5 sm:text-sm">
@@ -151,6 +175,109 @@ export function PricingCredits() {
           <PricingTierGrid onSelectTier={handlePlanClick} />
         </div>
 
+        {/* Plain-English Credit Guide */}
+        <div className="mb-6 sm:mb-8 rounded-2xl border border-indigo-500/20 bg-slate-900/75 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-cyan-300">
+              {trX('creditGuideEyebrow', 'Plain-English Credit Guide · Know Exact Cost Before You Render')}
+            </p>
+            <span className="text-[11px] text-slate-400">
+              {trX(
+                'creditGuideNote',
+                'Subscriber Top-Ups: $0.0100/cr ($25 / $100 / $250 Bulk) · Wholesale: 1.30×–1.40× COGS · BYOK: 20% Pro / 15% Scale'
+              )}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:grid-cols-4 text-xs">
+            {[
+              {
+                idx: 0,
+                label: 'Blueprint & Story Bible',
+                cost: '~25–60 cr',
+                note: 'Iterate scripts, Audience Resonance scores & beats before rendering frames.',
+              },
+              {
+                idx: 1,
+                label: 'Express 4K Editorial Art',
+                cost: '~$1.00 / min (~5–23 cr/frame)',
+                note: 'Smart 4K Express stills (~$61/hr in 50/45/5 Hybrid · ~$76/hr all-digital doc) at 1.30×–1.40× wholesale.',
+              },
+              {
+                idx: 2,
+                label: 'Selective & Full-Motion Clips',
+                cost: '~$7.88 / min (360p → 1080p)',
+                note: 'Draft fast at 360p & upscale winners only (~$102/hr 50/35/15 Showrunner Cut · ~$122 / 15-min Full Motion).',
+              },
+              {
+                idx: 3,
+                label: 'Global Audio & Tour Playback',
+                cost: 'Low-compute · 0 cr playback',
+                note: 'Swap 70+ voiceover tracks without re-rendering video · 0 cr viewer views.',
+              },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-xl border border-white/10 bg-slate-950/75 p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-white">
+                    {trX(`creditGuideItems.${item.idx}.label`, item.label)}
+                  </span>
+                </div>
+                <div className="mt-1 font-mono text-xs font-semibold text-emerald-300">
+                  {trX(`creditGuideItems.${item.idx}.cost`, item.cost)}
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-slate-400">
+                  {trX(`creditGuideItems.${item.idx}.note`, item.note)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Optional single collapsible drawer for secondary comparison table, perspectives, top-ups & BYOK */}
+        {collapseSecondaryDetails ? (
+          <div className="mb-8">
+            <button
+              type="button"
+              data-testid="pricing-secondary-details-toggle"
+              aria-expanded={showSecondaryDetails}
+              onClick={() => setShowSecondaryDetails((prev) => !prev)}
+              className="flex w-full items-center justify-between gap-4 rounded-2xl border border-indigo-400/35 bg-slate-900/90 px-4 py-3.5 sm:px-6 sm:py-4 text-left transition-all hover:border-indigo-400/60 hover:bg-slate-900 cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-indigo-400/35 bg-indigo-500/15 text-indigo-300">
+                  <Layers className="h-4 w-4" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm sm:text-base font-bold text-white leading-snug">
+                    {trX('expandAllDetailsTitle', 'Compare all tiers, wholesale top-ups & BYOK')}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-400 leading-snug">
+                    {trX(
+                      'expandAllDetailsSubtitle',
+                      'Side-by-side plan matrix · 4 production perspectives · 12-month top-ups · Google Cloud Vertex AI BYOK'
+                    )}
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-200">
+                <span>
+                  {showSecondaryDetails
+                    ? trX('hideAllDetailsCta', 'Hide')
+                    : trX('showAllDetailsCta', 'Compare')}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform duration-200 ${showSecondaryDetails ? 'rotate-180' : ''}`}
+                  aria-hidden
+                />
+              </span>
+            </button>
+          </div>
+        ) : null}
+
+        {showSecondaryDetails ? (
+          <div data-testid="pricing-secondary-details-panel">
         {/* Concrete Two-Track Credit Tier Comparison Table */}
         <MobileDisclosure
           title={trX('compareDisclosureTitle', 'Compare All 6 Unbundled Plans Side-by-Side')}
@@ -304,66 +431,6 @@ export function PricingCredits() {
           </div>
           </div>
         </MobileDisclosure>
-
-        {/* Plain-English Credit Guide */}
-        <div className="mb-8 sm:mb-12 rounded-2xl border border-indigo-500/20 bg-slate-900/75 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-cyan-300">
-              {trX('creditGuideEyebrow', 'Plain-English Credit Guide · Know Exact Cost Before You Render')}
-            </p>
-            <span className="text-[11px] text-slate-400">
-              {trX(
-                'creditGuideNote',
-                'Subscriber Top-Ups: $0.0100/cr ($25 / $100 / $250 Bulk) · Wholesale: 1.30×–1.40× COGS · BYOK: 20% Pro / 15% Scale'
-              )}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:grid-cols-4 text-xs">
-            {[
-              {
-                idx: 0,
-                label: 'Blueprint & Story Bible',
-                cost: '~25–60 cr',
-                note: 'Iterate scripts, Audience Resonance scores & beats before rendering frames.',
-              },
-              {
-                idx: 1,
-                label: 'Express 4K Editorial Art',
-                cost: '~$1.00 / min (~5–23 cr/frame)',
-                note: 'Smart 4K Express stills (~$61/hr in 50/45/5 Hybrid · ~$76/hr all-digital doc) at 1.30×–1.40× wholesale.',
-              },
-              {
-                idx: 2,
-                label: 'Selective & Full-Motion Clips',
-                cost: '~$7.88 / min (360p → 1080p)',
-                note: 'Draft fast at 360p & upscale winners only (~$102/hr 50/35/15 Showrunner Cut · ~$122 / 15-min Full Motion).',
-              },
-              {
-                idx: 3,
-                label: 'Global Audio & Tour Playback',
-                cost: 'Low-compute · 0 cr playback',
-                note: 'Swap 70+ voiceover tracks without re-rendering video · 0 cr viewer views.',
-              },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-white/10 bg-slate-950/75 p-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-white">
-                    {trX(`creditGuideItems.${item.idx}.label`, item.label)}
-                  </span>
-                </div>
-                <div className="mt-1 font-mono text-xs font-semibold text-emerald-300">
-                  {trX(`creditGuideItems.${item.idx}.cost`, item.cost)}
-                </div>
-                <p className="mt-1 text-[11px] leading-snug text-slate-400">
-                  {trX(`creditGuideItems.${item.idx}.note`, item.note)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
 
         {/* 4 Filmmaker Perspectives & Production Strategies (Collapsible on mobile) */}
         <MobileDisclosure
@@ -538,6 +605,8 @@ export function PricingCredits() {
             </div>
           </motion.div>
         </MobileDisclosure>
+          </div>
+        ) : null}
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -547,6 +616,10 @@ export function PricingCredits() {
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 max-w-4xl mx-auto">
             {trustBadges.map((badge, index) => {
               const Icon = TRUST_ICONS[index] ?? Shield
+              const resolvedBadge =
+                prelaunchOnly && index === 0
+                  ? trX('prelaunchTrustBadge', 'No credit card required for invite')
+                  : badge
               return (
                 <div
                   key={badge}
@@ -554,7 +627,7 @@ export function PricingCredits() {
                 >
                   <Icon className="w-4 h-4 text-indigo-400 shrink-0" />
                   <span className="text-xs sm:text-sm text-gray-300 leading-snug">
-                    {localizeUsdText(badge, locale)}
+                    {localizeUsdText(resolvedBadge, locale)}
                   </span>
                 </div>
               )

@@ -419,7 +419,7 @@ export const INDIE_MONETIZATION_COPY = {
       badge: 'Lane 1 · Cinematic Series',
       metric: '7-Day Hype IP',
       title: 'Shared-Universe Sci-Fi / Drama Series & (Full Movie) Features',
-      body: 'Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Render continuity-locked dialogue and kinetic action on Google Cloud Vertex AI (Veo 3.1)—then trigger Hour-1 YouTube Hype alerts.',
+      body: 'Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Render continuity-locked dialogue and kinetic action on Google Cloud Vertex AI (Omni 1.2 Flash)—then trigger Hour-1 YouTube Hype alerts.',
     },
     docs: {
       badge: 'Lane 2 · Documentary Series',
@@ -472,7 +472,7 @@ export const INDIE_MONETIZATION_COPY = {
   ],
   safeguardBadge: 'Built to Pass YouTube’s Inauthentic Content Policy & Protect Ad RPM',
   safeguardBody:
-    'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid 4K Express + Veo 3.1 motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.',
+    'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid 4K Express + Omni 1.2 Flash motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.',
   safeguardBullets: [
     'Real storyline retention (not random clips)',
     'Built-in 7-Day YouTube Hype email triggers',
@@ -814,6 +814,14 @@ export const PRICING_EXTRAS_COPY = {
   prelaunchBannerLead: 'Pre-Launch Invite Access:',
   prelaunchBannerBody:
     'Self-serve checkout is paused. Select any tier below to request early Studio access and admin-allocated credits — no payment collected today.',
+  prelaunchInviteBanner:
+    'Pre-launch invites open — request early access on any tier below to lock in launch pricing starting at $9 Explorer (no charge today).',
+  prelaunchTrustBadge: 'No credit card required for invite',
+  expandAllDetailsTitle: 'Compare all tiers, wholesale top-ups & BYOK',
+  expandAllDetailsSubtitle:
+    'Side-by-side plan matrix · 4 production perspectives · 12-month top-ups · Google Cloud Vertex AI BYOK',
+  showAllDetailsCta: 'Compare',
+  hideAllDetailsCta: 'Hide',
   explorerRateLine: 'one-time · 2.0× retail · 90 days',
   mobileFilterAll: 'All Plans (5)',
   mobileFilterCreators: 'Creators ($29–$49)',
@@ -970,7 +978,7 @@ export const FOUNDER_SECTION_COPY = {
     },
   ],
   quote:
-    '“SceneFlow Studio is the commercial showcase for Google Cloud’s generative AI video capabilities—combining Veo 3.1, Imagen, and Gemini into one production-ready studio.”',
+    '“SceneFlow Studio is the commercial showcase for Google Cloud’s generative AI video capabilities—combining Omni 1.2 Flash, Imagen, and Gemini into one production-ready studio.”',
   attribution: '— Brian Anderson, Founder',
   podcastProofBadge: 'Live Founder Avatar Proof · Episode 01',
   podcastProofTitle: 'Watch Brian’s Digital Avatar Host the 15-Minute SceneFlow Podcast',

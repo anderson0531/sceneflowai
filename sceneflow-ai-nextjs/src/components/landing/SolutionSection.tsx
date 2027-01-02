@@ -17,7 +17,7 @@ const solutionSteps = [
     icon: Clapperboard,
     title: "Virtual Production",
     subtitle: "Like Disney's The Mandalorian",
-    description: "We use AI to generate cinematic visuals. Imagen 4 creates consistent characters. Veo 3.1 brings scenes to life with motion and synchronized audio.",
+    description: "We use AI to generate cinematic visuals. Imagen 4 creates consistent characters. Omni 1.2 Flash brings scenes to life with motion and synchronized audio.",
     color: "purple",
     features: ["Character consistency", "AI video generation", "Multi-track audio"],
     gradient: "from-purple-500 to-pink-500"

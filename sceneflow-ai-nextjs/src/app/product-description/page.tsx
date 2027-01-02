@@ -69,8 +69,8 @@ SceneFlow Studio unifies the entire production lifecycle in one cloud-native pla
 - **Shared 15-Chapter Narrated Storyboard Player**: One protected read-only link for investor, family, or client signoff before upgrading to 4K motion.
 
 ### Room 3: Production Stage (5-Stage Scene Pipeline: Prep · Sound · Visuals · Review · Deliver)
-- **Visual Grounding & Character Continuity**: Nano Banana 3 (Gemini 3 Image) and Imagen 3 reference-locked keyframes, 4-wall room staging, and masked editing.
-- **Full-Motion Video Synthesis**: Google Veo 3.1 cinematic motion and native lip-sync shots with frame-level segment control and pre-render credit previews.
+- **Visual Grounding & Character Continuity**: Gemini 3 Image and Imagen 3 reference-locked keyframes, 4-wall room staging, and masked editing.
+- **Full-Motion Video Synthesis**: Google Vertex AI Omni 1.2 Flash cinematic motion and native audio-video shots with frame-level segment control and pre-render credit previews.
 - **Soundstage & Multi-Track Audio**: ElevenLabs neural voices, verified consent voice cloning, AI background score, contextual SFX, and 70+ language dubbing.
 
 ### Room 4: Screening Room & Mastering
@@ -83,8 +83,8 @@ SceneFlow Studio unifies the entire production lifecycle in one cloud-native pla
 
 ### AI & Media Stack
 - **Reasoning, Scripts & Story QA**: Google Vertex AI — Gemini 3.1 Pro & Gemini 2.5 Flash
-- **Photorealistic Visuals, Continuity & 8K 360° Panoramas**: Google Vertex AI — Nano Banana 3 (Gemini 3 Image) & Imagen 3
-- **Cinematic Video Generation**: Google Vertex AI — Veo 3.1 (with hybrid motion routing)
+- **Photorealistic Visuals, Continuity & 8K 360° Panoramas**: Google Vertex AI — Gemini 3 Image & Imagen 3
+- **Cinematic Video Generation**: Google Vertex AI — Omni 1.2 Flash (with hybrid motion routing)
 - **Localization & Translation**: Google Cloud Translation (Adaptive Translation LLM) across 14 UI locales and 70+ audio languages
 - **Neural Audio & Voice**: ElevenLabs Neural Audio + Google Cloud Text-to-Speech
 - **4K Video Mastering**: Google Cloud Run GPU (NVIDIA L4 · NVENC) + FFmpeg
@@ -142,7 +142,7 @@ const WORKFLOW_ROOMS = [
     icon: Clapperboard,
     cardClass: 'bg-gradient-to-r from-blue-900/20 to-gray-800/50 border-blue-700/30',
     badgeClass: 'bg-blue-500/20',
-    desc: 'Nano Banana 3 & Imagen 3 reference-locked keyframes, Veo 3.1 full-motion clips, ElevenLabs voices, music, SFX, and plain-language direction',
+    desc: 'Gemini 3 Image & Imagen 3 reference-locked keyframes, Omni 1.2 Flash full-motion clips, neural voices, music, SFX, and plain-language direction',
   },
   {
     phase: 4,
@@ -172,14 +172,14 @@ const KEY_FEATURES = [
   },
   {
     icon: Palette,
-    title: 'Nano Banana 3 & Continuity Vault',
+    title: 'Gemini 3 Image & Continuity Vault',
     desc: 'Reference-locked characters, wardrobes, 4-wall staging, and seamless 8K 360° room panoramas.',
     badgeClass: 'bg-cyan-500/20',
     iconClass: 'text-cyan-400',
   },
   {
     icon: Video,
-    title: 'Veo 3.1 Full-Motion Cinema',
+    title: 'Omni 1.2 Flash Full-Motion Cinema',
     desc: 'Frame-controlled cinematic video clips with native lip-sync, director overrides, and pre-render cost previews.',
     badgeClass: 'bg-blue-500/20',
     iconClass: 'text-blue-400',
@@ -289,8 +289,8 @@ export default function ProductDescriptionPage() {
 
           <p className="text-lg sm:text-xl text-gray-300 max-w-3xl mx-auto mb-8">
             Direct continuity-locked 4K films, multi-episode series, documentaries, automated
-            podcasts, and 100% white-label client productions—powered by Gemini 3.1 Pro, Nano
-            Banana 3, Veo 3.1, and NVIDIA L4 NVENC mastering.
+            podcasts, and 100% white-label client productions—powered by Gemini 3.1 Pro, Gemini
+            3 Image, Omni 1.2 Flash, and NVIDIA L4 NVENC mastering.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4">
@@ -356,7 +356,7 @@ export default function ProductDescriptionPage() {
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-1 flex-shrink-0" />
-                  <span>Produce 4K Veo 3.1 cinema masters with 70+ language MLA dubbing and zero video re-render</span>
+                  <span>Produce 4K Omni 1.2 Flash cinema masters with 70+ language MLA dubbing and zero video re-render</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-1 flex-shrink-0" />

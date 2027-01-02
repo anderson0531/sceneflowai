@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_IT: StudioLandingCopy = {
         badge: 'IP Multi-Episodio · Direzione Artistica & Cast Bloccati',
         headline: 'Gestisci un’Intera Bibbia da Showrunner dall’Episodio 1 al Finale di Stagione',
         description:
-          'Costruisci un arco stagionale multi-episodio, blocca direzione artistica fotorealistica o 3D stilizzata in ogni puntata, dirigi beat di storyboard e keyframe, e avvia il Production Agent unificato per clip cinema da 10s con fallback autoriparante Vertex AI Veo 3.1.',
+          'Costruisci un arco stagionale multi-episodio, blocca direzione artistica fotorealistica o 3D stilizzata in ogni puntata, dirigi beat di storyboard e keyframe, e avvia il Production Agent unificato per clip cinema da 10s con fallback autoriparante Vertex AI Omni 1.2 Flash.',
         featureIcons: [
           'newSeries',
           'seriesReview',

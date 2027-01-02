@@ -565,6 +565,7 @@ export function ImaginePossibilitiesHero() {
               <button
                 type="button"
                 data-hero-control
+                data-testid="hero-scroll-to-solutions"
                 onClick={() => {
                   const target =
                     document.getElementById('choose-your-path') ||
@@ -617,28 +618,6 @@ export function ImaginePossibilitiesHero() {
                 aria-hidden
                 className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l rtl:bg-gradient-to-r from-gray-950/90 to-transparent sm:hidden"
               />
-            </div>
-
-            {/* Quiet downward flow cue into the 3 Audience Focus cards */}
-            <div className="mt-5 sm:mt-6 flex justify-center">
-              <button
-                type="button"
-                data-testid="hero-scroll-to-solutions"
-                onClick={() => {
-                  const target =
-                    document.getElementById('choose-your-path') ||
-                    document.getElementById('what-is-sceneflow')
-                  target?.scrollIntoView({ behavior: 'smooth' })
-                }}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-slate-300/90 transition-colors hover:text-cyan-200 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
-              >
-                <span>
-                  {tHero.has('scrollToSolutions')
-                    ? tHero('scrollToSolutions')
-                    : 'See who SceneFlow is built for'}
-                </span>
-                <ChevronDown className="h-4 w-4 text-cyan-300 animate-bounce" aria-hidden />
-              </button>
             </div>
           </div>
         </div>

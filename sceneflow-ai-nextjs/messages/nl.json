@@ -2314,7 +2314,7 @@
           "tabLabel": "Episodische Series & Gestileerde Animatie",
           "badge": "Multi-Aflevering IP · Vergrendelde Art Direction & Cast",
           "headline": "Run een Complete Showrunner-Bijbel van Aflevering 1 tot Seizoensfinale",
-          "description": "Bouw een seizoensboog over meerdere afleveringen, bevries fotorealistische of gestileerde 3D-artdirection per aflevering, regisseer storyboard-beats en keyframes, en draai de geünificeerde Production Agent voor bioscoopwaardige 10s-clips met zelfherstellende Vertex AI Veo 3.1-fallback.",
+          "description": "Bouw een seizoensboog over meerdere afleveringen, bevries fotorealistische of gestileerde 3D-artdirection per aflevering, regisseer storyboard-beats en keyframes, en draai de geünificeerde Production Agent voor bioscoopwaardige 10s-clips met zelfherstellende Vertex AI Omni 1.2 Flash-fallback.",
           "featureIcons": [
             "newSeries",
             "seriesReview",
@@ -3892,7 +3892,7 @@
         "badge": "Baan 1 · Cinematic Series",
         "metric": "7-daagse Hype IP",
         "title": "Sci-fi/dramaseries en speelfilms in een gedeeld universum",
-        "body": "Vergrendel cast, locaties en toon in Series Room, automatiseer terugkerende afleveringen en lever speelfilms van 45–60 minuten voor Smart TV. Render consistente dialogen en dynamische actie op Google Cloud Vertex AI (Veo 3.1) en activeer YouTube Hype."
+        "body": "Vergrendel cast, locaties en toon in Series Room, automatiseer terugkerende afleveringen en lever speelfilms van 45–60 minuten voor Smart TV. Render consistente dialogen en dynamische actie op Google Cloud Vertex AI (Omni 1.2 Flash) en activeer YouTube Hype."
       },
       "docs": {
         "badge": "Lane 2 · Documentaireserie",
@@ -3938,7 +3938,7 @@
       }
     ],
     "safeguardBadge": "Ontwikkeld om te voldoen aan YouTube's beleid inzake niet-authentieke content en de advertentie-RPM te beschermen.",
-    "safeguardBody": "YouTube demonetiseert generieke massaclips, maar beloont originele, door mensen geregisseerde verhalende films. SceneFlow vervangt zes losse abonnementen door Audience Resonance™, Continuity Vault, Google Cloud Vertex AI (Veo 3.1), stemklonen en nasynchronisatie in 70+ talen in één studio.",
+    "safeguardBody": "YouTube demonetiseert generieke massaclips, maar beloont originele, door mensen geregisseerde verhalende films. SceneFlow vervangt zes losse abonnementen door Audience Resonance™, Continuity Vault, Google Cloud Vertex AI (Omni 1.2 Flash), stemklonen en nasynchronisatie in 70+ talen in één studio.",
     "safeguardBullets": [
       "Behoud van de daadwerkelijke verhaallijn (geen willekeurige fragmenten)",
       "Ingebouwde e-mailtriggers voor de 7-daagse YouTube-hype",
@@ -4282,7 +4282,13 @@
         "cost": "Lage rekenkracht · 0 cr afspelen",
         "note": "Wissel meer dan 70 voice-overtracks uit zonder de video opnieuw te renderen · 0 kijkersweergaven."
       }
-    ]
+    ],
+    "prelaunchInviteBanner": "Pre-launch-uitnodigingen zijn open — vraag vroege toegang aan op een plan hieronder om lanceringsprijzen vanaf $9 Explorer vast te leggen (vandaag geen kosten).",
+    "prelaunchTrustBadge": "Geen creditcard vereist voor uitnodiging",
+    "expandAllDetailsTitle": "Vergelijk alle plannen, groothandels-top-ups & BYOK",
+    "expandAllDetailsSubtitle": "Planoverzicht naast elkaar · 4 productieprofielen · 12-maanden top-ups · Google Cloud Vertex AI BYOK",
+    "showAllDetailsCta": "Vergelijk",
+    "hideAllDetailsCta": "Verbergen"
   },
   "trustExtras": {
     "disclosureSubtitle": "Foto's, stemmen en verhalen van klanten worden nooit gebruikt om gedeelde AI te trainen · EXIF-GPS-gegevens verwijderd · Met één klik wissen",
@@ -4316,7 +4322,7 @@
         "description": "MSc Organizational Dynamics (Penn) • BSc IT (Drexel)"
       }
     ],
-    "quote": "“SceneFlow Studio is het commerciële uithangbord voor de generatieve AI-videomogelijkheden van Google. Ons succes bevestigt direct dat Veo 3.1, Imagen 3 en Gemini 3.1 Pro productieklare creatieve tools zijn.”",
+    "quote": "“SceneFlow Studio is het commerciële uithangbord voor de generatieve AI-videomogelijkheden van Google. Ons succes bevestigt direct dat Omni 1.2 Flash, Imagen 3 en Gemini 3.1 Pro productieklare creatieve tools zijn.”",
     "attribution": "— Brian Anderson, oprichter",
     "podcastProofBadge": "Live Oprichter-Avatar Bewijs · Aflevering 01",
     "podcastProofTitle": "Bekijk Brians digitale Avatar als host van de 15-minuten SceneFlow Podcast",
@@ -6081,7 +6087,7 @@
         "description": "Gebouwd op Google Cloud-infrastructuur met schaalbare orchestratie voor productieworkloads en groeiende teams.",
         "highlights": [
           "Vertex AI voor generatieworkflows",
-          "Synthese van Imagen 4 en Veo 3.1",
+          "Synthese van Imagen 4 en Omni 1.2 Flash",
           "ElevenLabs TTS-integratie",
           "BYOK voor factuurbeheer in grote ondernemingen"
         ]
@@ -6129,7 +6135,7 @@
     ],
     "vertexSection": {
       "title": "Waarom Google Vertex AI?",
-      "subtitle": "Google Cloud Vertex AI-orkestratie — Gemini, Imagen & Veo 3.1",
+      "subtitle": "Google Cloud Vertex AI-orkestratie — Gemini, Imagen & Omni 1.2 Flash",
       "cards": [
         {
           "title": "Gegevensprivacy",
@@ -6355,7 +6361,7 @@
       ],
       "supportedProviders": "Ondersteunde aanbieders",
       "vertexName": "Google Vertex AI",
-      "vertexDetail": "Gemini-, Imagen- & Veo 3.1-generaties",
+      "vertexDetail": "Gemini-, Imagen- & Omni 1.2 Flash-generaties",
       "elevenLabsName": "Google Cloud TTS & Stem",
       "elevenLabsDetail": "Neurale stemmen & nasynchronisatie in 70+ talen",
       "savingsLabel": "15%–20% vergoeding",
@@ -6498,7 +6504,7 @@
             "1,35× groothandelstarief voor rekenkracht (~$20,70/aflevering van 15 min. · ~$65/Smart 4K-film van 50 min.)",
             "Inclusief 1.500 startcredits per maand + $0,01 per credit voor opwaarderingen met een looptijd van 12 maanden",
             "100 GB Active Continuity Vault + 2 teamlicenties",
-            "Alle 4K Express- & Full-Motion-modellen (Veo 3.1, Imagen & Vertex AI Video) + Prioriteitswachtrij",
+            "Alle 4K Express- & Full-Motion-modellen (Omni 1.2 Flash, Imagen & Vertex AI Video) + Prioriteitswachtrij",
             "5 aangepaste stemklonen & nasynchronisatie in meer dan 70 talen met gescheiden audiosporen",
             "Prioriteitsondersteuning via e-mail"
           ]
@@ -6514,7 +6520,7 @@
             "150 GB Active Client & Continuity Vault (25 klantportals in eigen huisstijl)",
             "100% white-label intake, Blueprint-pas van $29, continuïteit & screeningsruimte",
             "Mobiele companion-PWA + automatische verwijdering van EXIF-GPS-gegevens & toestemmingsregister",
-            "4K Express & Full-Motion (Veo 3.1 4K), 5 stemklonen & BYOK (20% toeslag)",
+            "4K Express & Full-Motion (Omni 1.2 Flash 4K), 5 stemklonen & BYOK (20% toeslag)",
             "3 teamlicenties (Kanban SLA, Client CRM, QA Reviewer) & Prioriteitsondersteuning"
           ]
         },
@@ -6528,7 +6534,7 @@
             "Ongebruikte maandelijkse tegoeden vervallen aan het einde van de periode.",
             "750 GB Active Client & Continuity Vault (onbeperkt aantal klantportalen)",
             "Portals met eigen domein + RBAC voor meerdere PM's, automatische routering op basis van regio & CRM-scorekaart voor klanten",
-            "Veo 3.1 4K-prioriteitswachtrij, 25 stemklonen, serie-delegatie & 15% BYOK-toeslag",
+            "Omni 1.2 Flash 4K-prioriteitswachtrij, 25 stemklonen, serie-delegatie & 15% BYOK-toeslag",
             "10 teamlicenties (Workspace Switcher & QA-reviewers) + Toegewijde accountmanager",
             "Enterprise-SLA op aanvraag beschikbaar"
           ]

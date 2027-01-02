@@ -3894,7 +3894,7 @@
         "badge": "Lane 1 · 电影感系列",
         "metric": "7天热度IP",
         "title": "共享宇宙科幻/剧情剧集与长篇电影",
-        "body": "在 Series Room 中锁定演员、场景与基调，自动化生成连载剧集，并打包 45–60 分钟电视电影夜长片。在 Google Cloud Vertex AI（Veo 3.1）上渲染连贯对白与动态动作，并联动首小时 YouTube Hype 推送。"
+        "body": "在 Series Room 中锁定演员、场景与基调，自动化生成连载剧集，并打包 45–60 分钟电视电影夜长片。在 Google Cloud Vertex AI（Omni 1.2 Flash）上渲染连贯对白与动态动作，并联动首小时 YouTube Hype 推送。"
       },
       "docs": {
         "badge": "第二赛道 · 纪录片系列",
@@ -3940,7 +3940,7 @@
       }
     ],
     "safeguardBadge": "专为符合 YouTube“非真实内容”政策并保护广告 RPM 而设计",
-    "safeguardBody": "YouTube 会限制批量生成的同质化片段变现，但持续激励由创作者主导的原创叙事长片。SceneFlow 将 Audience Resonance™ 剧情质检、Continuity Vault、Google Cloud Vertex AI（Veo 3.1）、声音克隆与 70+ 语言配音整合为一体化工作室。",
+    "safeguardBody": "YouTube 会限制批量生成的同质化片段变现，但持续激励由创作者主导的原创叙事长片。SceneFlow 将 Audience Resonance™ 剧情质检、Continuity Vault、Google Cloud Vertex AI（Omni 1.2 Flash）、声音克隆与 70+ 语言配音整合为一体化工作室。",
     "safeguardBullets": [
       "完整保留故事情节（而非零散片段）",
       "内置 7 天 YouTube 预热邮件触发机制",
@@ -4284,7 +4284,13 @@
         "cost": "低算力 · 0 积分播放",
         "note": "无需重新渲染视频即可切换 70 多条配音轨道 · 0 次观看。"
       }
-    ]
+    ],
+    "prelaunchInviteBanner": "预发布内测邀请现已开放 — 在下方任选方案申请抢先体验，即可锁定低至 $9 Explorer 的首发价格（今日无需付费）。",
+    "prelaunchTrustBadge": "申请内测邀请无需信用卡",
+    "expandAllDetailsTitle": "对比全部方案、批发加购包与 BYOK",
+    "expandAllDetailsSubtitle": "全方案参数对比表 · 4 类制作场景 · 12 个月有效期加购包 · Google Cloud Vertex AI BYOK",
+    "showAllDetailsCta": "展开对比",
+    "hideAllDetailsCta": "收起"
   },
   "trustExtras": {
     "disclosureSubtitle": "客户照片、语音及故事绝不用于训练共享 AI · 移除 EXIF GPS 信息 · 一键彻底清除",
@@ -4318,7 +4324,7 @@
         "description": "组织动力学理学硕士（宾夕法尼亚大学）• 信息技术理学学士（德雷塞尔大学）"
       }
     ],
-    "quote": "SceneFlow Studio 是 Google 生成式 AI 视频能力的商业展示平台。我们的成功有力地证明了 Veo 3.1、Imagen 3 和 Gemini 3.1 Pro 均已成为可投入生产的创意工具。",
+    "quote": "SceneFlow Studio 是 Google 生成式 AI 视频能力的商业展示平台。我们的成功有力地证明了 Omni 1.2 Flash、Imagen 3 和 Gemini 3.1 Pro 均已成为可投入生产的创意工具。",
     "attribution": "—— Brian Anderson，创始人",
     "podcastProofBadge": "创始人数字人实证 · 第 01 期",
     "podcastProofTitle": "观看 Brian 的数字分身主持 15 分钟 SceneFlow 播客",
@@ -6083,7 +6089,7 @@
         "description": "基于 Google Cloud 基础设施构建，具备面向生产工作负载与成长型团队的可扩展编排能力。",
         "highlights": [
           "用于生成工作流的 Vertex AI",
-          "Imagen 4 与 Veo 3.1 综合",
+          "Imagen 4 与 Omni 1.2 Flash 综合",
           "ElevenLabs TTS 集成",
           "用于企业计费管控的 BYOK"
         ]
@@ -6131,7 +6137,7 @@
     ],
     "vertexSection": {
       "title": "为何选择 Google Vertex AI？",
-      "subtitle": "Google Cloud Vertex AI 编排引擎 — Gemini、Imagen 与 Veo 3.1",
+      "subtitle": "Google Cloud Vertex AI 编排引擎 — Gemini、Imagen 与 Omni 1.2 Flash",
       "cards": [
         {
           "title": "数据隐私",
@@ -6357,7 +6363,7 @@
       ],
       "supportedProviders": "支持的提供商",
       "vertexName": "谷歌 Vertex AI",
-      "vertexDetail": "Gemini、Imagen 与 Veo 3.1 生成引擎",
+      "vertexDetail": "Gemini、Imagen 与 Omni 1.2 Flash 生成引擎",
       "elevenLabsName": "Google Cloud TTS 与语音",
       "elevenLabsDetail": "70+ 语言神经网络语音与多语种配音管线",
       "savingsLabel": "15%–20% 服务费",
@@ -6500,7 +6506,7 @@
             "1.35倍批发算力（约20.70美元/15分钟剧集 · 约65美元/50分钟智能4K影片）",
             "每月包含 1,500 点初始额度 + 12 个月内每点 0.01 美元的充值费率",
             "100 GB 活跃连续性存储库 + 2 个团队席位",
-            "所有 4K 极速与全动态模型（Veo 3.1、Imagen 与 Vertex AI Video）+ 优先队列",
+            "所有 4K 极速与全动态模型（Omni 1.2 Flash、Imagen 与 Vertex AI Video）+ 优先队列",
             "5个定制语音克隆与70多种语言的分轨配音",
             "优先电子邮件支持"
           ]
@@ -6516,7 +6522,7 @@
             "150 GB 活跃客户与业务连续性存储库（25 个品牌化客户门户）",
             "100%白标客户准入流程、29美元“蓝图”通行证、持续服务与筛选室",
             "移动端配套 PWA + 自动移除 EXIF GPS 信息及授权记录账本",
-            "4K 极速与全动态模式 (Veo 3.1 4K)、5 个语音克隆及 BYOK（20% 费用）",
+            "4K 极速与全动态模式 (Omni 1.2 Flash 4K)、5 个语音克隆及 BYOK（20% 费用）",
             "3 个团队席位（看板 SLA、客户 CRM、QA 审核员）及优先支持服务"
           ]
         },
@@ -6530,7 +6536,7 @@
             "未使用的月度额度将在周期结束时失效。",
             "750 GB 活跃客户与业务连续性存储库（无限量客户门户）",
             "自定义域名门户 + 多项目经理（PM）RBAC 权限控制、区域/语言自动路由及客户 CRM 评分卡",
-            "Veo 3.1 4K 优先队列、25 个语音克隆、Series 委托及 15% BYOK 费用",
+            "Omni 1.2 Flash 4K 优先队列、25 个语音克隆、Series 委托及 15% BYOK 费用",
             "10 个团队席位（支持工作区切换与 QA 审核）+ 专属客户经理",
             "可应要求提供企业级 SLA"
           ]

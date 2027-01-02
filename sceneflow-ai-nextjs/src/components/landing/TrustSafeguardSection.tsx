@@ -135,7 +135,7 @@ export function TrustSafeguardSection() {
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-950/35 px-3 py-1 font-semibold text-white">
             <Image src="/images/vertex-ai-logo.svg" alt="Vertex AI" width={16} height={16} />
-            Vertex AI · Gemini, Imagen &amp; Veo 3.1
+            Vertex AI · Gemini, Imagen &amp; Omni 1.2 Flash
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
             <Volume2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden />

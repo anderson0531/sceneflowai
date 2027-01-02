@@ -202,7 +202,7 @@ export function IndieCreatorMonetizationSection() {
             <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">
               {tr(
                 'lanes.scifi.body',
-                'Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Render continuity-locked dialogue and kinetic action on Google Cloud Vertex AI (Veo 3.1)—then trigger Hour-1 YouTube Hype alerts.'
+                'Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Render continuity-locked dialogue and kinetic action on Google Cloud Vertex AI (Omni 1.2 Flash)—then trigger Hour-1 YouTube Hype alerts.'
               )}
             </p>
           </div>
@@ -345,7 +345,7 @@ export function IndieCreatorMonetizationSection() {
               <p className="text-xs sm:text-sm leading-relaxed text-slate-200">
                 {tr(
                   'safeguardBody',
-                  'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid 4K Express + Veo 3.1 motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.'
+                  'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid 4K Express + Omni 1.2 Flash motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.'
                 )}
               </p>
               <div className="hidden sm:flex flex-wrap gap-3 pt-1 text-xs text-slate-300">

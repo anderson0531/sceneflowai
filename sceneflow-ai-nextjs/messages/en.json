@@ -4187,7 +4187,7 @@
         "badge": "Lane 1 · Cinematic Series",
         "metric": "7-Day Hype IP",
         "title": "Shared-Universe Sci-Fi / Drama Series & (Full Movie) Features",
-        "body": "Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Render continuity-locked dialogue and kinetic action on Google Cloud Vertex AI (Veo 3.1)—then trigger Hour-1 YouTube Hype alerts."
+        "body": "Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Render continuity-locked dialogue and kinetic action on Google Cloud Vertex AI (Omni 1.2 Flash)—then trigger Hour-1 YouTube Hype alerts."
       },
       "docs": {
         "badge": "Lane 2 · Documentary Series",
@@ -4233,7 +4233,7 @@
       }
     ],
     "safeguardBadge": "Built to Pass YouTube’s Inauthentic Content Policy & Protect Ad RPM",
-    "safeguardBody": "YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid 4K Express + Veo 3.1 motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.",
+    "safeguardBody": "YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid 4K Express + Omni 1.2 Flash motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.",
     "safeguardBullets": [
       "Real storyline retention (not random clips)",
       "Built-in 7-Day YouTube Hype email triggers",
@@ -4468,6 +4468,12 @@
   "pricingExtras": {
     "prelaunchBannerLead": "Pre-Launch Invite Access:",
     "prelaunchBannerBody": "Self-serve checkout is paused. Select any tier below to request early Studio access and admin-allocated credits — no payment collected today.",
+    "prelaunchInviteBanner": "Pre-launch invites open — request early access on any tier below to lock in launch pricing starting at $9 Explorer (no charge today).",
+    "prelaunchTrustBadge": "No credit card required for invite",
+    "expandAllDetailsTitle": "Compare all tiers, wholesale top-ups & BYOK",
+    "expandAllDetailsSubtitle": "Side-by-side plan matrix · 4 production perspectives · 12-month top-ups · Google Cloud Vertex AI BYOK",
+    "showAllDetailsCta": "Compare",
+    "hideAllDetailsCta": "Hide",
     "explorerRateLine": "one-time · 2.0× retail · 90 days",
     "mobileFilterAll": "All Plans (5)",
     "mobileFilterCreators": "Creators ($29–$49)",
@@ -4611,7 +4617,7 @@
         "description": "MS Organizational Dynamics (Penn) • BS IT (Drexel)"
       }
     ],
-    "quote": "“SceneFlow Studio is the commercial showcase for Google Cloud’s generative AI video capabilities—combining Veo 3.1, Imagen, and Gemini into one production-ready studio.”",
+    "quote": "“SceneFlow Studio is the commercial showcase for Google Cloud’s generative AI video capabilities—combining Omni 1.2 Flash, Imagen, and Gemini into one production-ready studio.”",
     "attribution": "— Brian Anderson, Founder",
     "podcastProofBadge": "Live Founder Avatar Proof · Episode 01",
     "podcastProofTitle": "Watch Brian’s Digital Avatar Host the 15-Minute SceneFlow Podcast",
@@ -6376,7 +6382,7 @@
         "description": "Built on Google Cloud infrastructure with scalable orchestration for production workloads and growing teams.",
         "highlights": [
           "Vertex AI for generation workflows",
-          "Imagen 4 and Veo 3.1 synthesis",
+          "Imagen 4 and Omni 1.2 Flash synthesis",
           "ElevenLabs TTS integration",
           "BYOK for enterprise billing control"
         ]
@@ -6424,7 +6430,7 @@
     ],
     "vertexSection": {
       "title": "Why Google Vertex AI?",
-      "subtitle": "Google Cloud Vertex AI orchestration — Gemini, Imagen & Veo 3.1",
+      "subtitle": "Google Cloud Vertex AI orchestration — Gemini, Imagen & Omni 1.2 Flash",
       "cards": [
         {
           "title": "Data Privacy",
@@ -6650,7 +6656,7 @@
       ],
       "supportedProviders": "Supported Cloud Infrastructure",
       "vertexName": "Google Cloud Vertex AI",
-      "vertexDetail": "Gemini, Imagen & Veo 3.1 generations",
+      "vertexDetail": "Gemini, Imagen & Omni 1.2 Flash generations",
       "elevenLabsName": "Google Cloud TTS & Voice",
       "elevenLabsDetail": "70+ language neural voice & dubbing paths",
       "savingsLabel": "15%–20% fee",
@@ -6793,7 +6799,7 @@
             "1.35× Wholesale Compute (~$20.70/15-min ep · ~$65/50-min Smart 4K film)",
             "1,500 starter credits/month included + $0.01/cr 12-month top-ups",
             "100 GB Active Continuity Vault + 2 team seats",
-            "All 4K Express & Full-Motion models (Veo 3.1, Imagen & Vertex AI Video) + Priority Queue",
+            "All 4K Express & Full-Motion models (Omni 1.2 Flash, Imagen & Vertex AI Video) + Priority Queue",
             "5 custom voice clones & 70+ language stem-separated dubbing",
             "Priority email support"
           ]
@@ -6809,7 +6815,7 @@
             "150 GB Active Client & Continuity Vault (25 branded client portals)",
             "100% White-Label Intake, $29 Blueprint Pass, Continuity & Screening Room",
             "Mobile Companion PWA + automatic EXIF GPS stripping & consent ledger",
-            "4K Express & Full-Motion (Veo 3.1 4K), 5 voice clones & BYOK (20% fee)",
+            "4K Express & Full-Motion (Omni 1.2 Flash 4K), 5 voice clones & BYOK (20% fee)",
             "3 team seats (Kanban SLA, Client CRM, QA Reviewer) & Priority support"
           ]
         },
@@ -6823,7 +6829,7 @@
             "Unused monthly credits expire at period end",
             "750 GB Active Client & Continuity Vault (unlimited client portals)",
             "Custom Domain portals + Multi-PM RBAC, Locale Auto-Routing & Client CRM Scorecard",
-            "Veo 3.1 4K Priority Queue, 25 voice clones, Series Delegation & 15% BYOK fee",
+            "Omni 1.2 Flash 4K Priority Queue, 25 voice clones, Series Delegation & 15% BYOK fee",
             "10 team seats (Workspace Switcher & QA Reviewers) + Dedicated account manager",
             "Enterprise SLA available on request"
           ]

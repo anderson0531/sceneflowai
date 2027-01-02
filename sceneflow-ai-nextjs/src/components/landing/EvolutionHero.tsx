@@ -75,7 +75,7 @@ export function EvolutionHero() {
               className="mr-2"
             />
             <span className="text-sm md:text-base font-medium text-white">
-              Powered by Gemini, Imagen 4 & Veo 3.1
+              Powered by Gemini, Imagen 4 & Omni 1.2 Flash
             </span>
           </motion.div>
 

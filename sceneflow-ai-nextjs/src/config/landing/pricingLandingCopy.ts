@@ -116,7 +116,7 @@ export const PRICING_LANDING_COPY = {
     ],
     supportedProviders: 'Supported Cloud Infrastructure',
     vertexName: 'Google Cloud Vertex AI',
-    vertexDetail: 'Gemini, Imagen & Veo 3.1 generations',
+    vertexDetail: 'Gemini, Imagen & Omni 1.2 Flash generations',
     elevenLabsName: 'Google Cloud TTS & Voice',
     elevenLabsDetail: '70+ language neural voice & dubbing paths',
     savingsLabel: '15%–20% fee',

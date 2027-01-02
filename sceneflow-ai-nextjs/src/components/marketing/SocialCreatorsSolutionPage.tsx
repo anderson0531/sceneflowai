@@ -6,11 +6,8 @@ import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowRight,
-  Clock,
-  Globe,
   Layers,
   Mic,
-  ShieldCheck,
   Sparkles,
   Tv,
 } from 'lucide-react'
@@ -22,8 +19,6 @@ import { DesktopCameraStudioSpotlightStrip } from '@/components/landing/DesktopC
 import { HostAvatarContinuitySpotlight } from '@/components/landing/HostAvatarContinuitySpotlight'
 import { CreatorAutomationSuiteSpotlight } from '@/components/landing/CreatorAutomationSuiteSpotlight'
 import { CreatorProductionSpectrumSection } from '@/components/marketing/CreatorProductionSpectrumSection'
-import { SeriesToPromoWalkthroughSection } from '@/components/landing/SeriesToPromoWalkthroughSection'
-import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStoryboardSpotlight'
 import PricingCredits from '@/components/landing/PricingCredits'
 import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSection'
 import { TrailerPlayer } from '@/components/landing/TrailerPlayer'
@@ -45,8 +40,6 @@ const PrelaunchAccessModal = dynamic(
   { ssr: false }
 )
 
-const PILLAR_ICONS = [Clock, ShieldCheck, Globe] as const
-
 export function SocialCreatorsSolutionPage() {
   const locale = useLocale()
   const t = useTranslations('solutionPages.creators')
@@ -67,12 +60,6 @@ export function SocialCreatorsSolutionPage() {
     Array.isArray(rawStats) && rawStats.length === fb.stats.length
       ? (rawStats as Array<{ val: string; label: string; sub: string }>)
       : fb.stats
-
-  const rawPillars = t.has('pillars') ? (t.raw('pillars') as unknown) : null
-  const pillars =
-    Array.isArray(rawPillars) && rawPillars.length === fb.pillars.length
-      ? (rawPillars as Array<{ title: string; body: string }>)
-      : fb.pillars
 
   const handleStartCreator = () => {
     if (prelaunchOnly && openPrelaunchAccessModal({ tier: 'express', source: 'creators-solution-hero' })) {
@@ -193,26 +180,6 @@ export function SocialCreatorsSolutionPage() {
         </div>
       </section>
 
-      {/* Sustainable Multi-Platform Workflow Pillars */}
-      <section className="py-12 border-b border-white/10 bg-slate-950">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {pillars.map((item, idx) => {
-            const Icon = PILLAR_ICONS[idx] ?? Clock
-            return (
-              <div key={idx} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-                <Icon className="h-5 w-5 text-cyan-400" aria-hidden />
-                <h2 className="mt-3 text-base font-bold text-white">
-                  {localizeUsdText(item.title, locale)}
-                </h2>
-                <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-300">
-                  {localizeUsdText(item.body, locale)}
-                </p>
-              </div>
-            )
-          })}
-        </div>
-      </section>
-
       {/* Built-In Desktop Camera, Teleprompter, Continuity Sets & Broadcast Voice Studio */}
       <DesktopCameraStudioSpotlightStrip hideCreatorsLink />
       <HostAvatarContinuitySpotlight context="creators" />
@@ -221,10 +188,8 @@ export function SocialCreatorsSolutionPage() {
       {/* Interactive Mix Dial, 60-Min Showrunner Timeline & Editorial Illustration Trust */}
       <CreatorProductionSpectrumSection />
 
-      {/* Refocused Existing Creator Monetization, Walkthrough & Blueprint Sections */}
+      {/* Creator Smart TV & Multi-Language Monetization */}
       <IndieCreatorMonetizationSection />
-      <SeriesToPromoWalkthroughSection locale={locale} />
-      <BlueprintStoryboardSpotlight />
 
       {/* Cross-Link Strip */}
       <section className="border-y border-white/10 bg-slate-900/50 py-8">
