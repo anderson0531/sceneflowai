@@ -2,7 +2,12 @@
  * Kling API types and per-model capability map (build-gated).
  */
 
-export type KlingModelId = 'kling-v3-omni' | 'kling-v3' | 'kling-v3-turbo' | 'kling-v2.6'
+export type KlingModelId =
+  | 'kling-v4.5'
+  | 'kling-v3-omni'
+  | 'kling-v3'
+  | 'kling-v3-turbo'
+  | 'kling-v2.6'
 
 export type KlingQuality = 'std' | 'pro' | '4k'
 
@@ -69,8 +74,14 @@ export interface KlingModelCapabilities {
   legacyImageField: boolean
 }
 
-/** Kling single-clip ceiling (seconds) before long-take pipeline */
-export const KLING_SINGLE_CLIP_MAX_SEC = 15
+/** Kling single-clip ceiling (seconds) — Kling 4.5 supports 3–45s in a single pass. */
+export const KLING_SINGLE_CLIP_MAX_SEC = 45
+
+/** Default duration for Kling 4.5 kinetic action set-piece sequences (seconds). */
+export const KLING_V45_ACTION_DEFAULT_SEC = 30
+
+/** Standard Kling 4.5 clip duration presets (seconds). */
+export const KLING_V45_DURATION_OPTIONS = [5, 10, 15, 20, 30, 45] as const
 
 /** Seconds added per native video-extend call */
 export const KLING_EXTEND_DELTA_SEC = 5
@@ -103,6 +114,31 @@ export const KLING_MODEL_CATALOG: Record<
   KlingModelId,
   { label: string; /** Official klingai.com API model_name */ apiModelName: string; capabilities: KlingModelCapabilities }
 > = {
+  'kling-v4.5': {
+    label: 'Kling 4.5',
+    apiModelName: 'kling-v4-5',
+    capabilities: {
+      multiShot: true,
+      elements: true,
+      voiceList: true,
+      lipsync: true,
+      v2v: true,
+      presets: true,
+      cfgScale: true,
+      imageList: true,
+      watermark: true,
+      nativeAudio: true,
+      videoExtend: true,
+      faceConsistency: true,
+      qualities: ['std', 'pro'],
+      maxDuration: 45,
+      minDuration: 3,
+      maxElements: 4,
+      maxVoices: 2,
+      maxMultiPromptScenes: 6,
+      legacyImageField: false,
+    },
+  },
   'kling-v3-omni': {
     label: 'Kling v3 Omni',
     apiModelName: 'kling-v2-6',
@@ -221,8 +257,11 @@ export const KLING_DUAL_IMAGE_PRESETS: KlingDualImagePreset[] = ['hug', 'kiss', 
 
 /** Map internal catalog id to official klingai.com API model_name. */
 export function resolveKlingApiModelName(model?: string): string {
-  const id = (model || 'kling-v3-omni') as KlingModelId
-  return KLING_MODEL_CATALOG[id]?.apiModelName ?? 'kling-v2-6'
+  const id = (model || 'kling-v4.5') as KlingModelId
+  if (id === 'kling-v4.5') {
+    return process.env.KLING_V45_API_MODEL_NAME?.trim() || KLING_MODEL_CATALOG['kling-v4.5'].apiModelName
+  }
+  return KLING_MODEL_CATALOG[id]?.apiModelName ?? 'kling-v4-5'
 }
 
 export const KLING_QUALITY_RESOLUTION: Record<KlingQuality, '720p' | '1080p' | '4k'> = {

@@ -48,6 +48,10 @@ import {
   resolveClipPhysicalRealismDirective,
 } from '@/lib/generation/physicalRealismGuidance'
 import { buildWideShotVideoStabilityClause } from '@/lib/imagen/proportionalScaleLock'
+import {
+  isKlingProductionLane,
+  KLING_V45_SEPARATE_SCORE_AUDIO_GUARDRAIL,
+} from '@/lib/script/klingActionDirectives'
 import { beatDirectionFingerprint } from '@/lib/script/beatDirectionFingerprint'
 import type { SceneBeat, SceneMusicCue } from '@/lib/script/segmentTypes'
 import { formatMusicCueSteer } from '@/lib/script/sceneMusicCues'
@@ -153,7 +157,7 @@ export function computeShotTemporalEnvelope(
     }
   }
 
-  const startEndSec = 2
+  const startEndSec = totalSec >= 20 ? Math.min(8, Math.max(3, Math.round(totalSec * 0.25))) : 2
   if (opts?.hasDialogue && opts.spokenLine?.trim()) {
     const estSpoken = estimateSpokenDurationSeconds(opts.spokenLine, opts.language || 'en')
     const padded = Math.ceil(estSpoken * 1.15)
@@ -169,7 +173,8 @@ export function computeShotTemporalEnvelope(
     }
   }
 
-  const actionEndSec = Math.max(startEndSec + 4, totalSec - 3)
+  const tailPad = totalSec >= 20 ? Math.min(5, Math.max(3, Math.round(totalSec * 0.14))) : 3
+  const actionEndSec = Math.max(startEndSec + 4, totalSec - tailPad)
   const actionMidSec = Math.round((startEndSec + actionEndSec) / 2)
   return {
     totalSec,
@@ -995,10 +1000,14 @@ function finishVideoPrompt(args: {
       args.beat.beatDirection.castInFrame.map((n) => n.trim()).filter(Boolean).length === 0
     core = normalizePromptJoin(core, resolveClipPhysicalRealismDirective({ emptyCast }))
   }
+  const beatProductionLane = args.beat.beatDirection?.productionLane
+  const isKlingBeat = isKlingProductionLane(beatProductionLane)
+  const isKlingActionBeat = beatProductionLane === 'kling_action'
   const isWideLandscapeShot = /\b(?:wide|establish|aerial|long\s+shot|master)\b/i.test(
     args.beat.beatDirection?.shotType || ''
   )
   const isKineticWideAction =
+    isKlingActionBeat ||
     /\b(?:chase|chasing|fight|fighting|brawl|combat|sprint\w*|explod\w*|crash\w*|stunt|whip[- ]?pan|high[- ]?speed)\b/i.test(
       `${args.beat.actionDescription || ''} ${args.beat.beatDirection?.clipAction || ''} ${args.beat.beatDirection?.cameraMovement || ''}`
     )
@@ -1014,6 +1023,12 @@ function finishVideoPrompt(args: {
   })
   if (wideStabilityClause && !/Wide-shot stability:/i.test(core)) {
     core = normalizePromptJoin(core, wideStabilityClause)
+  }
+  if (
+    isKlingBeat &&
+    !/no\s+(?:background\s+)?music|no\s+musical\s+score|no\s+score\b/i.test(core)
+  ) {
+    core = normalizePromptJoin(core, KLING_V45_SEPARATE_SCORE_AUDIO_GUARDRAIL)
   }
   // In Frame mode, keyframes already lock photorealistic lighting and DoF; only keep
   // explicit non-photorealistic art-style tags so stylized animation stays on-model.
@@ -1032,8 +1047,9 @@ function finishVideoPrompt(args: {
     omniMultiShot: args.omniMultiShot,
     hasDialogue: Boolean(args.spokenLine?.trim()),
   }).sanitizedPrompt
+  // Kling 4.5 Action / Creative beats intentionally bypass Google Vertex safety softening.
   const prompt =
-    args.beat.beatDirection?.policyCompliance === true
+    args.beat.beatDirection?.policyCompliance === true && !isKlingBeat
       ? applyBeatVideoPolicyCompliance(lintedPrompt, args.beat)
       : lintedPrompt
   return {

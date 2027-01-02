@@ -20,6 +20,7 @@ import {
   Sparkles,
   Wand2,
   X,
+  Zap,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -37,6 +38,14 @@ import {
   PHYSICAL_REALISM_REFINE_CHIP_TEXT,
 } from '@/lib/generation/physicalRealismGuidance'
 import type { BeatReferenceSelection, SceneBeat } from '@/lib/script/segmentTypes'
+import {
+  buildKlingActionChoreographyTemplate,
+  KLING_ACTION_DEFAULT_DURATION_SEC,
+  KLING_ACTION_DURATION_PRESETS,
+  KLING_CREATIVE_DEFAULT_DURATION_SEC,
+  type BeatKlingReason,
+  type BeatProductionLane,
+} from '@/lib/script/klingActionDirectives'
 import {
   filterLocationReferences,
   filterObjectReferences,
@@ -122,6 +131,9 @@ export interface BeatDirectorDialogProps {
       allowUnboundReferences?: boolean
       policyCompliance?: boolean
       physicalRealism?: boolean
+      productionLane?: BeatProductionLane | null
+      klingReason?: BeatKlingReason | null
+      targetDurationSeconds?: number | null
     }
   ) => void | Promise<void>
   /** Save direction and immediately shoot the frame or render the clip. */
@@ -298,6 +310,15 @@ export function BeatDirectorDialog({
   const [physicalRealism, setPhysicalRealism] = useState(
     Boolean(beat.beatDirection?.physicalRealism)
   )
+  const [productionLane, setProductionLane] = useState<BeatProductionLane>(
+    beat.beatDirection?.productionLane ?? 'standard_omni'
+  )
+  const [klingTargetDuration, setKlingTargetDuration] = useState<number>(
+    beat.beatDirection?.targetDurationSeconds ??
+      (beat.beatDirection?.productionLane === 'kling_action'
+        ? KLING_ACTION_DEFAULT_DURATION_SEC
+        : KLING_CREATIVE_DEFAULT_DURATION_SEC)
+  )
   const [draftClipDuration, setDraftClipDuration] = useState<number | undefined>(
     clipDurationSeconds
   )
@@ -333,6 +354,12 @@ export function BeatDirectorDialog({
     flowDirectorFix,
     policyCompliance: Boolean(beat.beatDirection?.policyCompliance),
     physicalRealism: Boolean(beat.beatDirection?.physicalRealism),
+    productionLane: (beat.beatDirection?.productionLane ?? 'standard_omni') as BeatProductionLane,
+    klingTargetDuration:
+      beat.beatDirection?.targetDurationSeconds ??
+      (beat.beatDirection?.productionLane === 'kling_action'
+        ? KLING_ACTION_DEFAULT_DURATION_SEC
+        : KLING_CREATIVE_DEFAULT_DURATION_SEC),
     clipDurationSeconds,
     currentFrameImageUrl,
     defaultSelectedCharRefKeys,
@@ -348,6 +375,12 @@ export function BeatDirectorDialog({
     flowDirectorFix,
     policyCompliance: Boolean(beat.beatDirection?.policyCompliance),
     physicalRealism: Boolean(beat.beatDirection?.physicalRealism),
+    productionLane: (beat.beatDirection?.productionLane ?? 'standard_omni') as BeatProductionLane,
+    klingTargetDuration:
+      beat.beatDirection?.targetDurationSeconds ??
+      (beat.beatDirection?.productionLane === 'kling_action'
+        ? KLING_ACTION_DEFAULT_DURATION_SEC
+        : KLING_CREATIVE_DEFAULT_DURATION_SEC),
     clipDurationSeconds,
     currentFrameImageUrl,
     defaultSelectedCharRefKeys,
@@ -384,6 +417,8 @@ export function BeatDirectorDialog({
     )
     setSafety(props.initialSafety || props.policyCompliance)
     setPhysicalRealism(props.physicalRealism)
+    setProductionLane(props.productionLane)
+    setKlingTargetDuration(props.klingTargetDuration)
     setDraftClipDuration(props.clipDurationSeconds)
     setAllowUnboundReferences(false)
     setRefineInstruction(nextInstruction)
@@ -515,7 +550,18 @@ export function BeatDirectorDialog({
 
   const savedSafety = Boolean(beat.beatDirection?.policyCompliance)
   const savedPhysicalRealism = Boolean(beat.beatDirection?.physicalRealism)
-  const hasUnsavedToggleChange = safety !== savedSafety || physicalRealism !== savedPhysicalRealism
+  const savedProductionLane: BeatProductionLane =
+    beat.beatDirection?.productionLane ?? 'standard_omni'
+  const savedKlingDuration =
+    beat.beatDirection?.targetDurationSeconds ??
+    (savedProductionLane === 'kling_action'
+      ? KLING_ACTION_DEFAULT_DURATION_SEC
+      : KLING_CREATIVE_DEFAULT_DURATION_SEC)
+  const hasUnsavedLaneChange =
+    productionLane !== savedProductionLane ||
+    (productionLane !== 'standard_omni' && klingTargetDuration !== savedKlingDuration)
+  const hasUnsavedToggleChange =
+    safety !== savedSafety || physicalRealism !== savedPhysicalRealism || hasUnsavedLaneChange
   const hasUnsavedDurationChange = Boolean(
     onChangeClipDuration &&
       draftClipDuration !== undefined &&
@@ -536,6 +582,15 @@ export function BeatDirectorDialog({
     if (safety !== savedSafety) {
       items.push(safety ? 'Safety on' : 'Safety off')
     }
+    if (hasUnsavedLaneChange) {
+      items.push(
+        productionLane === 'kling_action'
+          ? `Kling 4.5 Action (${klingTargetDuration}s)`
+          : productionLane === 'kling_creative'
+            ? `Kling 4.5 Creative (${klingTargetDuration}s)`
+            : 'Standard Omni 1.2'
+      )
+    }
     if (hasPendingDirectionPreview) {
       items.push('Direction preview')
     }
@@ -547,6 +602,9 @@ export function BeatDirectorDialog({
     savedPhysicalRealism,
     safety,
     savedSafety,
+    hasUnsavedLaneChange,
+    productionLane,
+    klingTargetDuration,
     hasPendingDirectionPreview,
   ])
 
@@ -698,8 +756,17 @@ export function BeatDirectorDialog({
     try {
       await onSaveDirection(patchToSave, {
         allowUnboundReferences,
-        policyCompliance: safety,
+        policyCompliance: productionLane === 'standard_omni' ? safety : false,
         physicalRealism,
+        productionLane,
+        klingReason:
+          productionLane === 'kling_action'
+            ? 'kinetic_action'
+            : productionLane === 'kling_creative'
+              ? 'policy_creative'
+              : null,
+        targetDurationSeconds:
+          productionLane !== 'standard_omni' ? klingTargetDuration : null,
       })
       if (!andGenerate) {
         toast.success(
@@ -738,8 +805,17 @@ export function BeatDirectorDialog({
       if (toggleChanged) {
         await onSaveDirection(buildCurrentDirectionPatch(), {
           allowUnboundReferences,
-          policyCompliance: safety,
+          policyCompliance: productionLane === 'standard_omni' ? safety : false,
           physicalRealism,
+          productionLane,
+          klingReason:
+            productionLane === 'kling_action'
+              ? 'kinetic_action'
+              : productionLane === 'kling_creative'
+                ? 'policy_creative'
+                : null,
+          targetDurationSeconds:
+            productionLane !== 'standard_omni' ? klingTargetDuration : null,
         })
       }
       if (!andGenerate) {
@@ -1540,6 +1616,132 @@ export function BeatDirectorDialog({
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
+                </div>
+
+                {/* Per-Shot Hybrid Engine Lane: Standard Omni 1.2 vs Kling 4.5 Action (30s) / Creative */}
+                <div className="space-y-2 rounded-md border border-slate-800/90 bg-slate-900/60 p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-slate-200">
+                      <Zap className="h-3.5 w-3.5 text-amber-400" />
+                      Shot Engine Lane
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {productionLane === 'kling_action'
+                        ? `Direct Kling 4.5 · ${klingTargetDuration}s · 720p default (promote to 1080p)`
+                        : productionLane === 'kling_creative'
+                          ? `Direct Kling 4.5 Creative · ${klingTargetDuration}s · bypasses Google safety filter`
+                          : 'Google Omni 1.2 Flash (up to 15s)'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        {
+                          id: 'standard_omni' as const,
+                          label: 'Standard · Omni 1.2',
+                          sub: 'Dialogue & drama (15s)',
+                        },
+                        {
+                          id: 'kling_action' as const,
+                          label: 'Action · Kling 4.5',
+                          sub: '30s kinetic set-piece',
+                        },
+                        {
+                          id: 'kling_creative' as const,
+                          label: 'Creative · Kling 4.5',
+                          sub: 'Combat / policy shots',
+                        },
+                      ] as const
+                    ).map((laneOpt) => {
+                      const active = productionLane === laneOpt.id
+                      return (
+                        <button
+                          key={laneOpt.id}
+                          type="button"
+                          disabled={readOnly || busy}
+                          onClick={() => {
+                            setProductionLane(laneOpt.id)
+                            if (laneOpt.id === 'kling_action') {
+                              setSafety(false)
+                              const nextDur =
+                                klingTargetDuration >= 15
+                                  ? klingTargetDuration
+                                  : KLING_ACTION_DEFAULT_DURATION_SEC
+                              setKlingTargetDuration(nextDur)
+                              setDraftClipDuration(nextDur)
+                            } else if (laneOpt.id === 'kling_creative') {
+                              setSafety(false)
+                              const nextDur =
+                                klingTargetDuration >= 5 && klingTargetDuration <= 15
+                                  ? klingTargetDuration
+                                  : KLING_CREATIVE_DEFAULT_DURATION_SEC
+                              setKlingTargetDuration(nextDur)
+                              setDraftClipDuration(nextDur)
+                            }
+                          }}
+                          className={`rounded border px-2 py-1.5 text-left transition-colors ${
+                            active
+                              ? laneOpt.id === 'kling_action'
+                                ? 'border-amber-400/70 bg-amber-500/15 text-amber-100'
+                                : laneOpt.id === 'kling_creative'
+                                  ? 'border-teal-400/70 bg-teal-500/15 text-teal-100'
+                                  : 'border-indigo-400/70 bg-indigo-500/15 text-indigo-100'
+                              : 'border-slate-700/80 bg-slate-950/60 text-slate-300 hover:border-slate-600'
+                          }`}
+                        >
+                          <span className="block text-[11px] font-medium">{laneOpt.label}</span>
+                          <span className="block text-[10px] text-slate-400">{laneOpt.sub}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {productionLane === 'kling_action' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2">
+                      <div className="flex items-center gap-1">
+                        <span className="text-[10px] uppercase tracking-wide text-slate-400">
+                          Duration:
+                        </span>
+                        {KLING_ACTION_DURATION_PRESETS.map((sec) => (
+                          <button
+                            key={sec}
+                            type="button"
+                            disabled={readOnly || busy}
+                            onClick={() => {
+                              setKlingTargetDuration(sec)
+                              setDraftClipDuration(sec)
+                            }}
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
+                              klingTargetDuration === sec
+                                ? 'bg-amber-500/85 text-slate-950'
+                                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            }`}
+                          >
+                            {sec}s
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={readOnly || busy}
+                        onClick={() => {
+                          const scaffold = buildKlingActionChoreographyTemplate({
+                            durationSeconds: klingTargetDuration,
+                            subject: cast[0]?.name,
+                            setting: selectedLocation?.location || selectedLocation?.name,
+                            existingAction:
+                              instruction.trim() ||
+                              beat.beatDirection?.clipAction ||
+                              beat.actionDescription,
+                          })
+                          setInstruction(scaffold)
+                        }}
+                        className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-200 hover:bg-amber-500/20"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        Structure {klingTargetDuration}s Action Choreography
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Compact Continuity Reference Summary */}

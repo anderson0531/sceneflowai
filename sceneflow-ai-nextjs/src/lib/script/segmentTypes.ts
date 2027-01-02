@@ -280,6 +280,17 @@ export interface BeatDirection {
   physicalRealism?: boolean
   /** ISO timestamp when a Shot Director save/refinement resolved an active FlowDirector review on this beat. */
   flowDirectorAppliedAt?: string
+  /**
+   * Mixed-engine execution lane for this beat:
+   * - `'standard_omni'` (default): Google Omni 1.2 Flash (up to 15s)
+   * - `'kling_action'`: Direct Kling 4.5 kinetic action set-piece (20–30s, up to 45s; 720p default → promote to 1080p)
+   * - `'kling_creative'`: Direct Kling 4.5 Creative lane for combat/weapons/policy-sensitive cinema (5–15s+)
+   */
+  productionLane?: import('@/lib/script/klingActionDirectives').BeatProductionLane
+  /** Why this beat escalates to Direct Kling 4.5 (`kinetic_action`, `policy_creative`, `long_action_oner`). */
+  klingReason?: import('@/lib/script/klingActionDirectives').BeatKlingReason
+  /** Target clip duration in seconds (supports 3–45s for Kling 4.5 action/creative beats; default 30s on `kling_action`). */
+  targetDurationSeconds?: number
   /** Creator filming direction (camera, lighting, mic, performance, uncapped duration) for `captureMode: 'live_studio'` beats. */
   liveDirection?: import('@/lib/production/productionStrategy').LiveShotDirection
   /** ISO timestamp of last write. */

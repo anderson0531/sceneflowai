@@ -25,6 +25,7 @@ import {
   buildFilmingStyleRevisionPromptBlock,
   type GlobalFilmingStyle,
 } from '@/lib/script/filmingStyle'
+import { buildSceneDirectionKlingHybridBlock } from '@/lib/script/klingActionDirectives'
 import type { SceneDirectionResult } from './types'
 
 const DEFAULT_SCENE_DIRECTION_TIMEOUT_MS = 95_000
@@ -450,7 +451,9 @@ DIRECT THE ARC, NOT THE AVERAGE (MANDATORY):
 `
     : ''
 
-  return `You are a world-class film director and cinematographer specializing in scene direction for AI video generation (Veo-3). Your task is to generate detailed, professional-grade technical instructions optimized for cinematic, human-like performances based on the following scene information.
+  return `You are a world-class film director and cinematographer specializing in scene direction for hybrid AI video production (Google Omni 1.2 Flash for dialogue/drama up to 15s + Direct Kling 4.5 for kinetic action set-pieces up to 30–45s and Creative policy-sensitive combat). Your task is to generate detailed, professional-grade technical instructions optimized for cinematic, human-like performances and grounded physical action based on the following scene information.
+
+${buildSceneDirectionKlingHybridBlock()}
 
 SCENE INFORMATION:
 ${heading ? `Heading: ${heading}\n` : ''}${charactersList}${action ? `Action: ${action}\n` : ''}${visualDescription ? `Visual Description: ${visualDescription}\n` : ''}${narration ? `Narration: ${narration}\n` : ''}${dialogueText ? `Dialogue:\n${dialogueText}\n` : ''}${arcRules}
@@ -506,9 +509,14 @@ Generate comprehensive technical direction suitable for professional film produc
       "gaze": "exact eyeline target for visible characters in this beat",
       "emotion": "specific facial and physical tell for each visible character in this beat",
       "frozenMoment": "one settled photographic instant capturing the opening composition of this beat",
-      "lightingAccent": "beat-specific light or shadow accent on the subject"
+      "lightingAccent": "beat-specific light or shadow accent on the subject",
+      "productionLane": "optional: 'kling_action' for 20-30s kinetic action choreography or 'kling_creative' for combat/weapon policy shots; omit for standard Omni 1.2 beats",
+      "klingReason": "optional: 'kinetic_action' | 'policy_creative' | 'long_action_oner' (include only with productionLane)",
+      "targetDurationSeconds": "optional integer 3-45 (default 30 for kling_action; omit for standard Omni 1.2 beats)"
     }
   ],
+  "hasKlingActionBeats": false,
+  "klingBeatNotes": "optional concise note naming which beats require 30s Kling 4.5 action choreography or Creative routing (omit if none)",
   "lighting": {
     "overallMood": "lighting mood, e.g., 'High-Key', 'Low-Key', 'Soft & Natural', 'Hard & Dramatic', 'Film Noir'",
     "timeOfDay": "time of day, e.g., 'Golden Hour', 'Mid-day', 'Night', 'Twilight'",

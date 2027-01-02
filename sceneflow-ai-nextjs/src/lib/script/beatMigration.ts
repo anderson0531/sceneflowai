@@ -28,6 +28,11 @@ import {
 import { applyDerivedSfxToScene } from '@/lib/script/deriveSfxFromSceneContent'
 import { dedupeRedundantActionBeats } from '@/lib/script/actionBeatDedupe'
 import {
+  clampKling45Duration,
+  parseBeatKlingReason,
+  parseBeatProductionLane,
+} from '@/lib/script/klingActionDirectives'
+import {
   applyDirectionCoverageToBeats,
   backfillBeatDirectionsOnScene,
 } from '@/lib/script/beatDirectionDerive'
@@ -453,6 +458,15 @@ export function normalizeBeatDirection(raw: unknown): BeatDirection | undefined 
   if (b.unboundContinuity === true) direction.unboundContinuity = true
   if (b.policyCompliance === true) direction.policyCompliance = true
   if (b.physicalRealism === true) direction.physicalRealism = true
+
+  const productionLane = parseBeatProductionLane(b.productionLane ?? b.production_lane)
+  if (productionLane) direction.productionLane = productionLane
+  const klingReason = parseBeatKlingReason(b.klingReason ?? b.kling_reason)
+  if (klingReason) direction.klingReason = klingReason
+  const rawTargetDur = Number(b.targetDurationSeconds ?? b.target_duration_seconds)
+  if (Number.isFinite(rawTargetDur) && rawTargetDur >= 3) {
+    direction.targetDurationSeconds = clampKling45Duration(rawTargetDur)
+  }
 
   if (direction.castInFrame) {
     direction.castInFrame = filterCastInFrameByVisualStaging(direction)

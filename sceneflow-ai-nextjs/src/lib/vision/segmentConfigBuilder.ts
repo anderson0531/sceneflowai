@@ -73,6 +73,7 @@ import {
 } from '@/lib/config/modelConfig'
 import { estimateSpokenDurationSeconds } from '@/lib/scene/dialogueSegmentSplit'
 import { resolveShotClipRoute } from '@/lib/video/resolveShotClipRoute'
+import { clampKling45Duration } from '@/lib/script/klingActionDirectives'
 
 export { STANDARD_TAKE_DURATION_SECONDS }
 
@@ -1473,6 +1474,9 @@ export function buildConsolidatedTakeConfig(
     requestedSourceMethod: requestedRouteMethod,
     mode: takeMode,
     quality: policy.quality,
+    productionLane: beat?.beatDirection?.productionLane ?? null,
+    klingReason: beat?.beatDirection?.klingReason ?? null,
+    targetDurationSeconds: beat?.beatDirection?.targetDurationSeconds ?? null,
     shotType:
       beat?.beatDirection?.shotType ||
       segment.shotType ||
@@ -1587,20 +1591,26 @@ export function buildConsolidatedTakeConfig(
     hasOmniInteractionRef: isOmniInteractionContinuationRef(extVeoRef),
   })
 
-  const rawDuration =
-    takeMode === 'standard' && (!shotRoute.preferOmni || requestedRouteMethod === 'auto')
+  const effectiveIsKling =
+    takeMode === 'creative' || shotRoute.recommendedProvider === 'kling'
+  const effectivePolicy = effectiveIsKling
+    ? resolveVideoGeneration({ quality: policy.quality, mode: 'creative' })
+    : policy
+
+  const rawDuration = effectiveIsKling
+    ? (shotRoute.klingDurationSeconds ?? rawDurationForRoute)
+    : takeMode === 'standard' && (!shotRoute.preferOmni || requestedRouteMethod === 'auto')
       ? shotRoute.duration
       : rawDurationForRoute
-  const snappedDuration =
-    takeMode === 'standard' && !shotRoute.preferOmni
+  const snappedDuration = effectiveIsKling
+    ? clampKling45Duration(rawDuration, shotRoute.klingDurationSeconds ?? 15)
+    : takeMode === 'standard' && !shotRoute.preferOmni
       ? shotRoute.duration
       : snapDuration
-        ? snapDuration(rawDuration, takeMode === 'creative', quality)
-        : takeMode === 'creative'
-          ? Math.min(15, Math.max(3, Math.round(rawDuration)))
-          : clampOmniDurationForMethod(rawDuration, effectiveMethod)
+        ? snapDuration(rawDuration, false, quality)
+        : clampOmniDurationForMethod(rawDuration, effectiveMethod)
   const duration =
-    takeMode === 'standard' && shotRoute.preferOmni
+    !effectiveIsKling && shotRoute.preferOmni
       ? clampOmniDurationForMethod(snappedDuration, effectiveMethod)
       : snappedDuration
 
@@ -1655,18 +1665,18 @@ export function buildConsolidatedTakeConfig(
 
   const effectiveResolution =
     quality != null
-      ? policy.resolution
+      ? effectivePolicy.resolution
       : ((savedConfig?.approvalStatus === 'user-approved' && savedConfig.resolution) ||
           autoConfig.resolution ||
-          policy.resolution)
+          effectivePolicy.resolution)
 
   const effectiveQualityTier =
-    takeMode === 'standard'
+    !effectiveIsKling
       ? shotRoute.qualityTierOverride ??
         (effectiveResolution === '1080p' || effectiveResolution === '4k'
           ? 'premium'
           : 'fast')
-      : policy.qualityTier
+      : effectivePolicy.qualityTier
 
   const attachStart =
     useBeatFrameAsStart ||
@@ -1697,18 +1707,17 @@ export function buildConsolidatedTakeConfig(
       (savedConfig?.useCustomApiPrompt ?? autoConfig.useCustomApiPrompt)
         ? (savedConfig?.apiPromptOverride ?? autoConfig.apiPromptOverride)?.trim() || undefined
         : undefined,
-    frameRate: takeMode === 'standard' ? optimized.frameRate : undefined,
-    thinkingLevel: takeMode === 'standard' ? optimized.thinkingLevel : undefined,
+    frameRate: !effectiveIsKling ? optimized.frameRate : undefined,
+    thinkingLevel: !effectiveIsKling ? optimized.thinkingLevel : undefined,
     omniMultiShot:
-      takeMode === 'standard' && shotRoute.preferOmni ? optimized.omniMultiShot : undefined,
-    preferOmni: takeMode === 'standard' ? shotRoute.preferOmni : false,
+      !effectiveIsKling && shotRoute.preferOmni ? optimized.omniMultiShot : undefined,
+    preferOmni: !effectiveIsKling ? shotRoute.preferOmni : false,
     bookendRecommended: shotRoute.bookendRecommended || undefined,
-    optimizedSettingsReason:
-      takeMode === 'standard'
-        ? requestedRouteMethod === 'auto' || !shotRoute.preferOmni
-          ? `${shotRoute.reason} · ${effectiveResolution}`
-          : optimized.reason.replace(/\b(?:360p|720p|1080p|4k)\b/i, effectiveResolution)
-        : undefined,
+    optimizedSettingsReason: effectiveIsKling
+      ? `${shotRoute.reason}`
+      : requestedRouteMethod === 'auto' || !shotRoute.preferOmni
+        ? `${shotRoute.reason} · ${effectiveResolution}`
+        : optimized.reason.replace(/\b(?:360p|720p|1080p|4k)\b/i, effectiveResolution),
     approvalStatus:
       savedConfig?.approvalStatus === 'user-approved' ? 'user-approved' : 'auto-ready',
     i2vPromptMode:
@@ -1719,15 +1728,17 @@ export function buildConsolidatedTakeConfig(
     ...(hasExplicitUserDuration ? { userDurationOverride: true } : {}),
   }
 
-  const applied = applyVideoGenerationToConfig(baseConfig, policy, {
+  const applied = applyVideoGenerationToConfig(baseConfig, effectivePolicy, {
     mode: effectiveMethod,
     duration,
-    resolution: effectiveResolution as '720p' | '1080p',
+    resolution: (effectiveIsKling && effectiveResolution === '360p'
+      ? '720p'
+      : effectiveResolution) as '720p' | '1080p',
   })
 
   return {
     ...applied,
-    resolution: effectiveResolution,
+    resolution: effectiveIsKling && effectiveResolution === '360p' ? '720p' : effectiveResolution,
     qualityTier: effectiveQualityTier,
     expressMode: undefined,
   }

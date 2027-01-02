@@ -13,6 +13,12 @@ import {
 import { formatPerformanceClause, parsePerformanceCue } from '@/lib/scene/performanceCues'
 import { KLING_SINGLE_CLIP_MAX_SEC } from '@/lib/kling/types'
 import {
+  clampKling45Duration,
+  isKlingProductionLane,
+  KLING_ACTION_DEFAULT_DURATION_SEC,
+  KLING_CREATIVE_DEFAULT_DURATION_SEC,
+} from '@/lib/script/klingActionDirectives'
+import {
   getSceneBeats,
   isBeatExcluded,
   isStoryboardApproved,
@@ -589,6 +595,8 @@ function beatToSegment(
   const spokenText = opts.spokenExcerpt ?? fullSpoken
   const liveStudio = isLiveStudioBeat(beat)
   const isEstablishing = isBeatEstablishing(beat, sequenceIndex)
+  const beatProductionLane = beat.beatDirection?.productionLane
+  const isKlingLane = isKlingProductionLane(beatProductionLane)
   const duration =
     opts.duration ??
     (liveStudio
@@ -606,6 +614,19 @@ function beatToSegment(
               20
           )
         )
+      : isKlingLane
+        ? clampKling45Duration(
+            (typeof beat.beatDirection?.targetDurationSeconds === 'number' &&
+            beat.beatDirection.targetDurationSeconds > 0
+              ? beat.beatDirection.targetDurationSeconds
+              : undefined) ??
+              (typeof beat.durationSeconds === 'number' && beat.durationSeconds > 0
+                ? beat.durationSeconds
+                : undefined),
+            beatProductionLane === 'kling_action'
+              ? KLING_ACTION_DEFAULT_DURATION_SEC
+              : KLING_CREATIVE_DEFAULT_DURATION_SEC
+          )
       : beat.kind === 'action'
         ? isEstablishing
           ? Math.min(

@@ -133,6 +133,7 @@ import {
 } from '@/components/vision/VideoAgentConfirmDialog'
 import {
   applyVideoGenerationToConfig,
+  buildPromoteKlingTo1080pConfig,
   resolveVideoGeneration,
   type VideoGenerationMode,
   type VideoGenerationQuality,
@@ -3615,11 +3616,12 @@ export function DirectorConsoleRoot({
       const seg = segments.find((entry) => entry.beatId === beatId)
       if (!seg) return undefined
       const qItem = queue.find((entry) => entry.segmentId === seg.segmentId)
-      const opts = videoGenerationMode === 'creative' ? [5, 10, 15] : [4, 6, 8, 10, 15]
-      const isOmniExt =
-        videoGenerationMode !== 'creative' && qItem?.config?.mode === 'EXT'
+      const isKlingShot =
+        videoGenerationMode === 'creative' || qItem?.config?.videoProvider === 'kling'
+      const opts = isKlingShot ? [5, 10, 15, 20, 30, 45] : [4, 6, 8, 10, 15]
+      const isOmniExt = !isKlingShot && qItem?.config?.mode === 'EXT'
       const isOmniFtvExt =
-        videoGenerationMode !== 'creative' &&
+        !isKlingShot &&
         (qItem?.config?.mode === 'FTV' || qItem?.config?.mode === 'EXT')
       const explicitUserDur =
         pendingUserDurationRef.current.get(seg.segmentId) ??
@@ -3715,7 +3717,7 @@ export function DirectorConsoleRoot({
           </TooltipTrigger>
           <TooltipContent className="max-w-xs">
             {effectiveVideoSourceMethod === 'auto'
-              ? 'Auto (Per-Shot Router): routes Action shots to Veo 3.1 Bookend F2V, Continuation & Dialogue Close-Ups to F2V, and fresh multi-subject staging to Omni Ingredients (REF).'
+              ? 'Auto (Per-Shot Router): routes Kling 4.5 Action (30s) & Creative beats directly to Kling 4.5 (720p default → Promote 1080p), Continuation & Dialogue Close-Ups to F2V, Wide shots to Start Still + Identity Refs, and fresh staging to Omni Ingredients (REF).'
               : effectiveVideoSourceMethod === 'frame'
                 ? 'Frame-to-Video (F2V): sends Start and End action frames with the F2V transition prompt.'
                 : 'Reference-to-Video (Ingredients): sends Continuity Library reference plates with optimized script direction.'}
@@ -4032,6 +4034,24 @@ export function DirectorConsoleRoot({
         onEditClip={(segment) => setOmniEditSegment(segment)}
         onUpscaleClip={(segment, targetResolution) => {
           void handleUpscaleClip(segment, targetResolution)
+        }}
+        onPromoteKlingTo1080p={(segment) => {
+          const item = queue.find((entry) => entry.segmentId === segment.segmentId)
+          if (!item) {
+            void import('sonner').then(({ toast }) => {
+              toast.error('This clip is not in the video queue.')
+            })
+            return
+          }
+          const baseConfig = applyVideoAgentPolicyToItem(item, {
+            scope: 'selected',
+            selectedSegmentIds: [segment.segmentId],
+            quality: 'final',
+            generationMode: 'creative',
+            sourceMethod: 'frame',
+          })
+          const promotedConfig = buildPromoteKlingTo1080pConfig(baseConfig)
+          handleGenerateFromDialog(segment.segmentId, promotedConfig)
         }}
         upscalingClipId={upscalingClipId}
         editingClipId={editingClipId}

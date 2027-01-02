@@ -27,6 +27,10 @@ import { DIALOGUE_PERFORMANCE_DIRECTION_RULES } from '@/lib/prompts/dialoguePerf
 import { classifyAiError } from '@/lib/errors/aiErrorClassification'
 import { buildPolicySafePhrasingRules } from '@/lib/generation/policySafePhrasing'
 import {
+  buildBeatDirectionKlingLaneFieldRules,
+  buildScriptKlingActionEscalationBlock,
+} from '@/lib/script/klingActionDirectives'
+import {
   buildRevisionBeatVolumeBlock,
   buildScriptCraftPromptBlock,
 } from '@/lib/script/scriptCraftPrompt'
@@ -801,6 +805,11 @@ STRUCTURED BEATS RULES:
 - When instructions name Shot N or Beat N, edit that numbered shot (and its beatDirection) to restore continuity. Carry prop, wardrobe, and spatial state forward into later shots — do not re-pick-up an object a character already holds, and do not reset blocking that the previous shot established.
 
 ${buildPolicySafePhrasingRules()}
+
+${buildScriptKlingActionEscalationBlock()}
+
+KLING BEAT DIRECTION FIELDS (when creating or upgrading [Action / Kling 4.5] or [Creative / Kling] beats):
+${buildBeatDirectionKlingLaneFieldRules()}
 
 REMEMBER: ALL dialogue/narration lines must include compact [emotion] tags at the beginning AND a voiceDirection acting brief.
 

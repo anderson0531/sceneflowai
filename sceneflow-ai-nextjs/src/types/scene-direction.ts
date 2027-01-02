@@ -167,6 +167,10 @@ export interface DetailedSceneDirection {
    * director wrote. It is applied onto each beat and is not a scale checklist.
    */
   beatCoverage?: BeatCoverageDirection[]
+  /** True when the scene contains kinetic action or policy-sensitive shots routed to Direct Kling 4.5. */
+  hasKlingActionBeats?: boolean
+  /** Concise director notes explaining which beats warrant 30s Kling 4.5 action choreography or Creative routing. */
+  klingBeatNotes?: string
 }
 
 /** Why a beat exists as an image, and how the camera and actors are directed in it. */
@@ -185,6 +189,10 @@ export interface BeatCoverageDirection {
   lightingAccent?: string
   propInteraction?: string
   transition?: 'CUT' | 'CONTINUE' | 'DISSOLVE' | 'FADE' | 'MATCH_CUT'
+  /** Optional mixed-engine hint (`standard_omni` | `kling_action` | `kling_creative`). */
+  productionLane?: import('@/lib/script/klingActionDirectives').BeatProductionLane
+  klingReason?: import('@/lib/script/klingActionDirectives').BeatKlingReason
+  targetDurationSeconds?: number
 }
 
 // ============================================================================

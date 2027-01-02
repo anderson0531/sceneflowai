@@ -197,6 +197,8 @@ interface BeatVideoGalleryProps {
   onEditClip?: (segment: SceneSegment) => void
   /** Upscale a completed 360p/720p/1080p clip to a higher resolution. */
   onUpscaleClip?: (segment: SceneSegment, targetResolution: '720p' | '1080p' | '4k') => void
+  /** Promote an approved 720p Direct Kling 4.5 clip to 1080p Final (pro mode). */
+  onPromoteKlingTo1080p?: (segment: SceneSegment) => void
   upscalingClipId?: string | null
   editingClipId?: string | null
   /** Restore a stored take as the live clip. */
@@ -274,6 +276,7 @@ export function BeatVideoGallery({
   onDirectBeat,
   onEditClip,
   onUpscaleClip,
+  onPromoteKlingTo1080p,
   upscalingClipId = null,
   editingClipId = null,
   onRestoreTake,
@@ -469,10 +472,15 @@ export function BeatVideoGallery({
         : rawPreviewResolution === '1080p'
           ? '1080p'
           : '720p'
+  const previewIsKlingShot = Boolean(
+    generationMode === 'creative' ||
+      preview?.queueItem?.config?.videoProvider === 'kling' ||
+      previewSegment?.generationProvider === 'kling'
+  )
   const previewDurationForQuote = Math.max(
     1,
     Math.min(
-      15,
+      previewIsKlingShot ? 45 : 15,
       Math.round(
         liveTake?.durationSec ??
           previewSegment?.actualVideoDuration ??
@@ -1455,19 +1463,23 @@ export function BeatVideoGallery({
                     </span>
                   )}
                   {previewSegment && onChangeDuration && !languageStream && (() => {
-                    const durationOptions =
-                      generationMode === 'creative' ? [5, 10, 15] : [4, 6, 8, 10, 15]
+                    const isKlingBeatClip =
+                      generationMode === 'creative' ||
+                      preview.queueItem?.config?.videoProvider === 'kling'
+                    const durationOptions = isKlingBeatClip
+                      ? [5, 10, 15, 20, 30, 45]
+                      : [4, 6, 8, 10, 15]
                     const resolvedStartUrl = preview.f2vStartUrl || preview.thumbnailUrl || null
                     const hasF2vBookend =
                       Boolean(resolvedStartUrl) &&
                       Boolean(preview.f2vEndUrl) &&
                       preview.f2vEndUrl !== resolvedStartUrl
                     const isOmniFtvExt =
-                      generationMode !== 'creative' &&
+                      !isKlingBeatClip &&
                       (preview.queueItem?.config?.mode === 'FTV' ||
                         preview.queueItem?.config?.mode === 'EXT' ||
                         (hasF2vBookend && sourceMethod !== 'reference'))
-                    const maxSelectableDur = isOmniFtvExt ? 10 : 15
+                    const maxSelectableDur = isKlingBeatClip ? 45 : isOmniFtvExt ? 10 : 15
                     const selectableOptions = durationOptions.filter(
                       (sec) => sec <= maxSelectableDur
                     )
@@ -1489,12 +1501,27 @@ export function BeatVideoGallery({
                             Math.abs(cur - rawDur) < Math.abs(best - rawDur) ? cur : best,
                           selectableOptions[selectableOptions.length - 1]
                         )
+                    const klingReasonLabel = preview.queueItem?.config?.optimizedSettingsReason
+                    const showMixedKlingBadge =
+                      isKlingBeatClip && generationMode !== 'creative'
                     return (
                       <div className="inline-flex items-center gap-1.5">
+                        {showMixedKlingBadge && (
+                          <span
+                            className="inline-flex h-7 items-center rounded border border-amber-500/45 bg-amber-500/15 px-1.5 text-[10px] font-medium text-amber-200"
+                            title={klingReasonLabel || 'Direct Kling 4.5 shot (720p default, promote to 1080p)'}
+                          >
+                            {klingReasonLabel?.includes('Action') ? 'Kling 4.5 Action' : 'Kling 4.5 Creative'}
+                          </span>
+                        )}
                         {hasF2vBookend && sourceMethod !== 'reference' && (
                           <span
                             className="inline-flex h-7 items-center rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 text-[10px] font-medium text-emerald-200"
-                            title="Frame-to-Video (FTV) will interpolate between both Start and End keyframes (max 10s)"
+                            title={
+                              isKlingBeatClip
+                                ? 'Direct Kling 4.5 Start+End Frame (FTV) up to 45s'
+                                : 'Frame-to-Video (FTV) will interpolate between both Start and End keyframes (max 10s)'
+                            }
                           >
                             Start+End
                           </span>
@@ -1626,7 +1653,35 @@ export function BeatVideoGallery({
                       }
                     />
                   )}
-                  {previewSegment && onUpscaleClip && upscaleOptions.length > 0 && (
+                  {previewSegment &&
+                    previewIsKlingShot &&
+                    canModifyRenderedClip &&
+                    previewResolutionNorm === '720p' &&
+                    onPromoteKlingTo1080p &&
+                    !languageStream && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 shrink-0 border-amber-500/55 bg-amber-500/15 text-[10px] text-amber-200 hover:bg-amber-500/25"
+                        disabled={
+                          isUpdatingPrompts ||
+                          isUpscalingPreview ||
+                          isEditingPreview ||
+                          generatingClipId === previewSegment.segmentId
+                        }
+                        title="Promote this approved 720p Direct Kling 4.5 take to 1080p Final (pro mode)"
+                        onClick={() => onPromoteKlingTo1080p(previewSegment)}
+                      >
+                        {generatingClipId === previewSegment.segmentId ? (
+                          <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                        ) : (
+                          <ArrowUpCircle className="mr-1 h-3 w-3" />
+                        )}
+                        Promote 1080p
+                      </Button>
+                    )}
+                  {previewSegment && !previewIsKlingShot && onUpscaleClip && upscaleOptions.length > 0 && (
                     <div className="inline-flex items-center gap-1">
                       {upscaleOptions.map((opt, idx) => (
                         <Button

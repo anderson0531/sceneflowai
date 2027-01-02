@@ -219,8 +219,8 @@ export function getKlingCreditsForGeneration(args: {
   rateCard?: import('./quoteGenerationCredits').RateCardMap
 }): number {
   const duration = Math.max(3, args.durationSeconds ?? 10)
-  const quality = args.quality ?? 'pro'
-  const model = (args.model || 'kling-v3-omni').toLowerCase()
+  const quality = args.quality ?? 'std'
+  const model = (args.model || 'kling-v4.5').toLowerCase()
 
   if (args.operation === 'avatar') {
     const perSec =
@@ -234,7 +234,13 @@ export function getKlingCreditsForGeneration(args: {
     return duration >= 8 ? VIDEO_CREDITS.KLING_LIPSYNC_10S : Math.round(VIDEO_CREDITS.KLING_LIPSYNC_10S * 0.6)
   }
 
-  const usesOmniRate = quality === '4k' || model.includes('4k') || model.includes('v3') || model.includes('omni')
+  const usesOmniRate =
+    quality === '4k' ||
+    model.includes('4k') ||
+    model.includes('v4') ||
+    model.includes('4.5') ||
+    model.includes('v3') ||
+    model.includes('omni')
   if (!usesOmniRate) {
     return duration >= 8 ? VIDEO_CREDITS.KLING_VIDEO_10S : VIDEO_CREDITS.KLING_VIDEO_5S
   }

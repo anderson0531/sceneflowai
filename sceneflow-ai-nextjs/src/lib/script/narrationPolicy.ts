@@ -5,6 +5,7 @@
 
 import { toCanonicalName } from '@/lib/character/canonical'
 import { buildPolicySafePhrasingRules } from '@/lib/generation/policySafePhrasing'
+import { buildBeatDirectionKlingLaneFieldRules } from '@/lib/script/klingActionDirectives'
 import {
   applyBeatsToScene,
   isNarratorBeat,
@@ -287,6 +288,7 @@ Field definitions:
 • "frozenMoment": ONE settled instant — pose plus what is readable on the face/body of EACH person in castInFrame (e.g., "Piper stops Gideon mid-lean, journal pressed to his sternum, her jaw set, his eyes wide."). Repeat locked facts from the action: quoted on-screen words and what a photograph or prop actually shows (e.g., "A lit match lies on a sepia photograph of the 1893 Chicago World's Fair Ferris Wheel, under the title 'A SceneFlow Studios Production'."). Do not replace those facts with a vague label such as "production credits." Do not write "standing motionless" without the face and body that make the hold readable.
 • "audioCue": per-beat diegetic sound (e.g., "glitching proximity timer chirps twice", "a metal door slams"). Include it only when the shot needs a sound effect the score cannot carry. Omit it for generic ambience and for shots that music should carry.
 • "transition": how this beat cuts into the NEXT beat. One of: "CUT", "CONTINUE", "DISSOLVE", "FADE", "MATCH_CUT". Default is "CUT".
+${buildBeatDirectionKlingLaneFieldRules()}
 
 Beat-kind requirements:
 • action beats: populate castInFrame, shotType, cameraAngle (if not default), cameraMovement, blocking, gaze, keyProps, propInteraction, lightingAccent (if applicable), frozenMoment, audioCue (if applicable), transition.
@@ -301,7 +303,8 @@ Rules:
 • frozenMoment is a photograph, not a video: no temporal verbs ("pulses", "walks toward"). Describe the instant.
 • Keep camera labels short: shotType is 1–4 words; gaze, propInteraction, audioCue, lightingAccent are one clause each; blocking is one clause that still names weight/hands/shoulders for every visible person; emotion names visible tells per visible person. frozenMoment is one settled instant that includes pose, face/body for the whole cast, and any quoted on-screen words or depicted subjects from the action.
 
-${buildPolicySafePhrasingRules()}`
+${buildPolicySafePhrasingRules()}
+(Note: The settled-aftermath restriction applies to standard Google Omni beats. Beats explicitly tagged productionLane="kling_action" or "kling_creative" execute on Direct Kling 4.5 and may describe kinetic impact and combat directly.)`
 }
 
 /**
@@ -329,12 +332,13 @@ Every beat MUST include a "beatDirection" object with the fields below and NO ot
 • "shotType": named shot for this beat, 1–4 words (e.g., "Wide Establishing Shot", "Establishing Shot", "Wide Shot", "Medium Two-Shot", "Over-the-Shoulder", "Medium Close-Up", "Close-Up", "Extreme Close-Up", "Insert Shot"). Whenever a scene enters a new location, switches INT/EXT, or jumps in time, Beat 0 MUST be an action beat with "beatRole": "establishing" and "shotType": "Wide Establishing Shot" to anchor location geography before cutting to medium/OTS interaction or close-up/insert turns; avoid repeating the same shotType on consecutive beats unless holding for a deliberate dramatic beat.
 • "frozenMoment": ONE settled instant (e.g., "Piper screen-left halts Gideon mid-lean, journal pressed to his sternum, her jaw set and eyes locked on his."). Noun-first, concrete, one composition — pack screen-left/right placement, body weight/posture, readable facial expression, and eyeline target into this sentence. Repeat quoted on-screen words and what a photograph or prop depicts; do not replace them with a vague label such as "production credits." It is a photograph, not a video: no temporal verbs ("pulses", "walks toward"). Do not write empty stillness ("standing motionless") without the face and body that make the hold readable.
 • "transition": how this beat cuts into the NEXT beat. One of: "CUT", "CONTINUE", "DISSOLVE", "FADE", "MATCH_CUT". Default is "CUT".${propFields}
+${buildBeatDirectionKlingLaneFieldRules()}
 
 Rules:
 • Do NOT put dialogue content in beatDirection fields.
 • Do NOT emit ${excluded} on beats — the direction pass supplies them.
 • frozenMoment must be visually distinct from the adjacent beats' frozenMoment and maintain 180-degree screen geography.
-• ${buildPolicySafePhrasingRules({ compact: true })}`
+• ${buildPolicySafePhrasingRules({ compact: true })} (Applies to standard Omni beats; beats explicitly tagged productionLane="kling_action" or "kling_creative" route to Direct Kling 4.5 and may describe kinetic action/combat directly.)`
 }
 
 export function buildBeatDirectionSchemaExample(opts?: {

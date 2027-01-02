@@ -33,8 +33,18 @@ describe('getAggregatorDiagnostics', () => {
     expect(d.hasApiKey).toBe(true)
   })
 
-  it('reports ok when key present', () => {
+  it('reports deprecated by default when key present without explicit opt-in', () => {
     process.env.VIDEO_AGGREGATOR_API_KEY = 'test-key'
+    expect(isAggregatorEnabled()).toBe(false)
+    const d = getAggregatorDiagnostics()
+    expect(d.enabled).toBe(false)
+    expect(d.disabledReason).toBe('deprecated')
+    expect(d.vendor).toBe('renderful')
+  })
+
+  it('reports ok only when explicitly enabled with key present', () => {
+    process.env.VIDEO_AGGREGATOR_API_KEY = 'test-key'
+    process.env.VIDEO_AGGREGATOR_ENABLED = 'true'
     expect(isAggregatorEnabled()).toBe(true)
     const d = getAggregatorDiagnostics()
     expect(d.enabled).toBe(true)

@@ -18,15 +18,16 @@ export function getKlingModelName(): string {
 }
 
 export function getKlingDefaultModel(): KlingModelId {
-  const raw = (process.env.KLING_DEFAULT_MODEL || process.env.KLING_MODEL_NAME || 'kling-v3-omni').trim()
+  const raw = (process.env.KLING_DEFAULT_MODEL || process.env.KLING_MODEL_NAME || 'kling-v4.5').trim()
   if (raw in KLING_MODEL_CATALOG) return raw as KlingModelId
-  return 'kling-v3-omni'
+  return 'kling-v4.5'
 }
 
 export function getKlingDefaultQuality(): KlingQuality {
-  const raw = (process.env.KLING_DEFAULT_QUALITY || 'pro').trim().toLowerCase()
+  // Default to 'std' (720p) with explicit promote-to-1080p ('pro') workflow.
+  const raw = (process.env.KLING_DEFAULT_QUALITY || 'std').trim().toLowerCase()
   if (raw === 'std' || raw === 'pro' || raw === '4k') return raw
-  return 'pro'
+  return 'std'
 }
 
 /** @deprecated Use getKlingDefaultQuality() */
@@ -117,9 +118,12 @@ export function isVeoFallbackEnabled(): boolean {
   return process.env.VEO_FALLBACK_ENABLED !== 'false'
 }
 
-/** When true, basic segments may fall back to all-platform Kling via the video aggregator after direct Kling fails. */
+/**
+ * @deprecated Renderful / video aggregator fallback is deprecated; Direct Official Kling API is used exclusively.
+ * Only returns true if explicitly opted in via `KLING_AGGREGATOR_FALLBACK_ENABLED=true`.
+ */
 export function isKlingAggregatorFallbackEnabled(): boolean {
-  return process.env.KLING_AGGREGATOR_FALLBACK_ENABLED !== 'false'
+  return process.env.KLING_AGGREGATOR_FALLBACK_ENABLED === 'true'
 }
 
 export function getKlingAggregatorFallbackModelId(): string {
@@ -146,7 +150,7 @@ export function isKlingConfigured(): boolean {
 
 export function getKlingCapabilities(model?: string): KlingModelCapabilities {
   const id = (model || getKlingDefaultModel()) as KlingModelId
-  return KLING_MODEL_CATALOG[id]?.capabilities ?? KLING_MODEL_CATALOG['kling-v3-omni'].capabilities
+  return KLING_MODEL_CATALOG[id]?.capabilities ?? KLING_MODEL_CATALOG['kling-v4.5'].capabilities
 }
 
 export function resolveKlingQuality(

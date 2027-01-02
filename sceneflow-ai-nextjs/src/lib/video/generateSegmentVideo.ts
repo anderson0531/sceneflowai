@@ -491,8 +491,9 @@ export async function generateSegmentVideoCore(
   const isStandardOmni = videoProvider === 'vertex' && preferOmni !== false
 
   if (videoProvider === 'kling') {
-    klingDurationSeconds = Math.min(15, Math.max(3, duration ?? (expressMode ? 15 : 15)))
-    effectiveDuration = clampOmniDurationForMethod(klingDurationSeconds, 'REF')
+    // Kling 4.5 supports 3–45s single-pass takes (30s action sequences native).
+    klingDurationSeconds = Math.min(45, Math.max(3, Math.round(duration ?? 15)))
+    effectiveDuration = clampOmniDurationForMethod(Math.min(15, klingDurationSeconds), 'REF')
   } else if (method === 'EXT') {
     effectiveDuration = isStandardOmni ? 10 : DEFAULT_VEO_CLIP_DURATION
   } else if (isStandardOmni) {
@@ -522,7 +523,15 @@ export async function generateSegmentVideoCore(
     effectiveQualityTier === 'premium' ? '1080p' : '720p'
   let effectiveResolution =
     videoProvider === 'kling'
-      ? (klingQuality === 'std' ? '720p' : klingQuality === '4k' ? '4k' : resolution || '1080p')
+      ? (klingQuality === 'pro'
+          ? '1080p'
+          : klingQuality === '4k'
+            ? '4k'
+            : klingQuality === 'std'
+              ? '720p'
+              : resolution === '1080p' || resolution === '4k'
+                ? resolution
+                : '720p')
       : method === 'EXT' && !isStandardOmni
         ? '720p'
         : resolution || defaultVertexResolution
@@ -1165,6 +1174,8 @@ export async function generateSegmentVideoCore(
   }
 
   // Non-Vertex output: mandatory Hive audit before storage.
+  // Explicit Direct Kling clips allow PG-13/R cinematic stunts/combat/weapons while strictly
+  // blocking deepfakes, non-consensual likeness, CSAM, self-harm, and extreme gore.
   if (generationProvider !== 'vertex') {
     await moderateKlingVideoBuffer(videoBuffer, {
       userId,
@@ -1172,6 +1183,7 @@ export async function generateSegmentVideoCore(
       sceneId,
       segmentId,
       segmentIndex,
+      allowCinematicAction: generationProvider === 'kling',
     })
   }
 

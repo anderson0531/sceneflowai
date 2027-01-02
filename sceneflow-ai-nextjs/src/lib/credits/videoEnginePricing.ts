@@ -151,7 +151,7 @@ export const ALTERNATIVE_ENGINES: Array<{
   },
 ]
 
-export const SCENEFLOW_DEFAULT_MODEL = 'kling-v3-omni' as const
+export const SCENEFLOW_DEFAULT_MODEL = 'kling-v4.5' as const
 
 export const DEFAULT_VIDEO_ENGINE_SELECTION: EngineSelection = {
   engineId: SCENEFLOW_ENGINE_ID,
@@ -280,7 +280,7 @@ export function snapSegmentDurationForEngine(
   selection: EngineSelection
 ): number {
   if (selection.engineId === SCENEFLOW_ENGINE_ID) {
-    const opts = [3, 5, 7, 10, 12, 15] as const
+    const opts = [3, 5, 7, 10, 12, 15, 20, 30, 45] as const
     return opts.reduce(
       (best, cur) => (Math.abs(cur - value) < Math.abs(best - value) ? cur : best),
       opts[3]

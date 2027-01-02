@@ -30,6 +30,7 @@ import {
   resolveProductionStrategyFromMetadata,
   type ProductionStrategyProfile,
 } from '@/lib/production/productionStrategy'
+import { buildScriptKlingActionEscalationBlock } from '@/lib/script/klingActionDirectives'
 import {
   createEmptyContinuityLedger,
   formatContinuityLedgerBlock,
@@ -2142,7 +2143,9 @@ ${beatTimelineNarrationRules}
 • "dialogue" beats must contain SPOKEN words with [emotion] tags and a "voiceDirection" acting brief — NO stage directions in line
 • beats[] order is the storyboard frame order (one frame per beat)
 
-${beatDirectionRules}${strategyPromptBlock ? `\n\n${strategyPromptBlock}` : ''}`
+${beatDirectionRules}
+
+${buildScriptKlingActionEscalationBlock()}${strategyPromptBlock ? `\n\n${strategyPromptBlock}` : ''}`
 
   return {
     persona,

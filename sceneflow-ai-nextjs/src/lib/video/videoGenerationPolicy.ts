@@ -17,7 +17,7 @@ export type VideoGenerationQuality = 'preview' | 'draft' | 'final'
 export type VideoGenerationMode = 'standard' | 'creative'
 export type VideoSourceMethod = 'auto' | 'reference' | 'frame'
 
-export const SCENEFLOW_VIDEO_KLING_MODEL = 'kling-v3-omni' as const
+export const SCENEFLOW_VIDEO_KLING_MODEL = 'kling-v4.5' as const
 
 export interface VideoGenerationParams {
   quality: VideoGenerationQuality
@@ -142,11 +142,29 @@ export const VIDEO_PROVIDER_CAPABILITIES: Record<VideoProviderId, VideoProviderC
     provider: 'kling',
     supportsNativeAudio: true,
     supportsReferenceImages: true,
-    maxReferenceImages: 4,
+    maxReferenceImages: 9,
     supportsBookendFrames: true,
-    maxSingleTakeSeconds: 15,
-    supportedResolutions: ['720p', '1080p', '4k'],
+    maxSingleTakeSeconds: 45,
+    supportedResolutions: ['720p', '1080p'],
   },
+}
+
+/**
+ * Promote an approved 720p ('std') Direct Kling 4.5 take to 1080p ('pro') Final
+ * while preserving its exact prompt, duration, framing, and references.
+ */
+export function buildPromoteKlingTo1080pConfig(
+  config: VideoGenerationConfig
+): VideoGenerationConfig {
+  return {
+    ...config,
+    videoProvider: 'kling',
+    klingModel: SCENEFLOW_VIDEO_KLING_MODEL,
+    klingQuality: 'pro',
+    resolution: '1080p',
+    allowPolicyFallback: false,
+    allowVeoFallback: false,
+  }
 }
 
 export function getVideoProviderCapabilities(provider: VideoProviderId): VideoProviderCapabilities {

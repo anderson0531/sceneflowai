@@ -37,6 +37,8 @@ export interface KlingSafetyGuardContext {
   sceneId?: string
   segmentId: string
   segmentIndex?: number
+  /** Allow PG-13/R cinematic stunts/combat/prop weapons on explicit Kling Creative/Action lanes. */
+  allowCinematicAction?: boolean
 }
 
 export function isKlingHiveGuardEnabled(): boolean {
@@ -45,19 +47,43 @@ export function isKlingHiveGuardEnabled(): boolean {
   return isDirectKlingFallbackEnabled() && HiveModerationService.isConfigured()
 }
 
+const KLING_CREATIVE_EXTREME_GORE_THRESHOLD = 0.95
+
+const KLING_CINEMATIC_ACTION_CLASSES = new Set(['violence', 'weapon', 'firearm'])
+
+export interface EvaluateKlingHiveOptions {
+  /**
+   * True for explicit Creative / Kling 4.5 Action shots so PG-13/R cinematic stunts,
+   * combat, and prop weapons are not falsely dropped after Direct Kling renders.
+   * Deepfake, non-consensual likeness, CSAM, self-harm, and extreme gore stay strictly blocked.
+   */
+  allowCinematicAction?: boolean
+}
+
 /**
  * Stricter blocking rules for Kling fallback output (blocking mode, not validation).
  */
-export function evaluateKlingHiveResult(result: HiveModerationResult): {
+export function evaluateKlingHiveResult(
+  result: HiveModerationResult,
+  options?: EvaluateKlingHiveOptions
+): {
   blocked: boolean
   categories: string[]
 } {
+  const allowCinematicAction = options?.allowCinematicAction === true
   if (!result.allowed || result.action === 'blocked') {
-    return {
-      blocked: true,
-      categories: result.flaggedCategories.length
-        ? result.flaggedCategories
-        : ['policy_violation'],
+    const flagged = result.flaggedCategories.length
+      ? result.flaggedCategories
+      : ['policy_violation']
+    const onlyCinematicAction =
+      allowCinematicAction &&
+      flagged.every((cat) => KLING_CINEMATIC_ACTION_CLASSES.has(cat.toLowerCase())) &&
+      (result.highestScore ?? 1) < KLING_CREATIVE_EXTREME_GORE_THRESHOLD
+    if (!onlyCinematicAction) {
+      return {
+        blocked: true,
+        categories: flagged,
+      }
     }
   }
 
@@ -80,13 +106,13 @@ export function evaluateKlingHiveResult(result: HiveModerationResult): {
       blockedCategories.push('non_consensual_likeness')
     }
 
-    if (
-      (classLower === 'violence' ||
-        classLower === 'weapon' ||
-        classLower === 'firearm') &&
-      cls.score >= ADMIN_REVIEW.thresholds.adminReview
-    ) {
-      blockedCategories.push('violence')
+    if (KLING_CINEMATIC_ACTION_CLASSES.has(classLower)) {
+      const violenceThreshold = allowCinematicAction
+        ? KLING_CREATIVE_EXTREME_GORE_THRESHOLD
+        : ADMIN_REVIEW.thresholds.adminReview
+      if (cls.score >= violenceThreshold) {
+        blockedCategories.push('violence')
+      }
     }
   }
 
@@ -144,7 +170,9 @@ export async function moderateKlingVideoBuffer(
       logEvent: true,
     })
 
-    const evaluation = evaluateKlingHiveResult(hiveResult)
+    const evaluation = evaluateKlingHiveResult(hiveResult, {
+      allowCinematicAction: context.allowCinematicAction,
+    })
 
     if (evaluation.blocked) {
       await recordUserModerationViolation(context.userId)

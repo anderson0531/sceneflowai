@@ -2,6 +2,7 @@ import { generateText } from '@/lib/vertexai/gemini'
 import { getAudienceResonanceModel } from '@/lib/config/modelConfig'
 import { buildScriptARShowVsTellGuidance } from '@/lib/script/narrationPolicy'
 import { buildFilmingStyleARPromptBlock } from '@/lib/script/filmingStyle'
+import { buildAudienceResonanceKlingActionCheck } from '@/lib/script/klingActionDirectives'
 import {
   PRODUCTION_ANALYSIS_PROFILES,
   type ProductionAnalysisProfile,
@@ -66,6 +67,8 @@ function formatScene(scene: any, sceneNumber: number): string {
             const dir = b?.beatDirection || {}
             const tags = [
               b?.beatRole ? `role=${b.beatRole}` : '',
+              dir.productionLane ? `lane=${dir.productionLane}` : '',
+              typeof dir.targetDurationSeconds === 'number' ? `dur=${dir.targetDurationSeconds}s` : '',
               dir.shotType ? `shot=${dir.shotType}` : '',
               dir.cameraMovement ? `cam=${dir.cameraMovement}` : '',
               dir.emotion ? `emotion=${dir.emotion}` : '',
@@ -278,7 +281,11 @@ For each scene provide:
 - notes: one sentence naming what works best for this ${profile.label} format, or the single most impactful fix.
 - recommendations: list ONLY genuine, concrete, format-appropriate fixes this scene needs — do not pad with filler, and NEVER ask to convert non-fiction/training/memoir/real-estate into fictional drama. Each recommendation must name the exact Beat/Shot number, line, or visual/musical element to change, with priority (high | medium | low) and pointsDeducted (high 10-15, medium 5-9, low 1-4).
   • DRAMATIC CRAFT CHECK (for narrative/fiction scenes): Audit whether the scene has (a) a real polarity turn (+ → − or − → +) rather than flat agreement/catch-up, (b) indirect subtext & playable physical business instead of on-the-nose exposition, and (c) escalating suspense/dramatic irony pulling into the next scene.
-  • MUSICAL SPOTTING CHECK ([Score]): Audit the scene's Music Spotting lines above! Flag flat wallpaper scoring or missed emotional turns — recommend specific beat ranges to start a cue on a turn, apply a hard silence drop ("exit: hard") before a reveal/betrayal, or swell in ("entry: swell") on an emotional beat. Prefix music spotting recommendations with "[Score]".
+  • MUSICAL SPOTTING CHECK ([Score]): Audit the scene's Music Spotting lines above! Flag flat wallpaper scoring or missed emotional turns — recommend specific beat ranges to start a cue on a turn, apply a hard silence drop ("exit: hard") before a reveal/betrayal, or swell in ("entry: swell") on an emotional beat. Prefix music spotting recommendations with "[Score]".${
+    buildAudienceResonanceKlingActionCheck(profile.id)
+      ? `\n${buildAudienceResonanceKlingActionCheck(profile.id)}`
+      : ''
+  }
 
 Return ONLY valid JSON:
 {

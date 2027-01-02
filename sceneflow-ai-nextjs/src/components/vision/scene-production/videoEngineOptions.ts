@@ -26,14 +26,14 @@ export const SCENEFLOW_QUALITY_TIERS: Array<{
   {
     id: 'standard',
     label: '720p',
-    description: '720p — fast turnaround',
+    description: '720p — default draft quality (promote approved takes to 1080p)',
     klingQuality: 'std',
     resolution: '720p',
   },
   {
     id: 'cinematic',
     label: '1080p',
-    description: '1080p — high-fidelity (recommended)',
+    description: '1080p — final high-fidelity render',
     klingQuality: 'pro',
     resolution: '1080p',
   },
@@ -87,7 +87,7 @@ export const ALTERNATIVE_ENGINES: Array<{
   },
 ]
 
-export const SCENEFLOW_DEFAULT_MODEL = 'kling-v3-omni' as const
+export const SCENEFLOW_DEFAULT_MODEL = 'kling-v4.5' as const
 
 export type EngineSelection =
   | { engineId: typeof SCENEFLOW_ENGINE_ID; qualityTierId: SceneFlowQualityTierId }
@@ -157,7 +157,7 @@ export function inferEngineSelectionFromConfig(
   config?: Partial<VideoGenerationConfig> | null
 ): { engineId: VideoEngineId; qualityTierId: SceneFlowQualityTierId } {
   if (!config) {
-    return { engineId: SCENEFLOW_ENGINE_ID, qualityTierId: 'cinematic' }
+    return { engineId: SCENEFLOW_ENGINE_ID, qualityTierId: 'standard' }
   }
 
   if (config.videoProvider === 'vertex') {
@@ -172,7 +172,7 @@ export function inferEngineSelectionFromConfig(
   }
 
   const tierFromQuality =
-    SCENEFLOW_QUALITY_TIERS.find((t) => t.klingQuality === config.klingQuality)?.id ?? 'cinematic'
+    SCENEFLOW_QUALITY_TIERS.find((t) => t.klingQuality === config.klingQuality)?.id ?? 'standard'
 
   return { engineId: SCENEFLOW_ENGINE_ID, qualityTierId: tierFromQuality }
 }
@@ -183,7 +183,7 @@ export function snapDurationForEngine(
 ): number {
   const { videoProvider } = resolveEngineConfig(selection)
   if (videoProvider === 'kling') {
-    const opts = [3, 5, 7, 10, 12, 15] as const
+    const opts = [3, 5, 7, 10, 12, 15, 20, 30, 45] as const
     return opts.reduce((best, cur) =>
       Math.abs(cur - value) < Math.abs(best - value) ? cur : best
     , opts[3])
@@ -206,9 +206,11 @@ export function isAggregatorEngine(engineId: VideoEngineId): boolean {
 }
 
 export function alternativeEngineUnavailableMessage(
-  disabledReason: 'no_api_key' | 'explicitly_disabled' | 'fetch_failed' | 'ok' | undefined
+  disabledReason: 'no_api_key' | 'explicitly_disabled' | 'deprecated' | 'fetch_failed' | 'ok' | undefined
 ): string {
   switch (disabledReason) {
+    case 'deprecated':
+      return 'External video aggregators (Renderful) are deprecated. Use Direct Official Kling 4.5 or Google Vertex AI.'
     case 'no_api_key':
       return 'Alternative engines unavailable — server configuration is incomplete. Contact your administrator.'
     case 'explicitly_disabled':

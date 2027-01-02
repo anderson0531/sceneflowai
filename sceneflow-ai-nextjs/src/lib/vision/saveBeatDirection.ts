@@ -54,6 +54,14 @@ import {
   extractLocationStateHitsFromScene,
   type LocationAnalysisSceneInput,
 } from '@/lib/vision/locationStateAnalysis'
+import {
+  clampKling45Duration,
+  isKlingProductionLane,
+  parseBeatKlingReason,
+  parseBeatProductionLane,
+  type BeatKlingReason,
+  type BeatProductionLane,
+} from '@/lib/script/klingActionDirectives'
 import type { LocationReference, VisualReference } from '@/types/visionReferences'
 
 const GENERIC_SCENE_HEADING_LOCATION_RE =
@@ -1135,6 +1143,10 @@ export function saveDirectorPatchToScenes(args: {
    * saving from Shot Director to mark an active FlowDirector review item resolved.
    */
   flowDirectorAppliedAt?: string
+  /** Optional mixed-engine lane override (`standard_omni` | `kling_action` | `kling_creative`). */
+  productionLane?: BeatProductionLane | null
+  klingReason?: BeatKlingReason | null
+  targetDurationSeconds?: number | null
 }): any[] {
   const beat = getSceneBeats(args.scenes[args.sceneIdx] ?? {}).find(
     (entry) => entry.beatId === args.beatId
@@ -1164,6 +1176,38 @@ export function saveDirectorPatchToScenes(args: {
     merged.physicalRealism = true
   } else if (effectivePhysicalRealism === false) {
     delete merged.physicalRealism
+  }
+  if (args.productionLane !== undefined) {
+    const parsedLane = parseBeatProductionLane(args.productionLane)
+    if (parsedLane && parsedLane !== 'standard_omni') {
+      merged.productionLane = parsedLane
+      // Kling Creative / Action beats bypass Google Vertex safety softening by design.
+      delete merged.policyCompliance
+    } else {
+      delete merged.productionLane
+      delete merged.klingReason
+      delete merged.targetDurationSeconds
+    }
+  }
+  if (args.klingReason !== undefined) {
+    const parsedReason = parseBeatKlingReason(args.klingReason)
+    if (parsedReason && isKlingProductionLane(merged.productionLane)) {
+      merged.klingReason = parsedReason
+    } else if (!args.klingReason) {
+      delete merged.klingReason
+    }
+  }
+  if (args.targetDurationSeconds !== undefined) {
+    if (
+      typeof args.targetDurationSeconds === 'number' &&
+      Number.isFinite(args.targetDurationSeconds) &&
+      args.targetDurationSeconds >= 3 &&
+      isKlingProductionLane(merged.productionLane)
+    ) {
+      merged.targetDurationSeconds = clampKling45Duration(args.targetDurationSeconds)
+    } else {
+      delete merged.targetDurationSeconds
+    }
   }
   if (args.flowDirectorAppliedAt) {
     merged.flowDirectorAppliedAt = args.flowDirectorAppliedAt

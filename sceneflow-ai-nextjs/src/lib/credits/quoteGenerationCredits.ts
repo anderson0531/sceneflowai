@@ -207,6 +207,30 @@ export const SEEDED_PROVIDER_RATES: SeededProviderRate[] = [
     notes: 'Veo 3.1 Standard/Premium native 4K video output with native audio ($0.60/s)',
   },
   {
+    operation: 'kling_v45_720p_audio',
+    provider: 'kling',
+    category: 'video_generation',
+    model: 'kling-v4.5',
+    resolution: '720p',
+    audio: true,
+    metric: 'per_second',
+    usdPerUnit: 0.12,
+    sourceUrl: KLING_PRICING_SOURCE_URL,
+    notes: 'Kling 4.5 Direct Official API 720p Standard (default) with native stereo audio (3–45s)',
+  },
+  {
+    operation: 'kling_v45_1080p_audio',
+    provider: 'kling',
+    category: 'video_generation',
+    model: 'kling-v4.5',
+    resolution: '1080p',
+    audio: true,
+    metric: 'per_second',
+    usdPerUnit: 0.24,
+    sourceUrl: KLING_PRICING_SOURCE_URL,
+    notes: 'Kling 4.5 Direct Official API 1080p Pro (Final / Promote) with native stereo audio (3–45s)',
+  },
+  {
     operation: 'kling_omni_720p_silent',
     provider: 'kling',
     category: 'video_generation',
@@ -704,6 +728,13 @@ export function operationForVideo(args: {
 }): { operation: string; resolution: VideoResolution; audio: boolean | null } {
   const resolution = normalizeResolution(args.resolution)
   if (args.provider === 'kling') {
+    const modelLower = (args.model || '').toLowerCase()
+    const isKlingV45 =
+      modelLower.includes('4.5') || modelLower.includes('4-5') || modelLower.includes('v4')
+    if (isKlingV45 && resolution !== '4k') {
+      const operation = resolution === '1080p' ? 'kling_v45_1080p_audio' : 'kling_v45_720p_audio'
+      return { operation, resolution: resolution === '1080p' ? '1080p' : '720p', audio: true }
+    }
     if (resolution === '4k') {
       return { operation: 'kling_omni_4k', resolution, audio: null }
     }

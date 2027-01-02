@@ -49,6 +49,7 @@ export type AggregatorDisabledReason =
   | 'ok'
   | 'no_api_key'
   | 'explicitly_disabled'
+  | 'deprecated'
 
 export interface AggregatorDiagnostics {
   enabled: boolean
@@ -59,12 +60,20 @@ export interface AggregatorDiagnostics {
   vercelEnv?: string
 }
 
+/**
+ * Renderful / external video aggregators are deprecated in favor of
+ * Direct Official Kling API (Kling 4.5) + Google Vertex AI (Omni 1.2 Flash / Veo 3.1).
+ * Aggregators remain off unless explicitly opted in via `VIDEO_AGGREGATOR_ENABLED=true`.
+ */
 export function getAggregatorDiagnostics(): AggregatorDiagnostics {
   const hasApiKey = !!process.env.VIDEO_AGGREGATOR_API_KEY?.trim()
+  const explicitlyEnabled = process.env.VIDEO_AGGREGATOR_ENABLED === 'true'
   const explicitlyDisabled = process.env.VIDEO_AGGREGATOR_ENABLED === 'false'
   let disabledReason: AggregatorDisabledReason = 'ok'
   if (explicitlyDisabled) {
     disabledReason = 'explicitly_disabled'
+  } else if (!explicitlyEnabled) {
+    disabledReason = hasApiKey ? 'deprecated' : 'no_api_key'
   } else if (!hasApiKey) {
     disabledReason = 'no_api_key'
   }
@@ -80,7 +89,7 @@ export function getAggregatorDiagnostics(): AggregatorDiagnostics {
 }
 
 export function isAggregatorEnabled(): boolean {
-  if (process.env.VIDEO_AGGREGATOR_ENABLED === 'false') return false
+  if (process.env.VIDEO_AGGREGATOR_ENABLED !== 'true') return false
   return !!getAggregatorApiKey()
 }
 

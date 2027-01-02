@@ -459,6 +459,9 @@ export function BeatDirectionEditor({
       allowUnboundReferences?: boolean
       policyCompliance?: boolean
       physicalRealism?: boolean
+      productionLane?: import('@/lib/script/klingActionDirectives').BeatProductionLane | null
+      klingReason?: import('@/lib/script/klingActionDirectives').BeatKlingReason | null
+      targetDurationSeconds?: number | null
     }
   ) => {
     if (!onScriptChange) return
@@ -474,6 +477,9 @@ export function BeatDirectionEditor({
       allowUnboundReferences: options?.allowUnboundReferences,
       policyCompliance: options?.policyCompliance,
       physicalRealism: options?.physicalRealism,
+      productionLane: options?.productionLane,
+      klingReason: options?.klingReason,
+      targetDurationSeconds: options?.targetDurationSeconds,
       flowDirectorAppliedAt: flowDirectorFix ? new Date().toISOString() : undefined,
     })
     if (updatedScenes[sceneIdx]) {

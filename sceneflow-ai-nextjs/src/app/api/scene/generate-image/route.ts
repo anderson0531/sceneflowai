@@ -134,6 +134,7 @@ import {
   EXPLICIT_FLOOR_GROUNDING_LINE,
   isWideOrFullBodyShotType,
 } from '@/lib/imagen/proportionalScaleLock'
+import { isKlingProductionLane } from '@/lib/script/klingActionDirectives'
 import { formatImagesAboveBinding } from '@/lib/vision/referenceImageBinding'
 import {
   sanitizeBeatStillPrompt,
@@ -750,7 +751,7 @@ async function postGenerateImage(req: NextRequest) {
       typeof requestedArtStyle === 'string' && requestedArtStyle.trim()
         ? requestedArtStyle.trim()
         : undefined
-    const stillGenerationMode = parseStillGenerationMode(
+    let stillGenerationMode = parseStillGenerationMode(
       stillGenerationModeRaw ?? stillPolicyModeRaw
     )
     const stillPolicyMode = stillGenerationMode
@@ -2010,6 +2011,18 @@ async function postGenerateImage(req: NextRequest) {
         : isDialogueFrame && dialogueResolvedBeat
           ? dialogueResolvedBeat
           : undefined
+    // Per-beat Kling Creative / Action lane: auto-route Start Still to Direct Kling Omni Image
+    // when Direct Kling is configured so combat/weapons aren't refused or softened by Vertex.
+    if (
+      stillGenerationMode !== 'creative' &&
+      isKlingProductionLane(beatForEmotion?.beatDirection?.productionLane) &&
+      Boolean(getKlingFallbackProvider())
+    ) {
+      stillGenerationMode = 'creative'
+      console.log(
+        `[Scene Image] Beat ${beatId ?? effectiveBeatIndex} tagged ${beatForEmotion?.beatDirection?.productionLane} — routing still to Direct Kling Creative`
+      )
+    }
     const allowTypography = stillAllowsTypography({
       allowTypography: requestedAllowTypography,
       beatRole: beatForEmotion?.beatRole,

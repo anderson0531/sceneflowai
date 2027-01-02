@@ -33,6 +33,14 @@ import {
 } from '@/lib/video/fidelityPlanner'
 import { isWideOrFullBodyShotType } from '@/lib/imagen/proportionalScaleLock'
 import {
+  clampKling45Duration,
+  isKlingProductionLane,
+  KLING_ACTION_DEFAULT_DURATION_SEC,
+  KLING_CREATIVE_DEFAULT_DURATION_SEC,
+  type BeatKlingReason,
+  type BeatProductionLane,
+} from '@/lib/script/klingActionDirectives'
+import {
   clampDurationForVeoPredictLongRunning,
   clampOmniDurationForMethod,
   MAX_OMNI_FTV_EXT_SECONDS,
@@ -49,6 +57,8 @@ import type { VideoGenerationMethod } from '@/lib/vision/intelligentMethodSelect
 
 export type ShotClipRoutingArchetype =
   | 'explicit_override'
+  | 'kling_action_sequence'
+  | 'kling_creative_policy'
   | 'continuation'
   | 'hero_action_veo_f2v'
   | 'dialogue_closeup_f2v'
@@ -61,6 +71,10 @@ export interface ResolveShotClipRouteInput {
   requestedSourceMethod?: VideoSourceMethod | null
   mode: VideoGenerationMode
   quality: VideoGenerationQuality
+  /** Per-beat mixed-engine execution lane from BeatDirection (`standard_omni` | `kling_action` | `kling_creative`). */
+  productionLane?: BeatProductionLane | null
+  klingReason?: BeatKlingReason | null
+  targetDurationSeconds?: number | null
   shotType?: string | null
   actionText?: string | null
   dialogueText?: string | null
@@ -90,12 +104,20 @@ export interface ResolvedShotClipRoute {
   /**
    * True -> Gemini Omni 1.2 Flash (Interactions API).
    * False -> Veo 3.1 predictLongRunning (`veo-3.1-generate-001` / `veo-3.1-fast-generate-001`)
-   * or Kling when `mode === 'creative'`.
+   * or Direct Kling 4.5 when `mode === 'creative'` or `recommendedProvider === 'kling'`.
    */
   preferOmni: boolean
+  /** Explicit provider recommendation when a beat overrides Standard scenes onto Direct Kling 4.5. */
+  recommendedProvider?: 'vertex' | 'kling'
+  /** Direct Kling model selected for Creative/Action beats (`kling-v4.5`). */
+  recommendedKlingModel?: 'kling-v4.5'
+  /** Default 720p (`std`) on Draft/Preview; `pro` (1080p) on Final/Promote. */
+  recommendedKlingQuality?: 'std' | 'pro'
+  /** Full Kling 4.5 duration in seconds (3–45s, e.g., 30s action set-pieces). */
+  klingDurationSeconds?: number
   /** Quality tier override for Veo 3.1 kinetic action F2V ('premium' on final, 'fast' on draft). */
   qualityTierOverride?: 'fast' | 'premium'
-  /** Stability-safe duration for the chosen engine (Veo FTV=8s, Veo I2V=6s, Omni=4/6/8/10s). */
+  /** Stability-safe duration for Omni/Veo (or clamped representative duration when Kling 4.5 runs >15s). */
   duration: VeoClipDuration
   motionClass: SegmentMotionClass
   archetype: ShotClipRoutingArchetype
@@ -189,8 +211,9 @@ export function resolveShotClipRoute(
   const motionClass = classifyEffectiveMotion(input)
   const veoActionTier: 'fast' | 'premium' = input.quality === 'final' ? 'premium' : 'fast'
 
-  // ── Mode 1: Creative (Kling Omni) always uses F2V frame conditioning ──────
-  if (input.mode === 'creative') {
+  // ── Mode 1: Creative (Kling 4.5) OR Per-Beat Kling Action / Creative Lane ──
+  const isBeatKlingLane = isKlingProductionLane(input.productionLane)
+  if (input.mode === 'creative' || isBeatKlingLane) {
     const method: Exclude<VideoGenerationMethod, 'AUTO'> = input.isContinuation
       ? input.hasStartFrame || input.hasPreviousLastFrame
         ? 'I2V'
@@ -200,15 +223,40 @@ export function resolveShotClipRoute(
           ? 'FTV'
           : 'I2V'
         : 'T2V'
+    const isActionLane = input.productionLane === 'kling_action'
+    const defaultKlingSec = isActionLane
+      ? KLING_ACTION_DEFAULT_DURATION_SEC
+      : KLING_CREATIVE_DEFAULT_DURATION_SEC
+    const requestedKlingSec =
+      input.userSelectedDuration && input.requestedDuration != null && input.requestedDuration > 0
+        ? input.requestedDuration
+        : input.targetDurationSeconds ?? input.requestedDuration ?? defaultKlingSec
+    const klingDur = clampKling45Duration(requestedKlingSec, defaultKlingSec)
+    const klingQuality: 'std' | 'pro' = input.quality === 'final' ? 'pro' : 'std'
+    const resLabel = klingQuality === 'pro' ? '1080p' : '720p'
+    const archetype: ShotClipRoutingArchetype = isActionLane
+      ? 'kling_action_sequence'
+      : input.productionLane === 'kling_creative'
+        ? 'kling_creative_policy'
+        : 'explicit_override'
+    const reason = isActionLane
+      ? `Kling 4.5 Action · ${method} · ${klingDur}s (${resLabel})`
+      : input.productionLane === 'kling_creative'
+        ? `Kling 4.5 Creative · ${method} · ${klingDur}s (${resLabel})`
+        : `Creative · Kling 4.5 ${method} · ${klingDur}s (${resLabel})`
     return {
       resolvedSourceMethod: 'frame',
       method,
       preferOmni: false,
-      duration: snapOmniDuration(input.requestedDuration, MAX_OMNI_VIDEO_CLIP_SECONDS, 'REF'),
-      motionClass,
-      archetype: 'explicit_override',
-      bookendRecommended: motionClass === 'hero_action' && !input.hasEndFrame,
-      reason: `Creative · Kling ${method}`,
+      recommendedProvider: 'kling',
+      recommendedKlingModel: 'kling-v4.5',
+      recommendedKlingQuality: klingQuality,
+      klingDurationSeconds: klingDur,
+      duration: snapOmniDuration(Math.min(MAX_OMNI_VIDEO_CLIP_SECONDS, klingDur), MAX_OMNI_VIDEO_CLIP_SECONDS, 'REF'),
+      motionClass: isActionLane ? 'hero_action' : motionClass,
+      archetype,
+      bookendRecommended: (isActionLane || motionClass === 'hero_action') && !input.hasEndFrame,
+      reason,
     }
   }
 

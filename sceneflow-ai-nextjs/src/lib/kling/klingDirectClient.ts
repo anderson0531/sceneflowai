@@ -60,9 +60,34 @@ export interface BuildKlingBodyResult {
   endpoint: 'text2video' | 'image2video'
 }
 
-/** Official klingai.com duration enum: "5" or "10" only. */
-function mapOfficialKlingDuration(seconds: number | undefined): string {
+export const KLING_V45_SEPARATE_SCORE_AUDIO_GUARDRAIL =
+  'Diegetic SFX, foley, and ambient sound only; no background music and no musical score.'
+
+function isOfficialV4ApiModel(apiModelName: string): boolean {
+  return apiModelName.startsWith('kling-v4') || apiModelName.startsWith('kling-4.')
+}
+
+function isOfficialV3ApiModel(apiModelName: string): boolean {
+  return apiModelName.startsWith('kling-v3')
+}
+
+/**
+ * Official klingai.com duration mapping:
+ * - Kling 4.5 / v4*: 3–45s whole seconds (supports native 30s action sequences).
+ * - Kling v3*: 3–15s whole seconds.
+ * - Legacy Kling v2*: "5" or "10" enum only.
+ */
+function mapOfficialKlingDuration(
+  seconds: number | undefined,
+  apiModelName: string
+): string {
   const raw = seconds ?? 10
+  if (isOfficialV4ApiModel(apiModelName)) {
+    return String(Math.min(45, Math.max(3, Math.round(raw))))
+  }
+  if (isOfficialV3ApiModel(apiModelName)) {
+    return String(Math.min(15, Math.max(3, Math.round(raw))))
+  }
   return raw <= 7 ? '5' : '10'
 }
 
@@ -72,6 +97,7 @@ function isOfficialV2ApiModel(apiModelName: string): boolean {
 
 function supportsOfficialNativeAudio(apiModelName: string): boolean {
   return (
+    isOfficialV4ApiModel(apiModelName) ||
     apiModelName === 'kling-v2-6' ||
     apiModelName === 'kling-v3' ||
     apiModelName === 'kling-v3-omni'
@@ -80,8 +106,14 @@ function supportsOfficialNativeAudio(apiModelName: string): boolean {
 
 function mapOfficialKlingMode(
   quality: KlingQuality,
-  hasEndFrame: boolean
+  hasEndFrame: boolean,
+  apiModelName: string
 ): 'std' | 'pro' {
+  // Kling 4.5 natively supports 720p ('std') even on bookend FTV takes so users can
+  // review at 720p and explicitly promote approved takes to 1080p ('pro').
+  if (isOfficialV4ApiModel(apiModelName)) {
+    return quality === 'std' ? 'std' : 'pro'
+  }
   if (hasEndFrame) return 'pro'
   if (quality === 'std') return 'std'
   return 'pro'
@@ -370,25 +402,35 @@ export function buildKlingVideoBody(
   const quality: KlingQuality =
     input.mode === 'std' || input.mode === 'pro' || input.mode === '4k'
       ? input.mode
-      : 'pro'
+      : 'std'
 
   const apiModelName = resolveKlingApiModelName(model)
-  const officialMode = mapOfficialKlingMode(quality, hasEndFrame)
+  const isV4 = isOfficialV4ApiModel(apiModelName)
+  const officialMode = mapOfficialKlingMode(quality, hasEndFrame, apiModelName)
 
-  if (quality === '4k' || (hasEndFrame && quality === 'std')) {
+  if (quality === '4k' || (!isV4 && hasEndFrame && quality === 'std')) {
     droppedKeys.push('mode')
   }
 
+  const maxPromptChars = isV4 ? 50000 : 2500
+  const rawPrompt = input.prompt.trim()
+  const promptWithAudioGuard =
+    isV4 &&
+    rawPrompt.length > 0 &&
+    !/no\s+(?:background\s+)?music|no\s+musical\s+score|no\s+score\b/i.test(rawPrompt)
+      ? `${rawPrompt}\n${KLING_V45_SEPARATE_SCORE_AUDIO_GUARDRAIL}`
+      : rawPrompt
+
   const body: Record<string, unknown> = {
     model_name: apiModelName,
-    prompt: truncatePrompt(input.prompt),
-    duration: mapOfficialKlingDuration(input.duration),
+    prompt: truncatePrompt(promptWithAudioGuard, maxPromptChars),
+    duration: mapOfficialKlingDuration(input.duration, apiModelName),
     aspect_ratio: mapAspectRatio(input.aspect_ratio, hasStart),
     mode: officialMode,
   }
 
   if (input.negative_prompt) {
-    body.negative_prompt = truncatePrompt(input.negative_prompt)
+    body.negative_prompt = truncatePrompt(input.negative_prompt, maxPromptChars)
   }
 
   if (!isOfficialV2ApiModel(apiModelName) && input.cfg_scale != null) {
