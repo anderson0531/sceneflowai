@@ -965,13 +965,13 @@
               {
                 "icon": "clipsWorkbench",
                 "title": "Multi-Take Clips, Self-Healing [Investigate] & Retake Studio",
-                "description": "Direct and curate every motion render inside the Fullscreen `Clips` studio. Audition unlimited takes in the non-destructive Multi-Take Vault (`Take 1 / Take 2 / Take 3`), enforce real-world physical scale and pre-flight consistency linting before rendering, click `[Investigate]` on any failed or policy-blocked shot for multimodal root-cause diagnosis with 1-click resolution cards (including switching intense action beats to Creative `Kling AI F2V` or regenerating non-celebrity Cast portraits), and manage per-stream localized video takes.",
-                "screenshot": "Multi-Take Clips & Retake Studio — non-destructive Take 1/2/3 vault, Self-Healing [Investigate] diagnostics, Creative Kling AI F2V fallback, and localized stream takes",
+                "description": "Direct and curate every motion render inside the Fullscreen `Clips` studio. Audition unlimited takes in the non-destructive Multi-Take Vault (`Take 1 / Take 2 / Take 3`), enforce real-world physical scale and pre-flight consistency linting before rendering, click `[Investigate]` on any failed or policy-blocked shot for multimodal root-cause diagnosis with 1-click resolution cards (including reframing intense action beats or regenerating non-celebrity Cast portraits), and manage per-stream localized video takes.",
+                "screenshot": "Multi-Take Clips & Retake Studio — non-destructive Take 1/2/3 vault, Self-Healing [Investigate] diagnostics, automated retry remediation, and localized stream takes",
                 "learnMore": {
                   "items": [
                     {
                       "title": "Self-Healing [Investigate] with 1-Click Fixes",
-                      "description": "Click [Investigate] on any 429 quota hit or content-policy rejection to diagnose the exact root cause (action intensity, celebrity-likeness portrait, or prompt wording) and apply a 1-click fix—such as switching to Creative (Kling AI F2V) or regenerating a realistic non-celebrity Cast portrait."
+                      "description": "Click [Investigate] on any 429 quota hit or content-policy rejection to diagnose the exact root cause (action intensity, celebrity-likeness portrait, or prompt wording) and apply a 1-click fix—such as adjusting shot framing or regenerating a realistic non-celebrity Cast portrait."
                     },
                     {
                       "title": "Pre-flight consistency & physics linting",
@@ -1017,7 +1017,7 @@
               {
                 "icon": "productionAgent",
                 "title": "The Unified Production Agent",
-                "description": "One context-aware autonomous studio builder replaces fragmented Audio, Stills, and Clips agents. Launch directly from any scene or across all 27 scenes—toggle Pre-Vis Audio & Keyframe Stills (built in parallel), Motion Clips, Stage 3 MP4 Scene Renders, Master Cut, and Promo Trailer in a single dialog. Survives browser refreshes with 1-click Resumable Checkpoints, resolves failed shots inline via the `Needs Attention` `[Investigate]` tray (with 1-click Creative `Kling AI F2V` fallback), and delivers a private `/s/` Screening Room link.",
+                "description": "One context-aware autonomous studio builder replaces fragmented Audio, Stills, and Clips agents. Launch directly from any scene or across all 27 scenes—toggle Pre-Vis Audio & Keyframe Stills (built in parallel), Motion Clips, Stage 3 MP4 Scene Renders, Master Cut, and Promo Trailer in a single dialog. Survives browser refreshes with 1-click Resumable Checkpoints, resolves failed shots inline via the `Needs Attention` `[Investigate]` tray with 1-click remediation, and delivers a private `/s/` Screening Room link.",
                 "screenshot": "The Unified Production Agent — Context-aware 5-stage autonomous studio builder with parallel Pre-Vis, resumable checkpoints, and inline [Investigate] self-healing",
                 "learnMore": {
                   "items": [
@@ -1027,7 +1027,7 @@
                     },
                     {
                       "title": "Resumable checkpoints & inline [Investigate] self-healing",
-                      "description": "Progress persists across reloads with 1-click Resume, while any quota or content-policy block surfaces in the dock's Needs Attention tray with 1-click Creative (Kling AI F2V) and Cast portrait remediation."
+                      "description": "Progress persists across reloads with 1-click Resume, while any quota or content-policy block surfaces in the dock's Needs Attention tray with 1-click shot and Cast portrait remediation."
                     },
                     {
                       "title": "End-to-end Stage 3 MP4 renders & Screening Room alerts",

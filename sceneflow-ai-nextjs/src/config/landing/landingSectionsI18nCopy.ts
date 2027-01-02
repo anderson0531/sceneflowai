@@ -170,9 +170,9 @@ export const PRODUCTION_EXAMPLES_EXTRAS_COPY = {
     memoir: 'Smart 4K Express Cinema · ~$17–$51 / film',
   },
   liveBadge: 'Live',
-  liveBannerLead: '15-Chapter Blueprint Storyboard Player & Screening Room Live Today',
+  liveBannerLead: 'Interactive 15-Chapter Blueprint Storyboard Player & Screening Room',
   liveBannerTail:
-    'Launch a live Shared Blueprint Player now; full-motion 4K masters scale on signoff.',
+    'Inspect real multi-language storyboards and trailers below; full-motion 4K masters scale on signoff.',
   founderPodcastProofBadge: 'Live Founder Avatar Proof',
   founderPodcastProofTitle: 'Watch Brian Anderson’s 15-Min AI Avatar Podcast + 50s Vertical Short',
   founderPodcastProofCta: 'Watch 15-Min Episode',
@@ -402,13 +402,13 @@ export const MONETIZE_HUB_COPY = {
 } as const
 
 export const INDIE_MONETIZATION_COPY = {
-  eyebrow: 'Path 1 · Social Media & Smart TV Monetization · With Automation',
+  eyebrow: 'Social Media & Smart TV Monetization · With Automation',
   titleLead: 'Automate Cinematic, Documentary & Podcast Series.',
   titleAccent: 'Own Smart TV & Social Reach.',
   subtitle:
     'Audiences increasingly watch more YouTube documentaries, indie cinema features, and video podcast series on living-room Smart TVs than legacy streaming apps. Lock one Series Bible, automate repeatable episode production and 70+ language dubbing, and stack five compounding social & streaming revenue layers.',
   smartTvCaption: '30–60 Min Living-Room Smart TV Format',
-  smartTvBadge: '100x Shorts RPM',
+  smartTvBadge: 'High-RPM Long-Form',
   mobileTabs: {
     scifi: 'Cinematic',
     docs: 'Documentary',
@@ -419,7 +419,7 @@ export const INDIE_MONETIZATION_COPY = {
       badge: 'Lane 1 · Cinematic Series',
       metric: '7-Day Hype IP',
       title: 'Shared-Universe Sci-Fi / Drama Series & (Full Movie) Features',
-      body: 'Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Route dialogue continuity to Veo 3.1 and kinetic action to Kling—then trigger Hour-1 YouTube Hype alerts.',
+      body: 'Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Render continuity-locked dialogue and kinetic action on Google Cloud Vertex AI (Veo 3.1)—then trigger Hour-1 YouTube Hype alerts.',
     },
     docs: {
       badge: 'Lane 2 · Documentary Series',
@@ -443,7 +443,7 @@ export const INDIE_MONETIZATION_COPY = {
       tag: '$1.50–$10+ RPM',
       title: 'Smart TV Mid-Roll AdSense',
       detail:
-        '30–60 min lean-back documentaries, science deep-dives, and indie movies unlock 4–6+ mid-roll slots and premium living-room TV CPMs—100x stronger than $0.03 Shorts RPM.',
+        '30–60 min lean-back documentaries, science deep-dives, and indie movies unlock 4–6+ mid-roll slots and premium living-room TV CPMs—dramatically higher than short-form feed RPMs.',
     },
     {
       tag: '2x–4x Global Reach',
@@ -472,7 +472,7 @@ export const INDIE_MONETIZATION_COPY = {
   ],
   safeguardBadge: 'Built to Pass YouTube’s Inauthentic Content Policy & Protect Ad RPM',
   safeguardBody:
-    'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid Veo/Kling motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.',
+    'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid 4K Express + Veo 3.1 motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.',
   safeguardBullets: [
     'Real storyline retention (not random clips)',
     'Built-in 7-Day YouTube Hype email triggers',
@@ -570,30 +570,30 @@ export const VIDEO_SERVICES_EXTRAS_COPY = {
   condoLiveCta: 'Try $185K Condo 360°',
   memoirHubCta: 'Video Memoirs',
   indieStudiosHubCta: 'Indie & Brand Studios',
-  pathBadge: 'Path 2 · White-Label Client Studios',
+  pathBadge: 'White-Label Client Studios',
   mobileStrip: {
     blueprint: 'Blueprint',
     express4k: '10–15m Express 4K',
     fullMotion: 'Hybrid 4K Feature',
     netSuffix: 'net',
   },
-  ladderDisclosureTitle: 'Example Client Offer Ladder ($49 / $149 / $699 You Set) & Margin Math',
+  ladderDisclosureTitle: 'Example Client Offer Ladder ($29 / $149 / $699 You Set) & Margin Math',
   ladderDisclosureSubtitle:
-    '86%–92% pre-labor margin · 0% SceneFlow rev share · vs. $149/mo Pro & $499/mo Scale platform cost',
-  ladderEyebrow: 'Example Client Fees You Set ($49 / $149 / $699) · Separate From SceneFlow SaaS Pricing',
+    '83%–89% pre-labor margin · 0% SceneFlow rev share · vs. $149/mo Pro & $499/mo Scale platform cost',
+  ladderEyebrow: 'Example Client Fees You Set ($29 / $149 / $699) · Separate From SceneFlow SaaS Pricing',
   ladderTitle:
-    'Keep 86%–92% Pre-Labor Margin From Automated Blueprints to Quote-Gated 4K Productions',
+    'Keep 83%–89% Pre-Labor Margin From Automated Blueprints to Quote-Gated 4K Productions',
   zeroRevShare: '0% SceneFlow Revenue Share',
   creditTiersLink: 'SceneFlow Platform Plans ($149 Pro · $499 Scale) →',
   tiers: [
     {
-      price: '$49',
+      price: '$29',
       offer: 'Automated Blueprint + Photo-Likeness Pass',
       badge: 'Example Client Fee · Self-Funding Intake',
-      compute: '~$4 compute',
+      compute: '~$5 compute',
       pm: '0 min PM ($0)',
-      profit: '+$45 net profit',
-      margin: '~92% margin',
+      profit: '+$24 net profit',
+      margin: '~83% margin',
       detail:
         'Automated client intake, 15-chapter narrated storyboard, optional real photo likeness iteration & AR check. Stops cleanly at Quote Requested before you commit render budget.',
     },
@@ -689,7 +689,7 @@ export const VIDEO_SERVICES_EXTRAS_COPY = {
 
 export const IMMERSIVE_TOUR_COPY = {
   eyebrowPrimary: 'Optional Real Estate Add-On · SceneFlow Immersive Tour™',
-  eyebrowSecondary: 'Powered by Nano Banana 3 · 8K 360° & 3D Depth',
+  eyebrowSecondary: 'Powered by Vertex AI · 8K 360° & 3D Depth',
   titleLead: 'Elevate Real Estate Packages With',
   titleAccent: 'SceneFlow Immersive Tour™',
   subtitle:
@@ -703,10 +703,10 @@ export const IMMERSIVE_TOUR_COPY = {
   roomKitchen: 'Chef’s Kitchen Remodel',
   roomKitchenShort: 'Chef’s Kitchen 360°',
   aerialLocationBadge: 'Malibu, CA · Golden Hour Flythrough',
-  viewerHint360: 'Drag to look around 360° · Nano Banana 3 · Use + / − to zoom',
+  viewerHint360: 'Drag to look around 360° · Vertex AI 8K · Use + / − to zoom',
   panoCaptionEyebrow: '742 Oceanfront Terrace · Malibu, CA · 8K 360° Equirectangular Orbiter',
   panoCaptionDesc:
-    'Grounded in N/E/S/W listing plates via Nano Banana 3 — zero LiDAR rig required.',
+    'Grounded in N/E/S/W listing plates via Vertex AI — zero LiDAR rig required.',
   openFullTour: 'Open Full Tour',
   openPlayer: 'Open Player',
   portalBadge: 'Live Portal · 9 Spaces · 27 Deep-Dives · EN / ES / JA / TH',
@@ -730,12 +730,12 @@ export const IMMERSIVE_TOUR_COPY = {
   packageDisclosureBadge: '4 Modes',
   pillars: [
     {
-      title: '8K 360° Room Panoramas & 3D Depth Views (Nano Banana 3)',
+      title: '8K 360° Room Panoramas & 3D Depth Views (Vertex AI)',
       desc: 'Interactive WebGL 360° equirectangular room orbiters upscaled to 4K/8K, paired with metric depth maps for 3D parallax and cross-angle N/E/S/W grounding — no LiDAR rig required.',
     },
     {
       title: 'Pixel-Locked Mask Staging, Redesigns & Additions',
-      desc: 'Swap furniture, cabinetry, or finishes using Nano Banana 3 hard-mask editing while locking walls, windows, and 360° seams untouched — with Before/After Compare and structural add-ons (+Wine Bar, +Pool, +ADU).',
+      desc: 'Swap furniture, cabinetry, or finishes using Vertex AI Gemini hard-mask editing while locking walls, windows, and 360° seams untouched — with Before/After Compare and structural add-ons (+Wine Bar, +Pool, +ADU).',
     },
     {
       title: 'Live Events & Buyer Lifestyle Matching',
@@ -937,7 +937,7 @@ export const PRICING_EXTRAS_COPY = {
 export const TRUST_EXTRAS_COPY = {
   disclosureSubtitle:
     'Client photos, voices & stories never train shared AI · EXIF GPS stripped · 1-click purge',
-  infraLabel: 'SaaS Cloud & AI Infrastructure:',
+  infraLabel: 'Built on Google Cloud & Vertex AI:',
   requestPreLaunchAccess: 'Request Pre-Launch Access',
 } as const
 
@@ -970,12 +970,12 @@ export const FOUNDER_SECTION_COPY = {
     },
   ],
   quote:
-    '“SceneFlow Studio is the commercial showcase for Google’s generative AI video capabilities. Our success directly validates Veo 3.1, Imagen 3, and Gemini 3.1 Pro as production-ready creative tools.”',
+    '“SceneFlow Studio is the commercial showcase for Google Cloud’s generative AI video capabilities—combining Veo 3.1, Imagen, and Gemini into one production-ready studio.”',
   attribution: '— Brian Anderson, Founder',
   podcastProofBadge: 'Live Founder Avatar Proof · Episode 01',
   podcastProofTitle: 'Watch Brian’s Digital Avatar Host the 15-Minute SceneFlow Podcast',
   podcastProofBody:
-    'See a consistent match of Brian’s likeness and voice across 90 modular 10-second cuts (native studio Avatar shots + Google Flow B-roll + cloned narration) alongside its 50-second YouTube Shorts promo.',
+    'See a consistent match of Brian’s likeness and voice across 90 modular 10-second cuts (native studio Avatar shots + Vertex AI B-roll + cloned narration) alongside its 50-second YouTube Shorts promo.',
   podcastProofCta: 'Watch 15-Min Episode & 50s Short',
   podcastYoutubeCta: 'SceneFlow YouTube Channel',
 } as const
@@ -1268,7 +1268,7 @@ export const SOLUTION_PAGES_COPY = {
           title: 'Showrunner Cut',
           split: '50 / 35 / 15',
           views: '100K–300K+ views/ep',
-          summary: 'Flagship Asian Boss / commentary ratio: 30m real host + 21m Express 4K illustrations + 9m Full Motion cold open & chapter turns.',
+          summary: 'Flagship investigative commentary ratio: 30m real host + 21m Express 4K illustrations + 9m Full Motion cold open & chapter turns.',
         },
         all_digital_4k: {
           title: 'All-Digital 4K Doc',
@@ -1388,7 +1388,7 @@ export const SOLUTION_PAGES_COPY = {
           {
             badge: 'Audience Credibility',
             title: 'Stylized 4K Editorial Art Where Real Cameras Can’t Shoot',
-            body: 'Channels like Asian Boss win on authentic real-world voices. Use SceneFlow’s 50% visual layer for historical context, cultural explainers, economic metaphors, and anonymized stories—matching your studio tone cleanly without deceptive photorealistic “fake street footage.”',
+            body: 'Top investigative and commentary channels win on authentic real-world voices. Use SceneFlow’s 50% visual layer for historical context, cultural explainers, economic metaphors, and anonymized stories—matching your studio tone cleanly without deceptive photorealistic “fake street footage.”',
           },
           {
             badge: 'YouTube Monetization & QA',
@@ -1432,7 +1432,7 @@ export const SOLUTION_PAGES_COPY = {
             advantage: '2×–4× global Smart TV reach',
           },
         ],
-        totalTraditional: '$1,800–$4,200+ · 5–10 Days',
+        totalTraditional: '$3,300–$8,200+ · 5–10 Days',
         totalSceneflow: '~$102 (Showrunner Cut) · 2–6 Hours',
       },
     },
@@ -1557,7 +1557,7 @@ export const DESKTOP_STUDIO_SPOTLIGHT_COPY = {
       id: 'teleprompter',
       title: '1 Real Photo → Zero-Retake 2K Host Video',
       description:
-        'Skip camera fatigue: relight 1 real 2K photo in your studio set and drive Kling Avatar (up to 5 mins) or 10s Bookend F2V + Lip-Sync using AI Voice, Cloned Voice, Dubs, or Voice-Only Mic.',
+        'Skip camera fatigue: relight 1 real 2K photo in your studio set and drive long-form AI Host Video or 4–15s Bookend F2V + Lip-Sync using AI Voice, Cloned Voice, Dubs, or Voice-Only Mic.',
     },
     {
       id: 'filters',
@@ -1579,15 +1579,15 @@ export const CREATOR_AUTOMATION_SPOTLIGHT_COPY = {
   headlineLead: 'Automate the 80% of Creator Work After Filming —',
   headlineAccent: 'Without Looking Like AI.',
   subtitle:
-    'Filming is only 15% of growing a channel. SceneFlow automates click-worthy YouTube thumbnails, 3-camera studio angles, retention pacing, rough-cut silence removal, kinetic captions, -14/-16 LUFS audio mastering, 9:16 Shorts, and 10-language dubs—crafted to look like a real production team.',
+    'Filming is only 15% of growing a channel. SceneFlow automates click-worthy YouTube thumbnails, 3-camera studio angles, retention pacing, rough-cut silence removal, kinetic captions, -14/-16 LUFS audio mastering, 9:16 Shorts, and 70+ language dubs—crafted to look like a real production team.',
   workflowSteps: [
     '1 Real 2K Photo or Live Take',
     'Auto Rough-Cut & 3-Cam Pacing',
     'Kinetic Captions & -14/-16 LUFS Audio',
-    '2K Thumbnails, 9:16 Shorts & 10-Lang Launch',
+    '2K Thumbnails, 9:16 Shorts & Global Launch',
   ],
   workflowStrip:
-    '1 Real 2K Photo or Live Take · Auto Rough-Cut & 3-Cam Pacing · Kinetic Captions & Broadcast Audio · 2K Thumbnails, 9:16 Shorts & 10-Language Launch',
+    '1 Real 2K Photo or Live Take · Auto Rough-Cut & 3-Cam Pacing · Kinetic Captions & Broadcast Audio · 2K Thumbnails, 9:16 Shorts & Multi-Language Launch',
   visualProof: {
     eyebrow: 'See the Difference in 2 Seconds',
     badLabel: 'Typical AI Thumbnail Tools',
@@ -1672,10 +1672,10 @@ export const CREATOR_AUTOMATION_SPOTLIGHT_COPY = {
       id: 'globalAutopilot',
       number: '07',
       category: 'growth',
-      title: '10-Language Global Channel Autopilot',
+      title: 'Multi-Language Global Channel Autopilot',
       tag: 'Native-Script Thumbnails',
       description:
-        'Batch-adapt titles, timestamped chapters, tags, and native-script vector thumbnails (Spanish, Japanese, Hindi, Arabic, French & more with zero garbled letters) plus lip-synced host dubs.',
+        'Batch-adapt titles, timestamped chapters, tags, and native-script vector thumbnails across global markets (Spanish, Japanese, Hindi, Arabic, French & more with zero garbled letters) plus 70+ language host dubs.',
     },
     {
       id: 'brandKit',
@@ -1725,7 +1725,7 @@ export const HOST_AVATAR_SPOTLIGHT_COPY = {
     playFullCta: 'Watch Full Founder Avatar Episode ({duration})',
     hostCaption: 'Hosted by Brian Anderson (Founder) · Consistent Face & Voice · 10s Cuts',
     xrayAvatarLabel: '10s AVATAR · Native Studio Audio',
-    xrayBrollLabel: '10s FLOW B-ROLL · Matched Cloned Voice',
+    xrayBrollLabel: '10s VERTEX B-ROLL · Matched Cloned Voice',
     scrubberAria: 'Podcast chapter timeline scrubber',
     prevChapter: 'Previous chapter',
     nextChapter: 'Next chapter',
@@ -1743,7 +1743,7 @@ export const HOST_AVATAR_SPOTLIGHT_COPY = {
     playPromoCta: 'Play 50s Promo',
     switchToFullCta: 'Watch Full Episode ({duration})',
     statAvatarCuts: '{count} × 10s Native Avatar Cuts',
-    statBrollCuts: '{count} × 10s Flow B-Roll + Cloned VO',
+    statBrollCuts: '{count} × 10s Vertex AI B-Roll + Cloned VO',
     statMusicBed: '4 Unified 108 BPM Stems (D minor / F major)',
     formatDeliveryNote: '7-Language Cloned Voice · WebM (VP9) + MP4 · CDN',
   },

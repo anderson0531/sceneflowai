@@ -92,7 +92,7 @@ export function IndieCreatorMonetizationSection() {
             <div className="inline-flex items-center gap-2 rounded-lg border border-indigo-400/35 bg-indigo-500/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-indigo-200">
               <Tv className="h-3.5 w-3.5 text-indigo-300" aria-hidden />
               {/* Path 1 · Social Media &amp; Smart TV Monetization · With Automation */}
-              <span>{tr('eyebrow', 'Path 1 · Social Media & Smart TV Monetization · With Automation')}</span>
+              <span>{tr('eyebrow', 'Social Media & Smart TV Monetization · With Automation')}</span>
             </div>
             <h2 className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
               {tr('titleLead', 'Automate Cinematic, Documentary & Podcast Series.')}{' '}
@@ -122,7 +122,7 @@ export function IndieCreatorMonetizationSection() {
                   {tr('smartTvCaption', '30–60 Min Living-Room Smart TV Format')}
                 </span>
                 <span className="rounded-md border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-emerald-200">
-                  {tr('smartTvBadge', '100x Shorts RPM')}
+                  {tr('smartTvBadge', 'High-RPM Long-Form')}
                 </span>
               </div>
             </div>
@@ -202,7 +202,7 @@ export function IndieCreatorMonetizationSection() {
             <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">
               {tr(
                 'lanes.scifi.body',
-                'Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Route dialogue continuity to Veo 3.1 and kinetic action to Kling—then trigger Hour-1 YouTube Hype alerts.'
+                'Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Render continuity-locked dialogue and kinetic action on Google Cloud Vertex AI (Veo 3.1)—then trigger Hour-1 YouTube Hype alerts.'
               )}
             </p>
           </div>
@@ -345,7 +345,7 @@ export function IndieCreatorMonetizationSection() {
               <p className="text-xs sm:text-sm leading-relaxed text-slate-200">
                 {tr(
                   'safeguardBody',
-                  'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid Veo/Kling motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.'
+                  'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid 4K Express + Veo 3.1 motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.'
                 )}
               </p>
               <div className="hidden sm:flex flex-wrap gap-3 pt-1 text-xs text-slate-300">

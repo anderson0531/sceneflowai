@@ -315,10 +315,10 @@ describe('8-Pillar SceneFlow Creator Automation Suite', () => {
     const shotsSrc = readRepoFile('src/config/landing/keyFeatureScreenshots.ts')
     const enJson = JSON.parse(readRepoFile('messages/en.json')) as Record<string, any>
 
-    expect(landingSrc).toContain('CreatorAutomationSuiteSpotlight')
-    expect(landingSrc).toContain('DesktopCameraStudioSpotlightStrip')
-    expect(landingSrc).toContain("trAct('howItWorks.quickLinks.recordingStudio'")
-    expect(landingSrc).toContain("trAct('howItWorks.quickLinks.creatorAutomation'")
+    expect(landingSrc).not.toContain('<CreatorAutomationSuiteSpotlight')
+    expect(landingSrc).not.toContain('<DesktopCameraStudioSpotlightStrip')
+    expect(creatorsSrc).toContain('DesktopCameraStudioSpotlightStrip')
+    expect(creatorsSrc).toContain('CreatorAutomationSuiteSpotlight')
     expect(heroSrc).toContain('hero-primary-cta-row')
     expect(heroSrc).not.toContain('initial={{ opacity: 0')
     expect(heroSrc).toContain('rtl:rotate-180')

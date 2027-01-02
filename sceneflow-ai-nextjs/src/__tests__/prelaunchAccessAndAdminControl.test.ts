@@ -144,8 +144,10 @@ describe('Pre-Launch Access Flag & Tier Presets', () => {
 
   it('maps tier presets to accurate default credits and durations', () => {
     expect(getDefaultCreditsForTier('explorer')).toBe(750)
-    expect(getDefaultCreditsForTier('starter')).toBe(4500)
-    expect(getDefaultCreditsForTier('pro')).toBe(10000)
+    expect(getDefaultCreditsForTier('express')).toBe(1000)
+    expect(getDefaultCreditsForTier('starter')).toBe(1500)
+    expect(getDefaultCreditsForTier('pro')).toBe(3500)
+    expect(getDefaultCreditsForTier('studio')).toBe(12000)
     expect(getDefaultCreditsForTier('founding_operator')).toBe(18000)
     expect(getDefaultDurationDaysForTier('founding_operator')).toBe(90)
     expect(getPrelaunchTierPreset('founding_operator').dbTierName).toBe('pro')

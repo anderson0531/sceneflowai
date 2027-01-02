@@ -57,14 +57,14 @@ const TOUR_AUDIO_SAMPLES = [
 const PILLARS = [
   {
     icon: Compass,
-    title: '8K 360° Room Panoramas & 3D Depth Views (Nano Banana 3)',
+    title: '8K 360° Room Panoramas & 3D Depth Views (Vertex AI)',
     desc: 'Interactive WebGL 360° equirectangular room orbiters upscaled to 4K/8K, paired with metric depth maps for 3D parallax and cross-angle N/E/S/W grounding — no LiDAR rig required.',
     accent: 'text-cyan-400',
   },
   {
     icon: Sparkles,
     title: 'Pixel-Locked Mask Staging, Redesigns & Additions',
-    desc: 'Swap furniture, cabinetry, or finishes using Nano Banana 3 hard-mask editing while locking walls, windows, and 360° seams untouched — with Before/After Compare and structural add-ons (+Wine Bar, +Pool, +ADU).',
+    desc: 'Swap furniture, cabinetry, or finishes using Vertex AI Gemini hard-mask editing while locking walls, windows, and 360° seams untouched — with Before/After Compare and structural add-ons (+Wine Bar, +Pool, +ADU).',
     accent: 'text-emerald-400',
   },
   {
@@ -165,7 +165,7 @@ export function ImmersiveTourSpotlightSection() {
                 {tr('eyebrowPrimary', 'Optional Real Estate Add-On · SceneFlow Immersive Tour™')}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
-                {tr('eyebrowSecondary', 'Powered by Nano Banana 3 · 8K 360° & 3D Depth')}
+                {tr('eyebrowSecondary', 'Powered by Vertex AI · 8K 360° & 3D Depth')}
               </span>
             </div>
 
@@ -286,7 +286,7 @@ export function ImmersiveTourSpotlightSection() {
                     enableWheelZoom={false}
                     hintText={tr(
                       'viewerHint360',
-                      'Drag to look around 360° · Nano Banana 3 · Use + / − to zoom'
+                      'Drag to look around 360° · Vertex AI 8K · Use + / − to zoom'
                     )}
                   />
                 </div>
@@ -301,7 +301,7 @@ export function ImmersiveTourSpotlightSection() {
                     <p className="text-xs text-slate-300 leading-snug">
                       {tr(
                         'panoCaptionDesc',
-                        'Grounded in N/E/S/W listing plates via Nano Banana 3 — zero LiDAR rig required.'
+                        'Grounded in N/E/S/W listing plates via Vertex AI — zero LiDAR rig required.'
                       )}
                     </p>
                   </div>

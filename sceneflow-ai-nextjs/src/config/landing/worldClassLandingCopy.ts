@@ -206,22 +206,22 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
     stressTestOnBadge: 'ON',
     stressTestOffBadge: 'OFF',
     stressTestActiveNote:
-      'Conservative ramp-up active: +60% beginner PM hours, +30% extra retake compute buffer, and $149/mo Operator Pro membership (includes 10,000 base credits/mo + 150 GB Vault).',
+      'Conservative ramp-up active: +60% beginner PM hours, +30% extra retake compute buffer, and $149/mo Operator Pro membership (includes 3,500 starter credits/mo + 150 GB Vault + 1.35× wholesale compute).',
     proPlanLineLabel: 'Pro plan ($149/mo) + extra compute',
-    proPlanCreditsIncludedNote: ' (10k cr incl.)',
+    proPlanCreditsIncludedNote: ' (3,500 cr incl.)',
     perProjectProfitLabel: 'Service profit / project',
     traditionalMarketLabel: 'Typical market rate',
     typicalFeeLabel: 'Your client price',
     fullyLoadedCostLabel: 'Delivery cost / project',
     costBreakdownSubLabel: 'Credits + PM time',
     estComputeLabel: 'Compute (incl. 20% retake buffer)',
-    activeHandsOnLabel: 'Operator / PM time (@$50/hr)',
+    activeHandsOnLabel: 'Operator / PM time ($35–$50/hr)',
     monthlyGrossLabel: 'Est. Monthly Client Billing',
     monthlyNetLabel: 'Est. Monthly Service Profit (after compute & PM time)',
     perMonthSuffix: '/ mo',
     marginBadgeSuffix: 'service margin',
     disclaimer:
-      'Scope-matched delivery cost includes SceneFlow compute ($0.01/credit add-on rate with 20% retake buffer) plus operator/PM time valued at $50/hr. Toggle Stress-Test above to include beginner ramp-up time and Pro ($149/mo) membership; excludes local sales/marketing.',
+      'Scope-matched delivery cost includes SceneFlow compute ($0.01/credit wholesale top-up rate with 20% retake buffer) plus operator/PM time ($35/hr memoir · $50/hr commercial). Toggle Stress-Test above to include beginner ramp-up time and Pro ($149/mo) membership; excludes local sales/marketing.',
     launchBusinessCta: 'Build Your First Sample Film ($9)',
     launchBusinessSubnote:
       'Use the $9 Explorer test flight to produce a watermark-free portfolio sample for local partners—then upgrade to Pro ($149/mo) for 100% White-Label Client Portals.',
@@ -361,7 +361,7 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
           'Estate planners, senior living communities, funeral directors & milestone event planners (15–20% referral partner model)',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
         typicalRetailUsd: 349,
-        priceTiersUsd: [149, 349, 799],
+        priceTiersUsd: [149, 349, 699],
         tierScopeLabels: [
           'Express 4K Milestone Tribute (10–15 min / ~110 frames · Same-Day) + 1–2 min Trailer · Age-Locked Reenactments, Voices & Score',
           'Express 4K Feature Memoir (30–60 min / 180–360 frames · Same-Day, $299–$399) + Trailer · Multi-Chapter Family Biography',
@@ -590,7 +590,7 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
           'Switch Elara’s wardrobe per shot, direct camera framing by voice or text, blend multi-track dialogue/SFX/score in Production Mixer, and dispatch Production Agents.',
         serviceExampleTitle: 'Same-Day $149 Express 4K Cinema or Hybrid Full-Motion Upgrades',
         serviceExampleNote:
-          'Deliver a photorealistic panned 4K Narrated Cinema Film in hours (~$6 compute) or layer AI full-motion re-enactments for unphotographed memories—keeping a 12-minute full-motion memoir around ~$34 in compute.',
+          'Deliver a photorealistic panned 4K Narrated Cinema Film in hours (~$17 compute) or layer AI full-motion re-enactments for unphotographed memories—keeping a 5–15 min full-motion project around $43–$128 in compute.',
         callouts: [
           {
             label: 'Per-Shot Wardrobe & Voice/Typed Shot Director',
@@ -652,7 +652,7 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
         ],
         visuals: {
           topBadge: 'Frame-Accurate Notes · Zero-Login Client Link',
-          bottomBadge: '7 Studio UI Locales · 70+ In-Scene Language Streams',
+          bottomBadge: '14 Studio UI Locales · 70+ In-Scene Language Streams',
           thumbLabels: [
             'EN · Original Master',
             'ES / PT · Synced Dub',
@@ -673,7 +673,7 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
         badge: 'Flagship Client Service · $149–$1,250/Film',
         headline: 'Turn Family Interviews & Keepsake Photos into Heirloom Cinema',
         description:
-          'Capture a life story in any of 70+ film languages (French, Spanish, Japanese & more, inside a 7-language native portal UI), polish & de-age portraits in Character Selfie Studio from 1970s youth to modern day, dispatch autonomous Production Agents, run FlowDirector 1-click clip fixes, and deliver via a zero-login Screening Room link.',
+          'Capture a life story in any of 70+ film languages (French, Spanish, Japanese & more, inside a 14-language native portal UI), polish & de-age portraits in Character Selfie Studio from 1970s youth to modern day, dispatch autonomous Production Agents, run FlowDirector 1-click clip fixes, and deliver via a zero-login Screening Room link.',
         featureIcons: [
           'clientIntake',
           'selfieStudio',

@@ -181,9 +181,9 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
     stressTestOnBadge: '已开启',
     stressTestOffBadge: '未开启',
     stressTestActiveNote:
-      '保守模式已开启：计入 +60% 新手统筹工时、+30% 额外重生成算力缓冲，以及 $149/月 Operator Pro 订阅费（含每月 10,000 基础积分 + 150 GB 资产库）。',
+      '保守模式已开启：计入 +60% 新手统筹工时、+30% 额外重生成算力缓冲，以及 $149/月 Operator Pro 订阅费（含每月 3,500 基础积分 + 150 GB 资产库）。',
     proPlanLineLabel: 'Pro 订阅 ($149/月) + 超额算力',
-    proPlanCreditsIncludedNote: '（含 10k 基础积分）',
+    proPlanCreditsIncludedNote: '（含 3,500 基础积分）',
     perProjectProfitLabel: '单项目服务毛利',
     traditionalMarketLabel: '传统市场均价',
     typicalFeeLabel: '您的客户报价',
@@ -196,7 +196,7 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
     perMonthSuffix: '/ 月',
     marginBadgeSuffix: '服务利润率',
     disclaimer:
-      '按规格匹配的交付成本包含 SceneFlow 算力（$0.01/积分加购价，已含 20% 重生成缓冲）及按 $50/小时折算的统筹工时。开启上方保守压力测试可计入新手磨合期与 Pro ($149/月) 订阅费；不含本地获客开销。',
+      '按规格匹配的交付成本包含 SceneFlow 算力（$0.01/积分加购价，已含 20% 重生成缓冲）及按 $35–$50/小时折算的统筹工时。开启上方保守压力测试可计入新手磨合期与 Pro ($149/月) 订阅费；不含本地获客开销。',
     launchBusinessCta: '花 $9 制作您的首部样片',
     launchBusinessSubnote:
       '先用 $9 Explorer 制作无水印作品集样片拿去谈本地渠道合作 — 接单后升级至 Pro ($149/月) 解锁 100% 白标客户交付门户。',
@@ -336,7 +336,7 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
           '家族办公室/财富传承顾问、高端康养社区、纪念礼仪机构与寿宴策划师（15%–20% 渠道返佣模式）',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
         typicalRetailUsd: 349,
-        priceTiersUsd: [149, 349, 799],
+        priceTiersUsd: [149, 349, 699],
         tierScopeLabels: [
           '极速 4K 长片或分集剧集（最长 60 分钟 / 360 帧 · 当日交付）+ 1–3 分钟预告片 · 锁龄重现、配音与配乐',
           '30–60 分钟混合全动态人生纪录片或 4 集系列剧 · 多年龄时代重现 · 2 语种',
@@ -615,7 +615,7 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
         ],
         visuals: {
           topBadge: '逐帧时间戳批注 · 免登录客户审片链接',
-          bottomBadge: '7 种工作台原生语言 · 70+ 种场景同步译制流',
+          bottomBadge: '14 种工作台原生语言 · 70+ 种场景同步译制流',
           thumbLabels: [
             'EN · 原版 4K 母带',
             'ES / PT · 同步译制版',
@@ -748,7 +748,7 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
     badge: '工作流自动化与 39 项核心能力 · 7 语种配音动态演示',
     title: '自动化制片与专家视频质检，轻松统管 20+ 个并行项目',
     subtitle:
-      '每项能力现均配备清爽的 16:9 WebM 动态分镜演示与覆盖 70+ 影片语言（7 种门户界面）的完整演播室配音解说。了解白标门户、自拍影棚、FlowDirector 一键修片与全自动智能体矩阵。',
+      '每项能力现均配备清爽的 16:9 WebM 动态分镜演示与覆盖 70+ 影片语言（14 种门户界面）的完整演播室配音解说。了解白标门户、自拍影棚、FlowDirector 一键修片与全自动智能体矩阵。',
     expandCta: '探索全部 39 项配音核心能力',
     collapseCta: '收起工作室核心能力名录',
     automationEyebrow: '专为高产创作者与同时管理 20 个项目的视频服务商打造',
@@ -760,7 +760,7 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
     spotlightAgentsLabel: '全自动制片智能体矩阵',
     spotlightAgentsMeta: '替代 300+ 手动提示词 · 轻松扩展至 20 个并行项目',
     spotlightNarrated5kLabel: '39 项能力 · 配音动态演示',
-    spotlightNarrated5kMeta: '清爽 16:9 WebM 动态演示短片 + 覆盖全部 70+ 影片语言（7 种门户界面）的演播室解说',
+    spotlightNarrated5kMeta: '清爽 16:9 WebM 动态演示短片 + 覆盖全部 70+ 影片语言（14 种门户界面）的演播室解说',
   },
   academyStrip: {
     badge: '零学习门槛 · SceneFlow Studio Academy',

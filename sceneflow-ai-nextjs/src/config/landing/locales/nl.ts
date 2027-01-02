@@ -180,22 +180,22 @@ export const STUDIO_LANDING_COPY_NL: StudioLandingCopy = {
     stressTestOnBadge: 'AAN',
     stressTestOffBadge: 'UIT',
     stressTestActiveNote:
-      'Conservatieve opstart actief: +60% beginners-PM-uren, +30% extra heropname-rekenbuffer en $149/mnd Operator Pro-lidmaatschap (incl. 10.000 basiscredits/mnd + 150 GB Vault).',
+      'Conservatieve opstart actief: +60% beginners-PM-uren, +30% extra heropname-rekenbuffer en $149/mnd Operator Pro-lidmaatschap (incl. 3,500 basiscredits/mnd + 150 GB Vault).',
     proPlanLineLabel: 'Pro-plan ($149/mnd) + extra rekenkracht',
-    proPlanCreditsIncludedNote: ' (10k cr incl.)',
+    proPlanCreditsIncludedNote: ' (3,500 cr incl.)',
     perProjectProfitLabel: 'Servicewinst / project',
     traditionalMarketLabel: 'Gangbaar markttarief',
     typicalFeeLabel: 'Jouw klantprijs',
     fullyLoadedCostLabel: 'Leveringskosten / project',
     costBreakdownSubLabel: 'Credits + PM-tijd',
     estComputeLabel: 'Rekenkracht (incl. 20% heropnamebuffer)',
-    activeHandsOnLabel: 'Operator- / PM-tijd (@$50/uur)',
+    activeHandsOnLabel: 'Operator- / PM-tijd ($35–$50/uur)',
     monthlyGrossLabel: 'Gesch. Maandelijkse Omzet',
     monthlyNetLabel: 'Gesch. Maandelijkse Servicewinst (na rekenkracht & PM-tijd)',
     perMonthSuffix: '/ mnd',
     marginBadgeSuffix: 'servicemarge',
     disclaimer:
-      'Leveringskosten omvatten SceneFlow-rekenkracht ($0.01/credit add-ontarief met 20% heropnamebuffer) plus operator-/PM-tijd à $50/uur. Schakel de stresstest in voor opstarttijd en Pro ($149/mnd); exclusief lokale sales/marketing.',
+      'Leveringskosten omvatten SceneFlow-rekenkracht ($0.01/credit add-ontarief met 20% heropnamebuffer) plus operator-/PM-tijd à $35–$50/uur. Schakel de stresstest in voor opstarttijd en Pro ($149/mnd); exclusief lokale sales/marketing.',
     launchBusinessCta: 'Maak Je Eerste Voorbeeldfilm ($9)',
     launchBusinessSubnote:
       'Gebruik de $9 Explorer-proefvlucht voor een watermerkvrije portfoliofilm voor lokale partners — en upgrade naar Pro ($149/mnd) voor 100% White-Label Klantportalen.',
@@ -335,7 +335,7 @@ export const STUDIO_LANDING_COPY_NL: StudioLandingCopy = {
           'Vermogensplanners, woonzorgcentra, uitvaartbegeleiders & eventplanners (15–20% partnermodel)',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
         typicalRetailUsd: 349,
-        priceTiersUsd: [149, 349, 799],
+        priceTiersUsd: [149, 349, 699],
         tierScopeLabels: [
           'Express 4K Longform Speelfilm of Episodische Serie (tot 60 min / 360 frames · Zelfde dag) + 1–3 min Trailer · Leeftijdsvaste Reconstructies, Stemmen & Muziek',
           '30–60 min Hybride Full-Motion Levensdocumentaire of 4-Delige Serie · Multi-Leeftijd Tijdperkreconstructies · 2 Talen',
@@ -564,7 +564,7 @@ export const STUDIO_LANDING_COPY_NL: StudioLandingCopy = {
           'Wissel Elara’s kleding per shot, regisseer camerakaders per spraak of tekst, mix dialoog/SFX/muziek in Production Mixer en start de Production Agents.',
         serviceExampleTitle: 'Same-Day $149 Express 4K Cinema of Hybride Full-Motion Upgrades',
         serviceExampleNote:
-          'Lever binnen uren een ingesproken Express 4K Cinema-film (~$6 rekenkracht) of voeg AI full-motion reconstructies toe voor ongefotografeerde herinneringen — zodat een 12-minuten full-motion memoire rond ~$34 rekenkracht blijft.',
+          'Lever binnen uren een ingesproken Express 4K Cinema-film (~7 rekenkracht) of voeg AI full-motion reconstructies toe voor ongefotografeerde herinneringen — zodat een 12-minuten full-motion memoire rond $43–28 rekenkracht blijft.',
         callouts: [
           {
             label: 'Kleding per Shot & Spraak-/Tekst-Shot Director',
@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_NL: StudioLandingCopy = {
         badge: 'Multi-Aflevering IP · Vergrendelde Art Direction & Cast',
         headline: 'Run een Complete Showrunner-Bijbel van Aflevering 1 tot Seizoensfinale',
         description:
-          'Bouw een seizoensboog over meerdere afleveringen, bevries fotorealistische of gestileerde 3D-artdirection per aflevering, regisseer storyboard-beats en keyframes, en draai de geünificeerde Production Agent voor bioscoopwaardige 10s-clips met zelfherstellende Creative Kling AI F2V-fallback.',
+          'Bouw een seizoensboog over meerdere afleveringen, bevries fotorealistische of gestileerde 3D-artdirection per aflevering, regisseer storyboard-beats en keyframes, en draai de geünificeerde Production Agent voor bioscoopwaardige 10s-clips met zelfherstellende Vertex AI Veo 3.1-fallback.',
         featureIcons: [
           'newSeries',
           'seriesReview',

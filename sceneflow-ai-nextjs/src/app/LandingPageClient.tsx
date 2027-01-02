@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
 import { Header } from './components/Header'
 import { ImaginePossibilitiesHero } from '@/components/landing/ImaginePossibilitiesHero'
 import { AudiencePathwaysSection } from '@/components/landing/AudiencePathwaysSection'
-import { LandingActDivider } from '@/components/landing/LandingActDivider'
 import { LongformOrchestrationSpotlight } from '@/components/landing/LongformOrchestrationSpotlight'
 import { SeriesToPromoWalkthroughSection } from '@/components/landing/SeriesToPromoWalkthroughSection'
 import { HowItWorksThreeStepSection } from '@/components/landing/HowItWorksThreeStepSection'
@@ -18,9 +17,7 @@ import {
 import type { ProductionStageId } from '@/config/landing/sceneProductionLine'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
-import { DesktopCameraStudioSpotlightStrip } from '@/components/landing/DesktopCameraStudioSpotlightStrip'
 import { HostAvatarContinuitySpotlight } from '@/components/landing/HostAvatarContinuitySpotlight'
-import { CreatorAutomationSuiteSpotlight } from '@/components/landing/CreatorAutomationSuiteSpotlight'
 import { StudioAcademyGuaranteeStrip } from '@/components/landing/StudioAcademyGuaranteeStrip'
 import PricingCredits from '@/components/landing/PricingCredits'
 import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSection'
@@ -32,7 +29,6 @@ import { Footer } from './components/Footer'
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
 
 const FloatingCTA = dynamic(() => import('@/components/landing/FloatingCTA'), { ssr: false })
-const ExitIntentPopup = dynamic(() => import('@/components/landing/ExitIntentPopup'), { ssr: false })
 const PrelaunchAccessModal = dynamic(
   () => import('@/components/landing/PrelaunchAccessModal'),
   { ssr: false }
@@ -46,8 +42,6 @@ const STUDIO_DEEP_DIVE_HASHES = new Set([
 
 export default function LandingPageClient() {
   const locale = useLocale()
-  const tActs = useTranslations('landingActs')
-  const trAct = (key: string, fallback: string) => (tActs.has(key) ? tActs(key) : fallback)
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
   const [showStudioDeepDive, setShowStudioDeepDive] = useState(false)
   const [selectedPipelineStage, setSelectedPipelineStage] = useState<ProductionStageId>('prep')
@@ -95,12 +89,11 @@ export default function LandingPageClient() {
       <Header />
       <FloatingCTA />
       {prelaunchOnly ? <PrelaunchAccessModal /> : null}
-      {prelaunchOnly ? <ExitIntentPopup /> : null}
 
-      {/* ACT 0 · HERO — Full-Bleed 7-Genre Dubbed Showcase Flowing Directly Into Audience Focus Cards */}
+      {/* HERO — Full-Bleed 7-Genre Dubbed Showcase Flowing Directly Into Audience Focus Cards */}
       <ImaginePossibilitiesHero />
 
-      {/* ACT 1 · THREE SOLUTIONS GATEWAY — VSPs, Social Media Creators, Independent Filmmakers */}
+      {/* THREE SOLUTIONS GATEWAY — VSPs, Social Media Creators, Independent Filmmakers */}
       <div id="what-is-sceneflow" className="scroll-mt-24">
         <AudiencePathwaysSection />
       </div>
@@ -116,36 +109,14 @@ export default function LandingPageClient() {
         <span id="for-filmmakers" />
       </div>
 
-      {/* ACT 2 · PLAYABLE PROOF — 6 Formats Built on One Continuity Engine + Live 15-Min Founder Avatar Podcast Proof */}
+      {/* PLAYABLE PROOF — 6 Formats Built on One Continuity Engine + 15-Min Founder Avatar Podcast Proof */}
       <ProductionExamplesSection />
       <HostAvatarContinuitySpotlight context="home" />
 
-      {/* ACT 3 · HOW SCENEFLOW AUTOMATION WORKS — Longform 200-300 Shot Orchestration, Audience Resonance, Production Agent, Flow Director & Screening Room */}
-      <LandingActDivider
-        id="how-it-works"
-        actNumber={trAct('howItWorks.actNumber', 'How It Works')}
-        eyebrow={trAct('howItWorks.eyebrow', 'Longform Production Orchestration & Automation')}
-        headline={trAct(
-          'howItWorks.headline',
-          'Orchestrate 200–300 Shots Automatically — With Shot-by-Shot Director Control.'
-        )}
-        summary={trAct(
-          'howItWorks.summary',
-          'Move beyond one-off clip prompting. Manage full series, optimize concepts in Blueprint, validate pacing with Audience Resonance, run concurrent Production Agent waves, audit continuity in Flow Director, and review in Screening Room.'
-        )}
-        accent="violet"
-        showNvidiaBadge
-        quickLinks={[
-          { id: 'longform-orchestration', label: trAct('howItWorks.quickLinks.longformOrchestration', '200–300 Shot Orchestration') },
-          { id: 'how-it-works-steps', label: trAct('howItWorks.quickLinks.threeSteps', '3-Step Workflow') },
-          { id: 'full-walkthrough-proof', label: trAct('howItWorks.quickLinks.fullWalkthrough', 'Live Concept → Promo Proof') },
-          { id: 'desktop-camera-studio', label: trAct('howItWorks.quickLinks.recordingStudio', 'Recording & 2K Host') },
-          { id: 'host-avatar-continuity', label: trAct('howItWorks.quickLinks.hostAvatars', 'Founder Avatar Podcast (15m)') },
-          { id: 'creator-automation-suite', label: trAct('howItWorks.quickLinks.creatorAutomation', 'Creator Automation') },
-          { id: 'credit-pricing', label: trAct('howItWorks.quickLinks.creditPricing', 'Credit Pricing') },
-        ]}
-      />
-      <LongformOrchestrationSpotlight />
+      {/* HOW SCENEFLOW WORKS — Longform 200-300 Shot Orchestration, 3-Step Engine & Live Walkthrough Proof */}
+      <div id="how-it-works" className="scroll-mt-24 md:scroll-mt-28">
+        <LongformOrchestrationSpotlight />
+      </div>
       <HowItWorksThreeStepSection
         showDeepDive={showStudioDeepDive}
         onToggleDeepDive={() => setShowStudioDeepDive((prev) => !prev)}
@@ -167,16 +138,10 @@ export default function LandingPageClient() {
         </div>
       )}
 
-      {/* BUILT-IN DESKTOP CAMERA, TELEPROMPTER & 2K HOST STUDIO — 1080p WebGL Recording + Zero-Retake Host Plates */}
-      <DesktopCameraStudioSpotlightStrip />
-
-      {/* 8-PILLAR CREATOR AUTOMATION SUITE — Anti-Slop 2K Packaging Lab, 3-Cam Virtual Studio, Retention Director, Rough-Cut, Captions, 9:16 Shorts & Global Autopilot */}
-      <CreatorAutomationSuiteSpotlight />
-
-      {/* SCENEFLOW STUDIO ACADEMY — AI Help Assistant, Visual Screen Maps, 6 Tutorials, VSP Playbooks & Credit Calculator */}
+      {/* SCENEFLOW STUDIO ACADEMY — AI Help Assistant, Visual Screen Maps, 6 Tutorials & VSP Playbooks */}
       <StudioAcademyGuaranteeStrip />
 
-      {/* ACT 4 · UNBUNDLED PRICING, TRUST & ACTION */}
+      {/* UNBUNDLED PRICING, TRUST & ACTION */}
       <PricingCredits />
       <TrustSafeguardSection />
       <FinalCTA />

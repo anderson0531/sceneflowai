@@ -101,7 +101,7 @@ export const EXAMPLE_SERIES_INPUTS: readonly ExampleSeriesInput[] = [
     episode1Synopsis: {
       episodeLabel: 'The White City Current · Feature Episode (15 Chapters)',
       title: 'Phase Balance',
-      duration: '42 min (15 Illustrated Narrated Chapters · Blueprint Live Today)',
+      duration: '42 min (15 Illustrated Narrated Chapters · Interactive Blueprint)',
       logline:
         'During a Carrington-level solar storm over Chicago, a dissident high-voltage dispatcher and her blue-collar crew defy corporate executive orders to manually bridge emergency power to public trauma centers.',
       synopsis:

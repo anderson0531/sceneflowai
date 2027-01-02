@@ -181,22 +181,22 @@ export const STUDIO_LANDING_COPY_ES = {
     stressTestOnBadge: 'ACTIVO',
     stressTestOffBadge: 'INACTIVO',
     stressTestActiveNote:
-      'Modo conservador activo: +60% de tiempo PM inicial, +30% de margen extra en retomas y membresía Operator Pro de $149/mes (incluye 10,000 créditos base/mes + 150 GB Vault).',
+      'Modo conservador activo: +60% de tiempo PM inicial, +30% de margen extra en retomas y membresía Operator Pro de $149/mes (incluye 3,500 créditos base/mes + 150 GB Vault).',
     proPlanLineLabel: 'Plan Pro ($149/mes) + cómputo extra',
-    proPlanCreditsIncludedNote: ' (10k cr incl.)',
+    proPlanCreditsIncludedNote: ' (3,500 cr incl.)',
     perProjectProfitLabel: 'Ganancia del servicio / proyecto',
     traditionalMarketLabel: 'Tarifa tradicional del mercado',
     typicalFeeLabel: 'Tu precio al cliente',
     fullyLoadedCostLabel: 'Costo de entrega / proyecto',
     costBreakdownSubLabel: 'Créditos + tiempo PM',
     estComputeLabel: 'Cómputo (incl. 20% margen retomas)',
-    activeHandsOnLabel: 'Tiempo operador / PM (@$50/h)',
+    activeHandsOnLabel: 'Tiempo operador / PM ($35–$50/h)',
     monthlyGrossLabel: 'Facturación Mensual Estimada',
     monthlyNetLabel: 'Ganancia Mensual Est. del Servicio (tras cómputo y tiempo PM)',
     perMonthSuffix: '/ mes',
     marginBadgeSuffix: 'margen de servicio',
     disclaimer:
-      'El costo por alcance incluye cómputo en SceneFlow ($0.01/crédito con 20% de margen de retomas) más tiempo PM valorado a $50/h. Activa la Prueba Conservadora para incluir curva de aprendizaje y Plan Pro ($149/mes); excluye captación comercial.',
+      'El costo por alcance incluye cómputo en SceneFlow ($0.01/crédito con 20% de margen de retomas) más tiempo PM valorado a $35–$50/h. Activa la Prueba Conservadora para incluir curva de aprendizaje y Plan Pro ($149/mes); excluye captación comercial.',
     launchBusinessCta: 'Crea tu Primer Filme de Muestra ($9)',
     launchBusinessSubnote:
       'Usa el plan Explorer de $9 para producir un portafolio sin marca de agua para aliados locales — y sube a Pro ($149/mes) para activar Portales 100% de Marca Blanca.',
@@ -336,7 +336,7 @@ export const STUDIO_LANDING_COPY_ES = {
           'Planificadores patrimoniales, residencias sénior, directores funerarios y organizadores de eventos (comisión del 15–20%)',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
         typicalRetailUsd: 349,
-        priceTiersUsd: [149, 349, 799],
+        priceTiersUsd: [149, 349, 699],
         tierScopeLabels: [
           'Largometraje o Serie Express 4K (hasta 60 min / 360 fotogramas · Mismo día) + Tráiler 1–3 min · Recreaciones con Edad Fija, Voces y Música',
           'Documental de Vida Híbrido Full-Motion 30–60 min o Serie de 4 Episodios · Recreaciones de Época Multiedad · 2 Idiomas',
@@ -565,7 +565,7 @@ export const STUDIO_LANDING_COPY_ES = {
           'Cambia el vestuario de Elara por plano, dirige encuadres por voz o texto, mezcla diálogo/SFX/música en Production Mixer y lanza los Production Agents.',
         serviceExampleTitle: 'Fotos Reales del Cliente + Recreaciones Cinematográficas',
         serviceExampleNote:
-          'Combina fotografías reales con efecto Ken Burns y recreaciones IA en 4K para recuerdos no fotografiados — manteniendo una memoria de 12 min en ~$34 de cómputo (y filmes legado de 20 min en 4K bajo ~$75).',
+          'Combina fotografías reales con efecto Ken Burns y recreaciones IA en 4K para recuerdos no fotografiados — manteniendo una memoria de 12 min en $43–28 de cómputo (y filmes legado de 20 min en 4K bajo ~$75).',
         callouts: [
           {
             label: 'Vestuario por Plano y Shot Director por Voz/Texto',
@@ -627,7 +627,7 @@ export const STUDIO_LANDING_COPY_ES = {
         ],
         visuals: {
           topBadge: 'Notas con Código de Tiempo · Enlace para Clientes Sin Registro',
-          bottomBadge: '7 Idiomas de Interfaz · Más de 70 Canales de Doblaje en Escena',
+          bottomBadge: '14 Idiomas de Interfaz · Más de 70 Canales de Doblaje en Escena',
           thumbLabels: [
             'EN · Máster Original',
             'ES / PT · Doblaje Sincronizado',
@@ -757,10 +757,10 @@ export const STUDIO_LANDING_COPY_ES = {
     ],
   },
   directoryDrawer: {
-    badge: 'Automatización y 39 Capacidades · Corte Cine 4Ks WebM Narrados en 7 Idiomas',
+    badge: 'Automatización y 39 Capacidades · Corte Cine 4Ks WebM Narrados en 14 Idiomas',
     title: 'Automatiza Producción y Control de Calidad en 20+ Proyectos Simultáneos',
     subtitle:
-      'Cada herramienta incluye ahora un película de cine WebM limpio con narración completa de estudio en 70+ idiomas de filme (interfaz en 7 idiomas). Descubre los Portales Marca Blanca, el Estudio de Selfies, FlowDirector en 1 clic y los agentes autónomos.',
+      'Cada herramienta incluye ahora un película de cine WebM limpio con narración completa de estudio en 70+ idiomas de filme (interfaz en 14 idiomas). Descubre los Portales Marca Blanca, el Estudio de Selfies, FlowDirector en 1 clic y los agentes autónomos.',
     expandCta: 'Explorar 39 Capacidades Narradas',
     collapseCta: 'Ocultar Directorio de Capacidades',
     automationEyebrow: 'Diseñado para Creadores de Alto Volumen y Proveedores con 20 Proyectos',
@@ -772,13 +772,13 @@ export const STUDIO_LANDING_COPY_ES = {
     spotlightAgentsLabel: 'Agentes Autónomos de Producción',
     spotlightAgentsMeta: '300+ Prompts Automatizados · Escala a 20 Proyectos Activos',
     spotlightNarrated5kLabel: '39 Capacidades · Corte Cine 4Ks Narrados',
-    spotlightNarrated5kMeta: 'Videos Corte Cine 4K WebM 16:9 + Narración de Estudio en los 7 Idiomas',
+    spotlightNarrated5kMeta: 'Videos Corte Cine 4K WebM 16:9 + Narración de Estudio en los 14 Idiomas',
   },
   academyStrip: {
     badge: 'Curva de Aprendizaje Cero · SceneFlow Studio Academy',
     title: 'Domina Cada Flujo con un Asistente de Chat Inteligente, Mapas Visuales y Guías Interactivas.',
     subtitle:
-      'Pregunta al Asistente de Chat Inteligente cualquier duda sobre la plataforma o la producción—desde pasos prácticos hasta estrategia de producción—además de buscar en 13 guías, explorar Mapas Visuales de Pantalla con tours en 7 idiomas, completar 6 tutoriales interactivos, lanzar Playbooks para Creadores y VSP Marca Blanca y calcular presupuestos en la Calculadora Unificada de Créditos y Tours 360°.',
+      'Pregunta al Asistente de Chat Inteligente cualquier duda sobre la plataforma o la producción—desde pasos prácticos hasta estrategia de producción—además de buscar en 13 guías, explorar Mapas Visuales de Pantalla con tours en 14 idiomas, completar 6 tutoriales interactivos, lanzar Playbooks para Creadores y VSP Marca Blanca y calcular presupuestos en la Calculadora Unificada de Créditos y Tours 360°.',
     pills: [
       'Asistente de Chat Inteligente para cualquier consulta de plataforma o producción',
       '6 Tutoriales Interactivos y Mapas Visuales',

@@ -295,9 +295,9 @@ export const PRODUCTION_STAGE_EXTRA_FEATURES: readonly PlatformFeatureEntry[] = 
     icon: 'desktopCameraStudio',
     title: 'Desktop Camera, Floating PiP & 2K Host Studio',
     description:
-      'Built for podcast hosts, commentators, educators, and hybrid showrunners. Record zero-lag 1080p/30fps GPU WebGL Camera, Screen, or Floating PiP takes with off-thread AI segmentation, sharp Continuity Location sets, Adaptive Close-Up Unsharp Clarity, and 48 kHz Broadcast Voice DSP—or skip camera retakes altogether by animating 1 real 2K host photo across 3 Virtual Studio Camera Angles using Kling Avatar (2s–300s) or 10s Bookend F2V + Lip-Sync with any AI, Cloned, Dubbed, or Voice-Only Mic track.',
+      'Built for podcast hosts, commentators, educators, and hybrid showrunners. Record zero-lag 1080p/30fps GPU WebGL Camera, Screen, or Floating PiP takes with off-thread AI segmentation, sharp Continuity Location sets, Adaptive Close-Up Unsharp Clarity, and 48 kHz Broadcast Voice DSP—or skip camera retakes altogether by animating 1 real 2K host photo across 3 Virtual Studio Camera Angles using AI Host Studio Video (2s–300s) or 10s Bookend F2V + Lip-Sync with any AI, Cloned, Dubbed, or Voice-Only Mic track.',
     screenshot:
-      'Desktop Camera, Floating PiP & 2K Host Studio — 1080p GPU WebGL capture, Always-On-Top Floating PiP Dock, 3-Cam Virtual Studio, All 4 Voice Modes & Kling Avatar',
+      'Desktop Camera, Floating PiP & 2K Host Studio — 1080p GPU WebGL capture, Always-On-Top Floating PiP Dock, 3-Cam Virtual Studio, All 4 Voice Modes & AI Host Video',
     learnMore: {
       items: [
         {
@@ -308,12 +308,12 @@ export const PRODUCTION_STAGE_EXTRA_FEATURES: readonly PlatformFeatureEntry[] = 
         {
           title: 'Zero-Retake 2K Host Studio & Multi-Cam Virtual Studio (3 Angles)',
           description:
-            'Upload one real 2K photo, relight it cleanly inside any Continuity Studio Set via Nano Banana 3, or shoot a matched 3-Angle Virtual Studio Pack (Cam A Wide Desk 35mm, Cam B Tight Close-Up 85mm, Cam C 45° Side 50mm)—locked to identical lighting and wardrobe.',
+            'Upload one real 2K photo, relight it cleanly inside any Continuity Studio Set via Vertex AI Gemini, or shoot a matched 3-Angle Virtual Studio Pack (Cam A Wide Desk 35mm, Cam B Tight Close-Up 85mm, Cam C 45° Side 50mm)—locked to identical lighting and wardrobe.',
         },
         {
           title: 'All 4 Voice Modes (AI · Cloned · Dubbed · 48 kHz Voice-Only Mic)',
           description:
-            'Drive Kling Avatar (720p/1080p, 2s–300s), 10s Bookend F2V + Lip-Sync, or Existing Clip Re-Sync from Gemini AI Studio Voices, ElevenLabs/Google Cloned Voices, translated scene dubs, or a zero-camera 48 kHz Broadcast Mic recorder.',
+            'Drive AI Host Studio Video (720p/1080p, 2s–300s), 10s Bookend F2V + Lip-Sync, or Existing Clip Re-Sync from Gemini AI Studio Voices, Google/ElevenLabs Cloned Voices, translated scene dubs, or a zero-camera 48 kHz Broadcast Mic recorder.',
         },
         {
           title: 'Text-Based Rough-Cut Editor (1-Click Broadcast Polish)',
@@ -335,7 +335,7 @@ export const PRODUCTION_STAGE_EXTRA_FEATURES: readonly PlatformFeatureEntry[] = 
         {
           title: 'Anti-Slop 2K Packaging Lab & Real YouTube Feed Simulator',
           description:
-            'Separates Nano Banana 3 real-camera 2K photography (zero AI text, zero cartoon glow) from razor-sharp vector typography, complete with live Desktop & 148px Mobile YouTube Feed glance previews and Gemini Vision CTR + First-15s Hook grading.',
+            'Separates Vertex AI real-camera 2K photography (zero AI text, zero cartoon glow) from razor-sharp vector typography, complete with live Desktop & 148px Mobile YouTube Feed glance previews and Gemini Vision CTR + First-15s Hook grading.',
         },
         {
           title: 'Retention Pacing Director, Kinetic Captions & -14 / -16 LUFS Mastering',
@@ -589,15 +589,15 @@ export const EN_FEATURE_FRESHNESS_OVERRIDES: Record<
     },
   },
   continuity: {
-    title: 'The Continuity Library (Nano Banana 3 · 8K Master-to-Ref & Cutouts)',
+    title: 'The Continuity Library (Vertex AI · 8K Master-to-Ref & Cutouts)',
     description:
-      'Absolute visual and vocal consistency across your entire film or multi-season series. Track every asset with live green/amber/red readiness stoplights—combining locked Cast portraits, wardrobes & 1-click Character Spelling Unification, connected Location Set Versions, chronological Prop Variations, and Nano Banana 3 8K Master-to-Ref extraction (upscale one approved establishing plate to 8K and crop pixel-exact prop, wardrobe, or face plates at $0 extra AI cost, plus native RGBA cutouts).',
+      'Absolute visual and vocal consistency across your entire film or multi-season series. Track every asset with live green/amber/red readiness stoplights—combining locked Cast portraits, wardrobes & 1-click Character Spelling Unification, connected Location Set Versions, chronological Prop Variations, and Vertex AI 8K Master-to-Ref extraction (upscale one approved establishing plate to 8K and crop pixel-exact prop, wardrobe, or face plates at $0 extra AI cost, plus native RGBA cutouts).',
     learnMore: {
       items: [
         {
-          title: '8K Master Plate → Zoom & Crop Continuity References (Nano Banana 3)',
+          title: '8K Master Plate → Zoom & Crop Continuity References (Vertex AI)',
           description:
-            'Upscale a single approved establishing shot to 4K or 8K via Nano Banana 3, then drag-select and crop crisp 1080p–2K reference plates for props, signage, set corners, or faces—delivering 100% pixel-exact continuity instead of separate generations that drift.',
+            'Upscale a single approved establishing shot to 4K or 8K via Vertex AI, then drag-select and crop crisp 1080p–2K reference plates for props, signage, set corners, or faces—delivering 100% pixel-exact continuity instead of separate generations that drift.',
         },
         {
           title: 'Native Transparent RGBA Cutouts for Props & Wardrobe',
@@ -618,15 +618,15 @@ export const EN_FEATURE_FRESHNESS_OVERRIDES: Record<
     },
   },
   stillsWorkbench: {
-    title: 'Fullscreen Stills & Nano Banana 3 Edit Studio',
+    title: 'Fullscreen Stills & Vertex AI Edit Studio',
     description:
-      'Direct, refine, and upscale production keyframes without re-rolling the entire frame. Powered by Google Vertex AI Nano Banana 3, combine natural-language directing with pixel-locked Hard-Mask Inpainting (paint over a single prop, sign, hand, or wardrobe fix while locking all unmasked pixels), 8K direct upscaling with drag-to-crop reference extraction, and native RGBA cutouts.',
+      'Direct, refine, and upscale production keyframes without re-rolling the entire frame. Powered by Google Vertex AI Gemini & Imagen, combine natural-language directing with pixel-locked Hard-Mask Inpainting (paint over a single prop, sign, hand, or wardrobe fix while locking all unmasked pixels), 8K direct upscaling with drag-to-crop reference extraction, and native RGBA cutouts.',
     learnMore: {
       items: [
         {
-          title: 'Pixel-Locked Hard-Mask Inpainting (Nano Banana 3)',
+          title: 'Pixel-Locked Hard-Mask Inpainting (Vertex AI)',
           description:
-            'Paint directly over any localized continuity defect—a wrong prop, garbled monitor text, hand artifact, or wardrobe tweak—while Nano Banana 3 strictly locks all unmasked pixels, camera perspective, and lighting.',
+            'Paint directly over any localized continuity defect—a wrong prop, garbled monitor text, hand artifact, or wardrobe tweak—while Vertex AI strictly locks all unmasked pixels, camera perspective, and lighting.',
         },
         {
           title: 'Direct 4K / 8K Upscaling & Drag-to-Crop References',
@@ -641,7 +641,7 @@ export const EN_FEATURE_FRESHNESS_OVERRIDES: Record<
         {
           title: 'Selectable Spatial Thinking & Reference Correction',
           description:
-            'Leverage Nano Banana 3 spatial reasoning for complex multi-character blocking, straight architectural verticals, and 1-click per-character, prop, or location reference correction.',
+            'Leverage Vertex AI Gemini spatial reasoning for complex multi-character blocking, straight architectural verticals, and 1-click per-character, prop, or location reference correction.',
         },
       ],
     },

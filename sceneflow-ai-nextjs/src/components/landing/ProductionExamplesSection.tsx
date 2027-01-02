@@ -11,6 +11,8 @@ import {
 } from '@/components/landing/ProductionStyleCard'
 import { getProductionExampleMedia } from '@/config/landing/productionPipelineDemo'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
+import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
+import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
 import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 import { isPhoneHandset } from '@/lib/landing/phoneVideoFullscreen'
 
@@ -196,12 +198,12 @@ export default function ProductionExamplesSection() {
               <strong className="font-semibold text-white">
                 {tExtras.has('liveBannerLead')
                   ? tExtras('liveBannerLead')
-                  : '15-Chapter Blueprint Storyboard Player & Screening Room Live Today'}
+                  : 'Interactive 15-Chapter Blueprint Storyboard Player & Screening Room'}
               </strong>
               {' · '}
               {tExtras.has('liveBannerTail')
                 ? tExtras('liveBannerTail')
-                : 'Launch a live Shared Blueprint Player now; full-motion 4K masters scale on signoff.'}
+                : 'Inspect real multi-language storyboards and trailers below; full-motion 4K masters scale on signoff.'}
             </span>
           </div>
         </motion.div>
@@ -230,11 +232,19 @@ export default function ProductionExamplesSection() {
             <Button
               variant="outline"
               onClick={() => {
+                if (
+                  isPrelaunchAccessModeEnabled() &&
+                  openPrelaunchAccessModal({ tier: 'explorer', source: 'production-examples-footer' })
+                ) {
+                  return
+                }
                 window.location.href = getSignupUrlForTier('explorer')
               }}
               className="border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
             >
-              {localizeUsdText(t('cta'), locale)}
+              {isPrelaunchAccessModeEnabled()
+                ? 'Request Pre-Launch Access'
+                : localizeUsdText(t('cta'), locale)}
             </Button>
           </div>
         </motion.div>

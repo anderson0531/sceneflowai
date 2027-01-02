@@ -58,8 +58,7 @@ export function IndieStudiosVerticalPage() {
               documentaries, science deep-dives, and indie full movies earn{' '}
               <strong className="text-emerald-300">$1.50–$10+ RPM</strong>. Lock one cast and
               universe across 360+ shots in your <strong className="text-white">Continuity Vault</strong>,
-              route dialogue to <strong className="text-white">Veo 3.1</strong> + action to{' '}
-              <strong className="text-white">Kling</strong>, and keep{' '}
+              render dialogue and motion on <strong className="text-white">Google Cloud Vertex AI (Veo 3.1)</strong>, and keep{' '}
               <strong className="text-white">100% IP ownership</strong>.
             </p>
 
@@ -156,7 +155,7 @@ export function IndieStudiosVerticalPage() {
                   Built to Clear YouTube Monetization
                 </p>
                 <p className="text-xs leading-relaxed text-slate-300">
-                  Audience Resonance™ story QA + Continuity Vault locks + Hybrid Veo 3.1 / Kling
+                  Audience Resonance™ story QA + Continuity Vault locks + Vertex AI Veo 3.1
                   motion ensure original human-directed storytelling that passes YouTube&apos;s
                   Inauthentic Content Policy.
                 </p>

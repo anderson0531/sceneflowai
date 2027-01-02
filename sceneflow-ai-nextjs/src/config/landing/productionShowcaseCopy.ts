@@ -9,7 +9,7 @@ export const PRODUCTION_SHOWCASE_COPY = {
     'Experience multi-minute, character-locked stories with true in-scene language sync across 7 global languages — each structured as a complete production from Series Bible and Blueprint through Production Stage to the Screening Room.',
   subtitleTagline: 'Long-form productions. Not clips.',
   screeningRoomInstruction:
-    'Inspect live (1) Blueprint and (2) Screening Room reviewer links (15-chapter narrated storyboard, 4K stills & trailer live today; full-motion masters scale on signoff).',
+    'Inspect interactive (1) Blueprint and (2) Screening Room reviewer links (15-chapter narrated storyboard, 4K stills & 7-language trailer; full-motion masters scale on signoff).',
   trailerLabel: 'Trailer',
   watchLongform: 'Watch the longform',
   seriesDoor: 'Series Room',

@@ -1794,21 +1794,21 @@
       "stressTestToggleLabel": "Test prudent : Montée en charge Mois 1 + Offre Pro ($149/mois)",
       "stressTestOnBadge": "ACTIF",
       "stressTestOffBadge": "INACTIF",
-      "stressTestActiveNote": "Hypothèse prudente active : +60 % d’heures PM débutant, +30 % de marge calcul pour reprises et abonnement Operator Pro à $149/mois (inclut 10 000 crédits de base/mois + 150 Go de Vault).",
+      "stressTestActiveNote": "Hypothèse prudente active : +60 % d’heures PM débutant, +30 % de marge calcul pour reprises et abonnement Operator Pro à $149/mois (inclut 3,500 crédits de base/mois + 150 Go de Vault).",
       "proPlanLineLabel": "Offre Pro ($149/mois) + calcul supplémentaire",
-      "proPlanCreditsIncludedNote": " (10k cr incl.)",
+      "proPlanCreditsIncludedNote": " (3,500 cr incl.)",
       "perProjectProfitLabel": "Bénéfice service / projet",
       "traditionalMarketLabel": "Tarif marché habituel",
       "typicalFeeLabel": "Votre tarif client",
       "fullyLoadedCostLabel": "Coût de livraison / projet",
       "costBreakdownSubLabel": "Crédits + temps PM",
       "estComputeLabel": "Calcul (incl. 20 % marge reprises)",
-      "activeHandsOnLabel": "Temps opérateur / PM (@$50/h)",
+      "activeHandsOnLabel": "Temps opérateur / PM ($35–$50/h)",
       "monthlyGrossLabel": "Chiffre d’Affaires Mensuel Est.",
       "monthlyNetLabel": "Bénéfice Mensuel Est. (après calcul et temps PM)",
       "perMonthSuffix": "/ mois",
       "marginBadgeSuffix": "marge de service",
-      "disclaimer": "Le coût par périmètre inclut le calcul SceneFlow ($0.01/crédit avec 20 % de marge reprises) plus le temps opérateur/PM valorisé à $50/h. Activez le test prudent ci-dessus pour intégrer le temps de démarrage et l’abonnement Pro ($149/mois) ; hors prospection locale.",
+      "disclaimer": "Le coût par périmètre inclut le calcul SceneFlow ($0.01/crédit avec 20 % de marge reprises) plus le temps opérateur/PM valorisé à $35–$50/h. Activez le test prudent ci-dessus pour intégrer le temps de démarrage et l’abonnement Pro ($149/mois) ; hors prospection locale.",
       "launchBusinessCta": "Créer Votre Premier Film Démo ($9)",
       "launchBusinessSubnote": "Utilisez l’essai Explorer à $9 pour produire un film portfolio sans filigrane à présenter aux partenaires locaux — puis passez à Pro ($149/mois) pour activer les Portails Clients 100 % Marque Blanche.",
       "foundingCharterCta": "Vous lancez un studio client maintenant ? Voir la Charte Opérateur Fondateur (25 places)",
@@ -1927,7 +1927,7 @@
           "priceTiersUsd": [
             149,
             349,
-            799
+            699
           ],
           "tierScopeLabels": [
             "Long-Métrage ou Série Express 4K (jusqu’à 60 min / 360 images · Jour même) + Bande-annonce 1–3 min · Reconstitutions à Âge Verrouillé, Voix & Musique",
@@ -2080,7 +2080,7 @@
           ],
           "retailRangeLabel": "$199–$1,200",
           "estComputeUsd": 28,
-          "estOperatorUsd": 88,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "~1,75 h",
           "keyAdvantage": "Production en marque blanche pour agences web et pub locales — Films de Marque Express 4K à $199 le jour même (~$22 coût, ~89 % marge) ou packs Full-Motion à $650 avec découpes 9:16."
         }
@@ -2184,7 +2184,7 @@
           "creatorExampleTitle": "Scène 1 : Archive Vault Souterrain · 4K Anamorphique",
           "creatorExampleNote": "Changez la tenue d’Elara plan par plan, dirigez le cadrage à la voix ou au texte, mixez dialogues/SFX/musique dans Production Mixer et lancez les Production Agents.",
           "serviceExampleTitle": "Express 4K Cinema le Jour Même ($149) ou Passages Hybrides Full-Motion",
-          "serviceExampleNote": "Livrez un film Express 4K narré en quelques heures (~$6 de calcul) ou ajoutez des reconstitutions IA full-motion pour les souvenirs sans photo — en gardant une mémoire full-motion de 12 min autour de ~$34 de calcul.",
+          "serviceExampleNote": "Livrez un film Express 4K narré en quelques heures (~7 de calcul) ou ajoutez des reconstitutions IA full-motion pour les souvenirs sans photo — en gardant une mémoire full-motion de 12 min autour de $43–28 de calcul.",
           "callouts": [
             {
               "label": "Costumes par Plan & Shot Director par Voix/Texte",
@@ -2314,7 +2314,7 @@
           "tabLabel": "Séries Épisodiques & Animation Stylisée",
           "badge": "IP Multi-Épisodes · Direction Artistique & Cast Verrouillés",
           "headline": "Pilotez une Bible de Showrunner Complète de l’Épisode 1 au Final de Saison",
-          "description": "Construisez un arc saisonnier multi-épisodes, figez une direction artistique photoréaliste ou 3D stylisée sur chaque épisode, dirigez storyboards et images clés, et lancez le Production Agent unifié pour rendre des clips cinéma 10s avec repli auto-réparateur Creative Kling AI F2V.",
+          "description": "Construisez un arc saisonnier multi-épisodes, figez une direction artistique photoréaliste ou 3D stylisée sur chaque épisode, dirigez storyboards et images clés, et lancez le Production Agent unifié pour rendre des clips cinéma 10s avec repli auto-réparateur Vertex AI Veo 3.1.",
           "featureIcons": [
             "newSeries",
             "seriesReview",
@@ -2379,7 +2379,7 @@
     "academyStrip": {
       "badge": "Courbe d’Apprentissage Zéro · SceneFlow Studio Academy",
       "title": "Maîtrisez Chaque Flux avec un Assistant de Chat Intelligent, Cartes Visuelles & Guides.",
-      "subtitle": "Posez à l’Assistant de Chat Intelligent toute question sur la plateforme ou la production—du guide pratique étape par étape à la stratégie de production—parcourez 13 guides, explorez les Cartes Visuelles d’Écran avec visites en 7 langues, suivez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits & Visites 360°.",
+      "subtitle": "Posez à l’Assistant de Chat Intelligent toute question sur la plateforme ou la production—du guide pratique étape par étape à la stratégie de production—parcourez 13 guides, explorez les Cartes Visuelles d’Écran avec visites en 14 langues, suivez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits & Visites 360°.",
       "pills": [
         "Assistant de Chat Intelligent pour toute question plateforme ou production",
         "6 Tutoriels Interactifs & Cartes Visuelles",
@@ -2851,7 +2851,7 @@
             "title": "Version du showrunner",
             "split": "50 / 35 / 15",
             "views": "100 000 à plus de 300 000 vues par épisode",
-            "summary": "Ratio pour les vidéos phares d'Asian Boss : 30 min de présentateur en plateau + 21 min d'illustrations « Express 4K » + 9 min d'introduction (cold open) et de transitions entre chapitres en animation complète (Full Motion)."
+            "summary": "Ratio phare pour l’analyse et l’enquête : 30 min de présentateur réel + 21 min d’illustrations Express 4K + 9 min en Full Motion pour l’ouverture et les transitions de chapitres."
           },
           "all_digital_4k": {
             "title": "Documentaire 4K entièrement numérique",
@@ -2970,7 +2970,7 @@
             {
               "badge": "Crédibilité auprès du public",
               "title": "Visuels éditoriaux 4K stylisés, là où les caméras réelles ne peuvent pas filmer",
-              "body": "Des chaînes comme Asian Boss tirent leur succès de témoignages authentiques issus du monde réel. Utilisez la couche visuelle à 50 % de SceneFlow pour présenter des contextes historiques, des explications culturelles, des métaphores économiques et des récits anonymisés ; vous harmoniserez ainsi le tout avec le ton de votre studio, sans recourir à de trompeuses images de rue photoréalistes mais factices."
+              "body": "Les meilleures chaînes d’enquête et d’analyse séduisent grâce à des voix réelles et authentiques. Utilisez la couche visuelle à 50 % de SceneFlow pour le contexte historique, les explications culturelles, les métaphores économiques et les récits anonymisés — sans fausses images de rue trompeuses."
             },
             {
               "badge": "Monétisation et assurance qualité YouTube",
@@ -3013,7 +3013,7 @@
               "advantage": "Portée mondiale des téléviseurs connectés multipliée par 2 à 4"
             }
           ],
-          "totalTraditional": "1 800 $ – 4 200 $ et plus · 5 à 10 jours",
+          "totalTraditional": "3 300 $ – 8 200 $ et plus · 5 à 10 jours",
           "totalSceneflow": "~102 $ (Version du showrunner) · 2 à 6 heures"
         }
       },
@@ -3615,8 +3615,8 @@
         "phaseLabel": "1. Prépa",
         "tagline": "Extraction 8K de référence à partir du master, découpes RGBA et verrouillages JIT.",
         "headline": "Verrouillez les éléments constants. Zoomez sur les masters 8K pour obtenir des références sans dérive.",
-        "baselineTitle": "Matrice de référence à portée de scène (Nano Banana 3)",
-        "baselineSummary": "Combinez des éléments figés (casting, costumes, décors et accessoires) pré-rendus avec des recadrages « zoom-to-reference » issus du master 8K Nano Banana 3 et des découpes RGBA transparentes, permettant ainsi d'extraire des plans de détail d'une précision au pixel près à partir d'un master unique, plutôt que de générations distinctes sujettes à la dérive.",
+        "baselineTitle": "Matrice de référence à portée de scène (Vertex AI)",
+        "baselineSummary": "Combinez des éléments figés (casting, costumes, décors et accessoires) pré-rendus avec des recadrages « zoom-to-reference » issus du master 8K Vertex AI et des découpes RGBA transparentes, permettant ainsi d'extraire des plans de détail d'une précision au pixel près à partir d'un master unique, plutôt que de générations distinctes sujettes à la dérive.",
         "directorCommand": "Augmentez la résolution du plan d'ensemble validé de la chambre forte au format 8K, recadrez le panneau de commande calciné pour en faire un élément fixe (prop plate) et isolez la combinaison orange de Marcus, trempée par la neige, sous forme de découpe RGBA.",
         "directedOutcome": "L'identité fondamentale reste figée tandis que le master 8K génère des planches de référence pour les accessoires et les costumes, fidèles au pixel près, sans aucun coût de génération supplémentaire ni écrasement des scènes précédentes.",
         "deliverable": "Acteurs vérifiés, plaques d'accessoires/décors (recadrage 8K) et découpes RGBA",
@@ -3681,12 +3681,12 @@
       "stills": {
         "label": "Images fixes",
         "phaseLabel": "3. Visuels",
-        "tagline": "Nano Banana 3 : images clés, corrections de masques nets et mise à l'échelle 8K.",
+        "tagline": "Vertex AI : images clés, corrections de masques nets et mise à l'échelle 8K.",
         "headline": "Placez des images clés d'action en 4K/8K et peaufinez les moindres détails grâce à des masques calés sur les pixels.",
         "baselineTitle": "Images clés à continuité verrouillée et studio de masques rigides",
-        "baselineSummary": "Générez des images fixes d'action nettes, prêtes pour des montages cinéma 4K ou une prévisualisation de mouvement précise, puis peignez un masque rigide « Nano Banana 3 » pour retoucher un accessoire, un panneau ou une main, tout en préservant l'intégrité des pixels non masqués.",
+        "baselineSummary": "Générez des images fixes d'action nettes, prêtes pour des montages cinéma 4K ou une prévisualisation de mouvement précise, puis peignez un masque rigide « Vertex AI » pour retoucher un accessoire, un panneau ou une main, tout en préservant l'intégrité des pixels non masqués.",
         "directorCommand": "Appliquez un masque uniquement sur l'affichage de télémétrie en hauteur pour obtenir un texte net en vert phosphore et projetez les reflets de type « corona » sur le sol mouillé ; veillez à ce que les trois acteurs et le cadrage restent parfaitement calés au niveau du pixel.",
-        "directedOutcome": "Nano Banana 3 régénère uniquement la zone d'affichage masquée tout en préservant intégralement les visages des acteurs, les costumes et l'architecture de l'arrière-plan, pour une préparation optimale au mastering 4K/8K.",
+        "directedOutcome": "Vertex AI régénère uniquement la zone d'affichage masquée tout en préservant intégralement les visages des acteurs, les costumes et l'architecture de l'arrière-plan, pour une préparation optimale au mastering 4K/8K.",
         "deliverable": "Images fixes d'action 4K/8K validées (masques peaufinés et prêtes pour le master)",
         "nextStationLabel": "3. Visuels · Extraits",
         "badges": [
@@ -3876,12 +3876,12 @@
     "filterWhiteLabel": "Voie 2 : Studios Marque Blanche"
   },
   "indieMonetization": {
-    "eyebrow": "Voie 1 · Monétisation des réseaux sociaux et des Smart TV · Avec automatisation",
+    "eyebrow": "Monétisation des réseaux sociaux et des Smart TV · Avec automatisation",
     "titleLead": "Automatisez vos séries cinématographiques, documentaires et de podcasts.",
     "titleAccent": "Maîtrisez votre portée sur Smart TV et les réseaux sociaux.",
     "subtitle": "Le public privilégie de plus en plus les Smart TV du salon pour regarder des documentaires YouTube, des films indépendants et des séries de podcasts vidéo, plutôt que les applications de streaming traditionnelles. Établissez une bible de série unique, automatisez la production récurrente d'épisodes ainsi que le doublage MLA en plus de 70 langues, et cumulez cinq sources de revenus complémentaires issues des réseaux sociaux et du streaming.",
     "smartTvCaption": "Format de 30 à 60 minutes pour téléviseur connecté (salon)",
-    "smartTvBadge": "RPM des Shorts multiplié par 100",
+    "smartTvBadge": "Format long à RPM élevé",
     "mobileTabs": {
       "scifi": "Cinématographique",
       "docs": "Documentaire",
@@ -3892,7 +3892,7 @@
         "badge": "Voie 1 · Série Cinématographique",
         "metric": "IP « Hype » de 7 jours",
         "title": "Séries de science-fiction et dramatiques à univers partagé et longs métrages",
-        "body": "Figez la distribution, les lieux et le ton dans Series Room, automatisez les épisodes récurrents, puis préparez des montages de 45 à 60 minutes (format long métrage) pour une soirée télé. Acheminez la continuité des dialogues vers Veo 3.1 et les séquences d'action dynamique vers Kling, puis déclenchez les alertes « Hype » sur YouTube une heure avant la diffusion."
+        "body": "Verrouillez le casting, les décors et le ton dans Series Room, automatisez les épisodes récurrents et assemblez des films de 45 à 60 minutes pour la TV connectée. Générez dialogues cohérents et scènes d’action sur Google Cloud Vertex AI (Veo 3.1), puis déclenchez YouTube Hype."
       },
       "docs": {
         "badge": "Couloir 2 · Série documentaire",
@@ -3914,7 +3914,7 @@
       {
         "tag": "RPM de 1,50 $ à plus de 10 $",
         "title": "Publicités AdSense en milieu de vidéo pour Smart TV",
-        "detail": "Les documentaires, analyses scientifiques approfondies et films indépendants de 30 à 60 minutes (propices à un visionnage détendu) permettent d'intégrer 4 à plus de 6 coupures publicitaires et d'atteindre des CPM « TV » premium — soit un rendement 100 fois supérieur au RPM de 0,03 $ des Shorts."
+        "detail": "Les documentaires, analyses scientifiques et films indépendants de 30 à 60 minutes débloquent 4 à 6+ coupures mid-roll et des CPM TV premium, nettement supérieurs aux RPM des formats courts."
       },
       {
         "tag": "Portée mondiale multipliée par 2 à 4",
@@ -3938,7 +3938,7 @@
       }
     ],
     "safeguardBadge": "Conçu pour respecter la politique de YouTube sur les contenus inauthentiques et protéger le RPM publicitaire.",
-    "safeguardBody": "YouTube démonétise les clips génériques produits en masse par des prompts, mais récompense activement les films narratifs originaux réalisés par des humains. SceneFlow remplace six abonnements disparates par Audience Resonance™ : contrôle qualité narratif, sécurisation de la continuité (Continuity Vault), animation hybride Veo/Kling, synchronisation MLA pour plus de 70 langues et alertes de lancement « Hype » dès la première heure.",
+    "safeguardBody": "YouTube démonétise les clips génériques produits à la chaîne, mais valorise les films narratifs originaux dirigés par des humains. SceneFlow réunit Audience Resonance™, Continuity Vault, Google Cloud Vertex AI (Veo 3.1), clonage vocal et doublage en 70+ langues dans un seul studio.",
     "safeguardBullets": [
       "Véritable maintien de la continuité narrative (pas de simples extraits aléatoires)",
       "Déclencheurs d'e-mails intégrés pour la campagne « YouTube Hype » de 7 jours",
@@ -3956,28 +3956,28 @@
     "condoLiveCta": "Découvrez le condo à 185 000 $ en 360°",
     "memoirHubCta": "Mémoires vidéo",
     "indieStudiosHubCta": "Studios Indie & Brand",
-    "pathBadge": "Voie 2 · Studios clients en marque blanche",
+    "pathBadge": "Studios clients en marque blanche",
     "mobileStrip": {
       "blueprint": "Plan directeur",
       "express4k": "Express 4K 10–15 m",
       "fullMotion": "Fonctionnalité 4K hybride",
       "netSuffix": "net"
     },
-    "ladderDisclosureTitle": "Exemple de gamme d'offres clients (49 $ / 149 $ / 699 $ – à définir par vos soins) et calcul des marges",
-    "ladderDisclosureSubtitle": "Marge avant main-d'œuvre de 86 % à 92 % · 0 % de partage des revenus avec SceneFlow · contre un coût de plateforme de 149 $/mois (Pro) et 499 $/mois (Scale)",
-    "ladderEyebrow": "Exemples de tarifs clients que vous définissez (49 $ / 149 $ / 699 $) · Indépendants de la tarification SaaS de SceneFlow",
-    "ladderTitle": "Conservez une marge avant main-d'œuvre de 86 à 92 %, de la génération automatisée de plans jusqu'aux productions 4K conditionnées par devis.",
+    "ladderDisclosureTitle": "Exemple de gamme d'offres clients (29 $ / 149 $ / 699 $ – à définir par vos soins) et calcul des marges",
+    "ladderDisclosureSubtitle": "Marge avant main-d'œuvre de 83% à 89% · 0 % de partage des revenus avec SceneFlow · contre un coût de plateforme de 149 $/mois (Pro) et 499 $/mois (Scale)",
+    "ladderEyebrow": "Exemples de tarifs clients que vous définissez (29 $ / 149 $ / 699 $) · Indépendants de la tarification SaaS de SceneFlow",
+    "ladderTitle": "Conservez une marge avant main-d'œuvre de 83 à 89 %, de la génération automatisée de plans jusqu'aux productions 4K conditionnées par devis.",
     "zeroRevShare": "Partage des revenus SceneFlow de 0 %",
     "creditTiersLink": "Forfaits de la plateforme SceneFlow (149 $ Pro · 499 $ Scale) →",
     "tiers": [
       {
-        "price": "49 $",
+        "price": "29 $",
         "offer": "Plan automatisé + Validation de la ressemblance photographique",
         "badge": "Exemple de frais pour le client · Admission en autofinancement",
-        "compute": "~4 $ de ressources de calcul",
+        "compute": "~5 $ de ressources de calcul",
         "pm": "0 min PM (0 $)",
-        "profit": "+45 $ de bénéfice net",
-        "margin": "Marge d'environ 92 %",
+        "profit": "+24 $ de bénéfice net",
+        "margin": "Marge d'environ 83 %",
         "detail": "Prise en charge automatisée du client, storyboard narré en 15 chapitres, itération optionnelle pour la ressemblance photographique et vérification en réalité augmentée. Le processus s'arrête nettement à l'étape de la demande de devis, avant que vous n'engagiez un budget de rendu."
       },
       {
@@ -4059,7 +4059,7 @@
   },
   "immersiveTour": {
     "eyebrowPrimary": "Option immobilière · Visite immersive SceneFlow™",
-    "eyebrowSecondary": "Propulsé par Nano Banana 3 · 8K 360° et profondeur 3D",
+    "eyebrowSecondary": "Propulsé par Vertex AI · 8K 360° et profondeur 3D",
     "titleLead": "Valorisez vos offres immobilières grâce à",
     "titleAccent": "Visite immersive SceneFlow™",
     "subtitle": "Une option à forte marge pour les offres immobilières, offrant aux acheteurs une expérience interactive unique à 360°, en complément des vidéos promotionnelles et de la vidéo de visite complète du bien. Créez le contenu une seule fois via les outils de conception et de production, puis choisissez entre un format « images fixes + audio » (plus économique et disponible le jour même) ou une vidéo dynamique (survols 4K pilotés par un chef de projet, comparatifs avant/après rénovation, événements en direct et synchronisation d'agents multilingues) — le tout 100 % en marque blanche et intégrable sur n'importe quel site d'agence immobilière.",
@@ -4072,9 +4072,9 @@
     "roomKitchen": "Rénovation de cuisine de chef",
     "roomKitchenShort": "Cuisine de chef à 360°",
     "aerialLocationBadge": "Malibu, Californie · Survol à l'heure dorée",
-    "viewerHint360": "Faites glisser pour regarder à 360° · Nano Banana 3 · Utilisez + / − pour zoomer",
+    "viewerHint360": "Faites glisser pour regarder à 360° · Vertex AI · Utilisez + / − pour zoomer",
     "panoCaptionEyebrow": "742 Oceanfront Terrace · Malibu, CA · Orbiteur 360° équirectangulaire 8K",
-    "panoCaptionDesc": "Calage sur des plaques d'orientation N/E/S/O via le Nano Banana 3 — aucun équipement LiDAR requis.",
+    "panoCaptionDesc": "Calage sur des plaques d'orientation N/E/S/O via le Vertex AI — aucun équipement LiDAR requis.",
     "openFullTour": "Ouvrir la visite complète",
     "openPlayer": "Ouvrir le lecteur",
     "portalBadge": "Portail en direct · 9 espaces · 27 analyses approfondies · EN / ES / JA / TH",
@@ -4097,12 +4097,12 @@
     "packageDisclosureBadge": "4 modes",
     "pillars": [
       {
-        "title": "Panoramas de pièces à 360° en 8K et vues de profondeur 3D (Nano Banana 3)",
+        "title": "Panoramas de pièces à 360° en 8K et vues de profondeur 3D (Vertex AI)",
         "desc": "Vues orbitales interactives à 360° (format équirectangulaire) mises à l'échelle en 4K/8K, associées à des cartes de profondeur métriques pour la parallaxe 3D et le calage spatial (Nord/Est/Sud/Ouest) — sans nécessiter de dispositif LiDAR."
       },
       {
         "title": "Mise en place, refontes et ajouts de masques calés au pixel près",
-        "desc": "Remplacez le mobilier, les éléments de menuiserie ou les finitions grâce à l'édition par masquage précis de Nano Banana 3, tout en préservant les murs, les fenêtres et les raccords à 360° — avec une fonction de comparaison Avant/Après et des ajouts structurels (+bar à vin, +piscine, +unité d'habitation accessoire)."
+        "desc": "Remplacez le mobilier, les éléments de menuiserie ou les finitions grâce à l'édition par masquage précis de Vertex AI, tout en préservant les murs, les fenêtres et les raccords à 360° — avec une fonction de comparaison Avant/Après et des ajouts structurels (+bar à vin, +piscine, +unité d'habitation accessoire)."
       },
       {
         "title": "Événements en direct et mise en adéquation avec le mode de vie des acheteurs",
@@ -4286,7 +4286,7 @@
   },
   "trustExtras": {
     "disclosureSubtitle": "Les photos, voix et histoires des clients ne servent jamais à entraîner une IA partagée · Données GPS EXIF supprimées · Suppression en un clic",
-    "infraLabel": "Infrastructure SaaS Cloud et IA :",
+    "infraLabel": "Construit sur Google Cloud et Vertex AI :",
     "requestPreLaunchAccess": "Demander un accès avant le lancement"
   },
   "founderSection": {
@@ -4320,7 +4320,7 @@
     "attribution": "— Brian Anderson, fondateur",
     "podcastProofBadge": "Preuve Avatar du Fondateur · Épisode 01",
     "podcastProofTitle": "Regardez l’Avatar numérique de Brian animer le podcast SceneFlow de 15 minutes",
-    "podcastProofBody": "Vérifiez la fidélité constante du visage et de la voix de Brian sur 90 plans modulaires de 10 secondes (plans Avatar studio en audio natif + B-roll Google Flow + narration clonée), accompagnés de sa promo verticale de 50 secondes pour YouTube Shorts.",
+    "podcastProofBody": "Vérifiez la fidélité constante du visage et de la voix de Brian sur 90 plans modulaires de 10 secondes (plans Avatar studio en audio natif + B-roll Vertex AI + narration clonée), accompagnés de sa promo verticale de 50 secondes pour YouTube Shorts.",
     "podcastProofCta": "Voir l’épisode de 15 min et le Short 50 s",
     "podcastYoutubeCta": "Chaîne YouTube SceneFlow"
   },
@@ -6129,7 +6129,7 @@
     ],
     "vertexSection": {
       "title": "Pourquoi rechercher « SFTERM19 » sur Google ?",
-      "subtitle": "Le fossé technologique qui compte",
+      "subtitle": "Orchestration Google Cloud Vertex AI — Gemini, Imagen et Veo 3.1",
       "cards": [
         {
           "title": "Confidentialité des données",
@@ -6336,9 +6336,9 @@
     },
     "byok": {
       "title": "Apportez votre propre clé",
-      "badge": "Forfaits Pro et Studio",
-      "description": "Connectez vos propres clés API Google Vertex AI ou Kling sur les forfaits Pro et Studio pour une facturation directe par le fournisseur (avec des frais d'orchestration de plate-forme de 20 %), ou utilisez les crédits hébergés de SceneFlow pour profiter de nos tarifs modèles réduits en volume.",
-      "savingsHighlight": "Frais d'orchestration de 20 %",
+      "badge": "Operator Pro et Agency Scale",
+      "description": "Connectez vos propres identifiants Google Cloud Vertex AI sur Operator Pro (frais d’orchestration de 20 %) ou Agency Scale (15 %) pour une facturation cloud directe, ou utilisez le calcul hébergé au tarif gros de SceneFlow.",
+      "savingsHighlight": "Frais d’orchestration de 15 %–20 %",
       "benefits": [
         {
           "title": "Références, images fixes et extraits",
@@ -6346,7 +6346,7 @@
         },
         {
           "title": "Les tarifs hébergés peuvent être inférieurs.",
-          "description": "La tarification de la plateforme SceneFlow peut être inférieure à celle d'un compte personnel Vertex ou Kling."
+          "description": "Le calcul au tarif gros de SceneFlow (1,30×–1,35×) est souvent plus simple et plus économique que des quotas autogérés."
         },
         {
           "title": "Contrôle total",
@@ -6355,13 +6355,13 @@
       ],
       "supportedProviders": "Fournisseurs pris en charge",
       "vertexName": "Google Vertex AI",
-      "vertexDetail": "Références, images fixes et extraits Omni",
-      "elevenLabsName": "Kling",
-      "elevenLabsDetail": "Génération de clips lorsque votre clé est utilisée",
-      "savingsLabel": "Frais de 20 %",
+      "vertexDetail": "Générations Gemini, Imagen et Veo 3.1",
+      "elevenLabsName": "Google Cloud TTS & Voix",
+      "elevenLabsDetail": "Voix neuronales et doublage dans plus de 70 langues",
+      "savingsLabel": "Frais de 15 %–20 %",
       "onImagesVideo": "à partir de références, d'images fixes et d'extraits",
       "onVoiceover": "quand votre clé pilote la tâche",
-      "note": "Les frais de 20 % correspondent à des frais d'orchestration SceneFlow. Le fournisseur facture l'utilisation sur votre compte. La génération hébergée par SceneFlow peut s'avérer moins coûteuse que l'utilisation d'une clé personnelle."
+      "note": "Les frais de 20 % (Operator Pro) ou 15 % (Agency Scale) correspondent à l’orchestration SceneFlow ; la consommation cloud est facturée directement sur votre compte."
     },
     "creditTopUps": {
       "title": "Packs complémentaires de paiement à la mesure de la production pour les abonnés",
@@ -6498,7 +6498,7 @@
             "1,35× Tarif de gros pour le calcul (~20,70 $ par épisode de 15 min · ~65 $ par film Smart 4K de 50 min)",
             "1 500 crédits initiaux par mois inclus + recharges à 0,01 $ le crédit (valables 12 mois)",
             "Coffre-fort de continuité active de 100 Go + 2 licences d'équipe",
-            "Tous les modèles 4K Express et Full-Motion (Omni, Veo 3.1, Kling) + File d'attente prioritaire",
+            "Tous les modèles 4K Express et Full-Motion (Veo 3.1, Imagen & Vertex AI Video) + File d'attente prioritaire",
             "5 clones vocaux personnalisés et doublage en plus de 70 langues avec séparation des pistes audio",
             "Assistance prioritaire par e-mail"
           ]
@@ -6625,7 +6625,7 @@
     "taglineSub": "De l'idée à la vidéo publiée",
     "securePayments": "Paiements sécurisés traités par Whop, notre marchand attitré",
     "morLine": "Les paiements sécurisés, le calcul des taxes et la conformité sont gérés par Whop, notre marchand attitré, au nom de SceneFlow LLC.",
-    "copyright": "© 2026 SceneFlow Studio. Tous droits réservés.",
+    "copyright": "© 2027 SceneFlow Studio. Tous droits réservés.",
     "address": "SceneFlow LLC • 2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, États-Unis • Contact : support@sceneflowai.studio",
     "poweredBy": "Intelligence alimentée par Google · Orchestrée sur Google Cloud"
   },
@@ -6667,7 +6667,7 @@
       {
         "id": "teleprompter",
         "title": "1 photo réelle → Vidéo d'animateur 2K sans aucune reprise",
-        "description": "Évitez la fatigue liée au tournage : rééclairez une photo réelle en 2K dans votre décor de studio et animez un avatar Kling (jusqu'à 5 minutes) ou une séquence F2V de 10 secondes (début/fin) avec synchronisation labiale, en utilisant une voix générée par IA, une voix clonée, un doublage ou un enregistrement micro."
+        "description": "Évitez la fatigue face caméra : rééclairez une vraie photo 2K dans votre décor et générez des vidéos présentateur IA longue durée ou des plans Bookend F2V de 4–15 s avec synchronisation labiale via voix IA, voix clonée, doublage ou micro."
       },
       {
         "id": "filters",
@@ -6853,7 +6853,7 @@
       "playFullCta": "Regarder l’épisode Avatar complet ({duration})",
       "hostCaption": "Animé par Brian Anderson (Fondateur) · Visage et voix fidèles · Plans de 10 s",
       "xrayAvatarLabel": "AVATAR 10 s · Audio studio natif",
-      "xrayBrollLabel": "B-ROLL FLOW 10 s · Voix clonée assortie",
+      "xrayBrollLabel": "B-ROLL VERTEX 10 s · Voix clonée assortie",
       "scrubberAria": "Barre de chapitres du podcast",
       "prevChapter": "Chapitre précédent",
       "nextChapter": "Chapitre suivant",
@@ -6869,7 +6869,7 @@
       "playPromoCta": "Lire la promo 50 s",
       "switchToFullCta": "Voir l’épisode complet ({duration})",
       "statAvatarCuts": "{count} × plans Avatar natifs (10 s)",
-      "statBrollCuts": "{count} × B-Roll Flow + voix clonée (10 s)",
+      "statBrollCuts": "{count} × B-Roll Vertex AI + voix clonée (10 s)",
       "statMusicBed": "4 pistes unifiées 108 BPM (Ré mineur / Fa majeur)",
       "formatDeliveryNote": "Voix clonée en 7 langues · WebM (VP9) + MP4 · CDN",
       "multiLanguageBadge": "{count} langues · Voix clonée"

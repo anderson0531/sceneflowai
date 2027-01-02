@@ -1794,21 +1794,21 @@
       "stressTestToggleLabel": "Stresstest: Maand-1 Opstart + Pro-abonnement ($149/mnd)",
       "stressTestOnBadge": "AAN",
       "stressTestOffBadge": "UIT",
-      "stressTestActiveNote": "Conservatieve opstart actief: +60% beginners-PM-uren, +30% extra heropname-rekenbuffer en $149/mnd Operator Pro-lidmaatschap (incl. 10.000 basiscredits/mnd + 150 GB Vault).",
+      "stressTestActiveNote": "Conservatieve opstart actief: +60% beginners-PM-uren, +30% extra heropname-rekenbuffer en $149/mnd Operator Pro-lidmaatschap (incl. 3,500 basiscredits/mnd + 150 GB Vault).",
       "proPlanLineLabel": "Pro-plan ($149/mnd) + extra rekenkracht",
-      "proPlanCreditsIncludedNote": " (10k cr incl.)",
+      "proPlanCreditsIncludedNote": " (3,500 cr incl.)",
       "perProjectProfitLabel": "Servicewinst / project",
       "traditionalMarketLabel": "Gangbaar markttarief",
       "typicalFeeLabel": "Jouw klantprijs",
       "fullyLoadedCostLabel": "Leveringskosten / project",
       "costBreakdownSubLabel": "Credits + PM-tijd",
       "estComputeLabel": "Rekenkracht (incl. 20% heropnamebuffer)",
-      "activeHandsOnLabel": "Operator- / PM-tijd (@$50/uur)",
+      "activeHandsOnLabel": "Operator- / PM-tijd ($35–$50/uur)",
       "monthlyGrossLabel": "Gesch. Maandelijkse Omzet",
       "monthlyNetLabel": "Gesch. Maandelijkse Servicewinst (na rekenkracht & PM-tijd)",
       "perMonthSuffix": "/ mnd",
       "marginBadgeSuffix": "servicemarge",
-      "disclaimer": "Leveringskosten omvatten SceneFlow-rekenkracht ($0.01/credit add-ontarief met 20% heropnamebuffer) plus operator-/PM-tijd à $50/uur. Schakel de stresstest in voor opstarttijd en Pro ($149/mnd); exclusief lokale sales/marketing.",
+      "disclaimer": "Leveringskosten omvatten SceneFlow-rekenkracht ($0.01/credit add-ontarief met 20% heropnamebuffer) plus operator-/PM-tijd à $35–$50/uur. Schakel de stresstest in voor opstarttijd en Pro ($149/mnd); exclusief lokale sales/marketing.",
       "launchBusinessCta": "Maak Je Eerste Voorbeeldfilm ($9)",
       "launchBusinessSubnote": "Gebruik de $9 Explorer-proefvlucht voor een watermerkvrije portfoliofilm voor lokale partners — en upgrade naar Pro ($149/mnd) voor 100% White-Label Klantportalen.",
       "foundingCharterCta": "Nu een klantstudio starten? Bekijk het Founding Operator Charter (25 plaatsen)",
@@ -1927,7 +1927,7 @@
           "priceTiersUsd": [
             149,
             349,
-            799
+            699
           ],
           "tierScopeLabels": [
             "Express 4K Longform Speelfilm of Episodische Serie (tot 60 min / 360 frames · Zelfde dag) + 1–3 min Trailer · Leeftijdsvaste Reconstructies, Stemmen & Muziek",
@@ -2080,7 +2080,7 @@
           ],
           "retailRangeLabel": "$199–$1,200",
           "estComputeUsd": 28,
-          "estOperatorUsd": 88,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "~1,75 uur",
           "keyAdvantage": "White-label uitvoering voor lokale web- en advertentiebureaus — $199 Same-Day Express 4K Merkfilms (~$22 kosten, ~89% marge) of $650 Full-Motion pakketten met 9:16 social cutdowns."
         }
@@ -2184,7 +2184,7 @@
           "creatorExampleTitle": "Scène 1: Ondergrondse Archive Vault · Anamorfisch 4K",
           "creatorExampleNote": "Wissel Elara’s kleding per shot, regisseer camerakaders per spraak of tekst, mix dialoog/SFX/muziek in Production Mixer en start de Production Agents.",
           "serviceExampleTitle": "Same-Day $149 Express 4K Cinema of Hybride Full-Motion Upgrades",
-          "serviceExampleNote": "Lever binnen uren een ingesproken Express 4K Cinema-film (~$6 rekenkracht) of voeg AI full-motion reconstructies toe voor ongefotografeerde herinneringen — zodat een 12-minuten full-motion memoire rond ~$34 rekenkracht blijft.",
+          "serviceExampleNote": "Lever binnen uren een ingesproken Express 4K Cinema-film (~7 rekenkracht) of voeg AI full-motion reconstructies toe voor ongefotografeerde herinneringen — zodat een 12-minuten full-motion memoire rond $43–28 rekenkracht blijft.",
           "callouts": [
             {
               "label": "Kleding per Shot & Spraak-/Tekst-Shot Director",
@@ -2314,7 +2314,7 @@
           "tabLabel": "Episodische Series & Gestileerde Animatie",
           "badge": "Multi-Aflevering IP · Vergrendelde Art Direction & Cast",
           "headline": "Run een Complete Showrunner-Bijbel van Aflevering 1 tot Seizoensfinale",
-          "description": "Bouw een seizoensboog over meerdere afleveringen, bevries fotorealistische of gestileerde 3D-artdirection per aflevering, regisseer storyboard-beats en keyframes, en draai de geünificeerde Production Agent voor bioscoopwaardige 10s-clips met zelfherstellende Creative Kling AI F2V-fallback.",
+          "description": "Bouw een seizoensboog over meerdere afleveringen, bevries fotorealistische of gestileerde 3D-artdirection per aflevering, regisseer storyboard-beats en keyframes, en draai de geünificeerde Production Agent voor bioscoopwaardige 10s-clips met zelfherstellende Vertex AI Veo 3.1-fallback.",
           "featureIcons": [
             "newSeries",
             "seriesReview",
@@ -2851,7 +2851,7 @@
             "title": "Showrunner-versie",
             "split": "50 / 35 / 15",
             "views": "100.000–300.000+ weergaven per aflevering",
-            "summary": "Verhouding voor de belangrijkste Asian Boss-video's / commentaar: 30 min. echte presentator + 21 min. Express 4K-illustraties + 9 min. Full Motion 'cold open' en overgangen tussen hoofdstukken."
+            "summary": "Beproefde verhouding voor onderzoekscommentaar: 30 min echte host + 21 min Express 4K-illustraties + 9 min Full Motion voor cold open en hoofdstukovergangen."
           },
           "all_digital_4k": {
             "title": "Volledig digitale 4K-documentaire",
@@ -2970,7 +2970,7 @@
             {
               "badge": "Geloofwaardigheid bij het publiek",
               "title": "Gestileerde 4K-editorial-beelden van plekken waar echte camera's niet kunnen komen",
-              "body": "Kanalen zoals Asian Boss onderscheiden zich door authentieke stemmen uit de praktijk. Gebruik de 50%-visuele laag van SceneFlow voor historische context, culturele toelichtingen, economische metaforen en geanonimiseerde verhalen; dit sluit naadloos aan bij de toon van je studio, zonder misleidende, fotorealistische 'nepbeelden van straatscènes'."
+              "body": "Toonaangevende onderzoeks- en commentaarkanalen winnen met authentieke stemmen uit de echte wereld. Gebruik SceneFlows 50% visuele laag voor historische context, culturele duiding, economische metaforen en geanonimiseerde verhalen — zonder misleidende nep-straatbeelden."
             },
             {
               "badge": "YouTube-monetisering & QA",
@@ -3013,7 +3013,7 @@
               "advantage": "2 tot 4 keer zo groot wereldwijd bereik via smart-tv's"
             }
           ],
-          "totalTraditional": "$1.800–$4.200+ · 5–10 dagen",
+          "totalTraditional": "$3.300–$8.200+ · 5–10 dagen",
           "totalSceneflow": "~$102 (Showrunner-versie) · 2–6 uur"
         }
       },
@@ -3615,8 +3615,8 @@
         "phaseLabel": "1. Prep",
         "tagline": "Extractie van referentie uit 8K-master, RGBA-uitsneden & JIT-vergrendelingen.",
         "headline": "Zet vast wat constant blijft. Zoom in op 8K-masters voor referentiepunten zonder verloop.",
-        "baselineTitle": "Referentiematrix met scènebereik (Nano Banana 3)",
-        "baselineSummary": "Combineer vooraf gerenderde vastleggingen van cast, kostuums, locaties en rekwisieten met Nano Banana 3 8K-masteruitsneden (zoom-naar-referentie) en transparante RGBA-vrijstellingen, waarbij pixel-exacte detailopnamen uit één master worden gehaald in plaats van uit afzonderlijke generaties die onderling kunnen afwijken.",
+        "baselineTitle": "Referentiematrix met scènebereik (Vertex AI)",
+        "baselineSummary": "Combineer vooraf gerenderde vastleggingen van cast, kostuums, locaties en rekwisieten met Vertex AI 8K-masteruitsneden (zoom-naar-referentie) en transparante RGBA-vrijstellingen, waarbij pixel-exacte detailopnamen uit één master worden gehaald in plaats van uit afzonderlijke generaties die onderling kunnen afwijken.",
         "directorCommand": "Schaal onze goedgekeurde overzichtsshot van de kluis op naar 8K, snijd het verschroeide bedieningspaneel uit als een statische 'prop plate' en isoleer Marcus's met sneeuw doordrenkte oranje overall als een RGBA-uitsnede.",
         "directedOutcome": "De kernidentiteit blijft behouden, terwijl de 8K-master pixel-exacte referentiebeelden van rekwisieten en kostuums oplevert tegen nul extra generatiekosten – zonder dat eerdere scènes worden overschreven.",
         "deliverable": "Geverifieerde cast, 8K-bijgesneden rekwisiet-/set-opnames & RGBA-uitsneden",
@@ -3681,12 +3681,12 @@
       "stills": {
         "label": "Filmbeelden",
         "phaseLabel": "3. Beeld",
-        "tagline": "Nano Banana 3-keyframes, correcties aan harde maskers & 8K-upscale.",
+        "tagline": "Vertex AI-keyframes, correcties aan harde maskers & 8K-upscale.",
         "headline": "Zet 4K/8K-actie-keyframes op en verfijn details met pixel-vergrendelde maskers.",
         "baselineTitle": "Continuïteitsvergrendelde keyframes & Hard-Mask Studio",
-        "baselineSummary": "Genereer haarscherpe actie-stills die geschikt zijn voor 4K-bioscoopmontages of nauwkeurige bewegings-previs, en schilder vervolgens een Nano Banana 3-hardmasker om een specifiek rekwisiet, bord of hand te herstellen, terwijl alle niet-gemaskeerde pixels onaangeroerd blijven.",
+        "baselineSummary": "Genereer haarscherpe actie-stills die geschikt zijn voor 4K-bioscoopmontages of nauwkeurige bewegings-previs, en schilder vervolgens een Vertex AI-hardmasker om een specifiek rekwisiet, bord of hand te herstellen, terwijl alle niet-gemaskeerde pixels onaangeroerd blijven.",
         "directorCommand": "Maskeer alleen het telemetriescherm bovenin tot scherpe, groene fosfortekst en laat corona-reflecties over de natte vloer lopen – houd de drie acteurs en de camerakadering pixelvast op hun plek.",
-        "directedOutcome": "Nano Banana 3 regenereert uitsluitend het gemaskeerde weergavegebied, terwijl de gezichten van de acteurs, de kostuums en de architectuur op de achtergrond 100% intact blijven, klaar voor 4K/8K-mastering.",
+        "directedOutcome": "Vertex AI regenereert uitsluitend het gemaskeerde weergavegebied, terwijl de gezichten van de acteurs, de kostuums en de architectuur op de achtergrond 100% intact blijven, klaar voor 4K/8K-mastering.",
         "deliverable": "Goedgekeurde 4K/8K-actiestills (maskers verfijnd & klaar voor de master)",
         "nextStationLabel": "3. Beeld · Fragmenten",
         "badges": [
@@ -3876,12 +3876,12 @@
     "filterWhiteLabel": "Pad 2: White-Label Studio’s"
   },
   "indieMonetization": {
-    "eyebrow": "Traject 1 · Monetarisering via social media & smart-tv · Met automatisering",
+    "eyebrow": "Monetarisering via social media & smart-tv · Met automatisering",
     "titleLead": "Automatiseer filmische, documentaire- en podcastseries.",
     "titleAccent": "Beheers Smart TV- en social-bereik.",
     "subtitle": "Publiek kijkt steeds vaker naar YouTube-documentaires, onafhankelijke films en videopodcastseries op smart-tv's in de woonkamer dan via traditionele streaming-apps. Leg één 'series bible' vast, automatiseer de productie van terugkerende afleveringen en nasynchronisatie in meer dan 70 talen, en combineer vijf elkaar versterkende inkomstenstromen uit social media en streaming.",
     "smartTvCaption": "Smart-tv-format voor de woonkamer (30–60 minuten)",
-    "smartTvBadge": "100x Shorts-RPM",
+    "smartTvBadge": "Langformaat met hoge RPM",
     "mobileTabs": {
       "scifi": "Cinematografisch",
       "docs": "Documentaire",
@@ -3892,7 +3892,7 @@
         "badge": "Baan 1 · Cinematic Series",
         "metric": "7-daagse Hype IP",
         "title": "Sci-fi/dramaseries en speelfilms in een gedeeld universum",
-        "body": "Leg de cast, locaties en toon vast in Series Room, automatiseer terugkerende afleveringen en stel vervolgens versies van 45 tot 60 minuten (speelfilmlengte) samen voor de tv-filmavond. Stuur de dialoogcontinuïteit door naar Veo 3.1 en de kinetische actie naar Kling, en activeer vervolgens de YouTube-hypemeldingen voor het eerste uur."
+        "body": "Vergrendel cast, locaties en toon in Series Room, automatiseer terugkerende afleveringen en lever speelfilms van 45–60 minuten voor Smart TV. Render consistente dialogen en dynamische actie op Google Cloud Vertex AI (Veo 3.1) en activeer YouTube Hype."
       },
       "docs": {
         "badge": "Lane 2 · Documentaireserie",
@@ -3914,7 +3914,7 @@
       {
         "tag": "$1,50–$10+ RPM",
         "title": "Smart TV-mid-roll-AdSense",
-        "detail": "Documentaires, diepgaande wetenschappelijke video's en indie-films van 30 tot 60 minuten maken 4 tot meer dan 6 mid-roll-advertentieplekken en premium CPM-tarieven voor tv-kijken in de woonkamer mogelijk – 100 keer hoger dan de RPM van $ 0,03 voor Shorts."
+        "detail": "Documentaires, wetenschappelijke deep-dives en indiefilms van 30–60 minuten ontgrendelen 4–6+ mid-roll-advertentieplekken en premium Smart-TV-CPM’s — aanzienlijk hoger dan kortformaat-RPM’s."
       },
       {
         "tag": "2 tot 4 keer groter wereldwijd bereik",
@@ -3938,7 +3938,7 @@
       }
     ],
     "safeguardBadge": "Ontwikkeld om te voldoen aan YouTube's beleid inzake niet-authentieke content en de advertentie-RPM te beschermen.",
-    "safeguardBody": "YouTube stopt met het monetizen van generieke, door prompt-spam gegenereerde clips, maar beloont actief originele, door mensen geregisseerde verhalende films. SceneFlow vervangt zes losstaande abonnementen door Audience Resonance™ (story-QA, Continuity Vault-beveiliging, hybride Veo/Kling-beweging, MLA-synchronisatie voor meer dan 70 talen en 'Hour-1 Hype'-lanceringsmeldingen).",
+    "safeguardBody": "YouTube demonetiseert generieke massaclips, maar beloont originele, door mensen geregisseerde verhalende films. SceneFlow vervangt zes losse abonnementen door Audience Resonance™, Continuity Vault, Google Cloud Vertex AI (Veo 3.1), stemklonen en nasynchronisatie in 70+ talen in één studio.",
     "safeguardBullets": [
       "Behoud van de daadwerkelijke verhaallijn (geen willekeurige fragmenten)",
       "Ingebouwde e-mailtriggers voor de 7-daagse YouTube-hype",
@@ -3956,28 +3956,28 @@
     "condoLiveCta": "Bekijk het appartement van $185.000 in 360°",
     "memoirHubCta": "Videomemoires",
     "indieStudiosHubCta": "Indie & Brand Studios",
-    "pathBadge": "Traject 2 · White-label klantstudio's",
+    "pathBadge": "White-label klantstudio's",
     "mobileStrip": {
       "blueprint": "Blauwdruk",
       "express4k": "10–15 m Express 4K",
       "fullMotion": "Hybride 4K-functie",
       "netSuffix": "netto"
     },
-    "ladderDisclosureTitle": "Voorbeeld van een aanbodladder voor klanten ($49 / $149 / $699 – zelf te bepalen) & berekening van de marge",
-    "ladderDisclosureSubtitle": "Marge van 86%–92% (vóór arbeidskosten) · 0% omzetaandeel voor SceneFlow · vs. platformkosten van $149/maand (Pro) en $499/maand (Scale)",
-    "ladderEyebrow": "Voorbeelden van tarieven voor klanten die u zelf bepaalt ($49 / $149 / $699) · Los van de SceneFlow SaaS-prijzen",
-    "ladderTitle": "Behoud een marge van 86%–92% vóór arbeidskosten, van geautomatiseerde blauwdrukken tot 4K-producties op basis van offertes.",
+    "ladderDisclosureTitle": "Voorbeeld van een aanbodladder voor klanten ($29 / $149 / $699 – zelf te bepalen) & berekening van de marge",
+    "ladderDisclosureSubtitle": "Marge van 83%–89% (vóór arbeidskosten) · 0% omzetaandeel voor SceneFlow · vs. platformkosten van $149/maand (Pro) en $499/maand (Scale)",
+    "ladderEyebrow": "Voorbeelden van tarieven voor klanten die u zelf bepaalt ($29 / $149 / $699) · Los van de SceneFlow SaaS-prijzen",
+    "ladderTitle": "Behoud een marge van 83%–89% vóór arbeidskosten, van geautomatiseerde blauwdrukken tot 4K-producties op basis van offertes.",
     "zeroRevShare": "0% SceneFlow-omzetaandeel",
     "creditTiersLink": "SceneFlow-platformabonnementen ($149 Pro · $499 Scale) →",
     "tiers": [
       {
-        "price": "$49",
+        "price": "$29",
         "offer": "Geautomatiseerd blauwdruk- en gelijkenisprofiel",
         "badge": "Voorbeeldtarief voor cliënten · Intake op eigen kosten",
-        "compute": "~4 dollar aan rekenkracht",
+        "compute": "~5 dollar aan rekenkracht",
         "pm": "0 min PM ($0)",
-        "profit": "+$45 nettowinst",
-        "margin": "~92% marge",
+        "profit": "+$24 nettowinst",
+        "margin": "~83% marge",
         "detail": "Geautomatiseerde intake, een storyboard in 15 hoofdstukken met voice-over, en optionele iteraties voor fotorealistische gelijkenis en AR-controle. Het proces stopt netjes bij de fase 'Offerte aangevraagd', nog voordat u zich vastlegt op een renderbudget."
       },
       {
@@ -4059,7 +4059,7 @@
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optionele vastgoed-add-on · SceneFlow Immersive Tour™",
-    "eyebrowSecondary": "Aangedreven door Nano Banana 3 · 8K 360° & 3D-diepte",
+    "eyebrowSecondary": "Aangedreven door Vertex AI · 8K 360° & 3D-diepte",
     "titleLead": "Til vastgoedpakketten naar een hoger niveau met",
     "titleAccent": "SceneFlow Immersive Tour™",
     "subtitle": "Een optionele, lucratieve toevoeging voor vastgoedaanbod die kopers een unieke, interactieve 360°-ervaring biedt, aanvullend op de promotievideo's en de uitgebreide rondleidingsvideo (Master Walkthrough Video) van de woning. U produceert de content eenmalig via SceneFlow Blueprint & Production en kiest vervolgens voor levering als stilstaande beelden met audio (lagere kosten en snellere levering op dezelfde dag) of als volledige video (4K-vluchten door de woning onder regie van een projectmanager, voor-en-na-beelden van renovaties, live-evenementen en meertalige voice-overs van de makelaar) — 100% white-label en eenvoudig te integreren op elke makelaarswebsite.",
@@ -4072,9 +4072,9 @@
     "roomKitchen": "Renovatie van een professionele keuken",
     "roomKitchenShort": "Chef’s Kitchen 360°",
     "aerialLocationBadge": "Malibu, CA · Vlucht tijdens het gouden uur",
-    "viewerHint360": "Sleep om 360° rond te kijken · Nano Banana 3 · Gebruik + / − om in of uit te zoomen",
+    "viewerHint360": "Sleep om 360° rond te kijken · Vertex AI · Gebruik + / − om in of uit te zoomen",
     "panoCaptionEyebrow": "742 Oceanfront Terrace · Malibu, CA · 8K 360°-equirectangulaire orbiter",
-    "panoCaptionDesc": "Gekoppeld aan N/O/Z/W-richtplaten via Nano Banana 3 — geen LiDAR-opstelling vereist.",
+    "panoCaptionDesc": "Gekoppeld aan N/O/Z/W-richtplaten via Vertex AI — geen LiDAR-opstelling vereist.",
     "openFullTour": "Volledige rondleiding openen",
     "openPlayer": "Speler openen",
     "portalBadge": "Live-portaal · 9 ruimtes · 27 diepgaande sessies · EN / ES / JA / TH",
@@ -4097,12 +4097,12 @@
     "packageDisclosureBadge": "4 modi",
     "pillars": [
       {
-        "title": "8K 360°-kamerpanorama's & 3D-dieptebeelden (Nano Banana 3)",
+        "title": "8K 360°-kamerpanorama's & 3D-dieptebeelden (Vertex AI)",
         "desc": "Interactieve WebGL 360°-equirectangulaire kamerweergaven (opgeschaald naar 4K/8K), gecombineerd met metrische dieptekaarten voor 3D-parallax en oriëntatie op de windrichtingen (N/O/Z/W) — zonder dat daarvoor LiDAR-apparatuur nodig is."
       },
       {
         "title": "Opzet, herontwerp en toevoegingen van pixel-locked maskers",
-        "desc": "Vervang meubels, kasten of afwerkingen met behulp van Nano Banana 3 'hard-mask'-bewerking, terwijl muren, ramen en 360°-naden ongemoeid blijven — inclusief een 'voor/na'-vergelijking en structurele toevoegingen (+wijnbar, +zwembad, +bijgebouw/ADU)."
+        "desc": "Vervang meubels, kasten of afwerkingen met behulp van Vertex AI 'hard-mask'-bewerking, terwijl muren, ramen en 360°-naden ongemoeid blijven — inclusief een 'voor/na'-vergelijking en structurele toevoegingen (+wijnbar, +zwembad, +bijgebouw/ADU)."
       },
       {
         "title": "Live-evenementen & matching op basis van levensstijl van kopers",
@@ -4286,7 +4286,7 @@
   },
   "trustExtras": {
     "disclosureSubtitle": "Foto's, stemmen en verhalen van klanten worden nooit gebruikt om gedeelde AI te trainen · EXIF-GPS-gegevens verwijderd · Met één klik wissen",
-    "infraLabel": "SaaS-cloud- en AI-infrastructuur:",
+    "infraLabel": "Gebouwd op Google Cloud & Vertex AI:",
     "requestPreLaunchAccess": "Toegang vóór de lancering aanvragen"
   },
   "founderSection": {
@@ -4320,7 +4320,7 @@
     "attribution": "— Brian Anderson, oprichter",
     "podcastProofBadge": "Live Oprichter-Avatar Bewijs · Aflevering 01",
     "podcastProofTitle": "Bekijk Brians digitale Avatar als host van de 15-minuten SceneFlow Podcast",
-    "podcastProofBody": "Ervaar de consistente match van Brians gezicht en stem over 90 modulaire 10-seconden cuts (native studio-Avatarshots + Google Flow B-roll + gekloonde voice-over) plus de verticale 50-seconden YouTube Shorts-promo.",
+    "podcastProofBody": "Ervaar de consistente match van Brians gezicht en stem over 90 modulaire 10-seconden cuts (native studio-Avatarshots + Vertex AI B-roll + gekloonde voice-over) plus de verticale 50-seconden YouTube Shorts-promo.",
     "podcastProofCta": "Bekijk 15-min aflevering & 50s Short",
     "podcastYoutubeCta": "SceneFlow YouTube-kanaal"
   },
@@ -6129,7 +6129,7 @@
     ],
     "vertexSection": {
       "title": "Waarom Google Vertex AI?",
-      "subtitle": "De technische voorsprong die ertoe doet",
+      "subtitle": "Google Cloud Vertex AI-orkestratie — Gemini, Imagen & Veo 3.1",
       "cards": [
         {
           "title": "Gegevensprivacy",
@@ -6336,9 +6336,9 @@
     },
     "byok": {
       "title": "Bring Your Own Key",
-      "badge": "Pro- en Studio-abonnementen",
-      "description": "Koppel uw eigen Google Vertex AI- of Kling API-sleutels aan Pro- en Studio-abonnementen voor directe facturering aan de provider (met 20% platformorkestratiekosten) of gebruik de gehoste credits van SceneFlow om te profiteren van onze modeltarieven met volumekorting.",
-      "savingsHighlight": "20% orkestratievergoeding",
+      "badge": "Operator Pro & Agency Scale",
+      "description": "Koppel uw eigen Google Cloud Vertex AI-inloggegevens op Operator Pro (20% orkestratievergoeding) of Agency Scale (15%) voor directe cloudfacturering — of gebruik SceneFlows gehoste groothandelscompute.",
+      "savingsHighlight": "15%–20% orkestratievergoeding",
       "benefits": [
         {
           "title": "Referenties, stills en fragmenten",
@@ -6346,7 +6346,7 @@
         },
         {
           "title": "Tarieven via een host kunnen lager zijn.",
-          "description": "De platformtarieven van SceneFlow kunnen lager uitvallen dan de kosten van een persoonlijk Vertex- of Kling-account."
+          "description": "SceneFlow groothandelscompute (1,30×–1,35×) is vaak eenvoudiger en voordeliger dan zelfbeheerde quota."
         },
         {
           "title": "Volledige controle",
@@ -6355,13 +6355,13 @@
       ],
       "supportedProviders": "Ondersteunde aanbieders",
       "vertexName": "Google Vertex AI",
-      "vertexDetail": "Referenties, stills en Omni-clips",
-      "elevenLabsName": "Kling",
-      "elevenLabsDetail": "Clipgeneratie wanneer uw sleutel wordt gebruikt",
-      "savingsLabel": "20% vergoeding",
+      "vertexDetail": "Gemini-, Imagen- & Veo 3.1-generaties",
+      "elevenLabsName": "Google Cloud TTS & Stem",
+      "elevenLabsDetail": "Neurale stemmen & nasynchronisatie in 70+ talen",
+      "savingsLabel": "15%–20% vergoeding",
       "onImagesVideo": "op basis van referenties, stills en fragmenten",
       "onVoiceover": "wanneer jouw sleutel de klus uitvoert",
-      "note": "De toeslag van 20% is een SceneFlow-orkestratiekost. De aanbieder brengt het verbruik in rekening op uw account. Generatie via SceneFlow kan goedkoper zijn dan het gebruik van een eigen sleutel."
+      "note": "De vergoeding van 20% (Operator Pro) of 15% (Agency Scale) is een SceneFlow-orkestratievergoeding; cloudverbruik wordt rechtstreeks op uw eigen account gefactureerd."
     },
     "creditTopUps": {
       "title": "Abonnee Pay-As-You-Produce Add-On-pakketten",
@@ -6498,7 +6498,7 @@
             "1,35× groothandelstarief voor rekenkracht (~$20,70/aflevering van 15 min. · ~$65/Smart 4K-film van 50 min.)",
             "Inclusief 1.500 startcredits per maand + $0,01 per credit voor opwaarderingen met een looptijd van 12 maanden",
             "100 GB Active Continuity Vault + 2 teamlicenties",
-            "Alle 4K Express- & Full-Motion-modellen (Omni, Veo 3.1, Kling) + Prioriteitswachtrij",
+            "Alle 4K Express- & Full-Motion-modellen (Veo 3.1, Imagen & Vertex AI Video) + Prioriteitswachtrij",
             "5 aangepaste stemklonen & nasynchronisatie in meer dan 70 talen met gescheiden audiosporen",
             "Prioriteitsondersteuning via e-mail"
           ]
@@ -6625,7 +6625,7 @@
     "taglineSub": "Van idee naar gepubliceerde video",
     "securePayments": "Veilige betalingen verwerkt door Whop, onze Merchant of Record",
     "morLine": "Veilige betalingen, belastingberekening en naleving worden afgehandeld door Whop, onze Merchant of Record, namens SceneFlow LLC.",
-    "copyright": "© 2026 SceneFlow Studio. Alle rechten voorbehouden.",
+    "copyright": "© 2027 SceneFlow Studio. Alle rechten voorbehouden.",
     "address": "SceneFlow LLC • 2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, Verenigde Staten • Contact: support@sceneflowai.studio",
     "poweredBy": "Door Google aangedreven intelligentie · Georkestreerd op Google Cloud"
   },
@@ -6667,7 +6667,7 @@
       {
         "id": "teleprompter",
         "title": "1 echte foto → 2K-video met presentator (geen hertakes nodig)",
-        "description": "Vermijd vermoeidheid door camera-opnames: pas de belichting aan van één echte 2K-foto in je studiomethode en stuur de Kling Avatar (tot 5 minuten) of een 'Bookend F2V'-fragment van 10 seconden met lip-sync aan, gebruikmakend van AI-stem, stemkloning, nasynchronisatie of audio-opname via microfoon."
+        "description": "Voorkom cameramoeheid: belicht één echte 2K-foto opnieuw in uw studioset en maak langformaat AI-hostvideo of 4–15s Bookend F2V + lipsync met AI-stem, stemkloon, nasynchronisatie of microfoon."
       },
       {
         "id": "filters",
@@ -6853,7 +6853,7 @@
       "playFullCta": "Bekijk volledige Avatar-aflevering ({duration})",
       "hostCaption": "Gepresenteerd door Brian Anderson (Oprichter) · Consistente stem & beeld · 10s cuts",
       "xrayAvatarLabel": "10s AVATAR · Native studio-audio",
-      "xrayBrollLabel": "10s FLOW B-ROLL · Aansluitende gekloonde stem",
+      "xrayBrollLabel": "10s VERTEX B-ROLL · Aansluitende gekloonde stem",
       "scrubberAria": "Podcast hoofdstukken tijdlijn",
       "prevChapter": "Vorig hoofdstuk",
       "nextChapter": "Volgend hoofdstuk",
@@ -6869,7 +6869,7 @@
       "playPromoCta": "Speel 50s promo",
       "switchToFullCta": "Bekijk volledige aflevering ({duration})",
       "statAvatarCuts": "{count} × 10s native Avatar-cuts",
-      "statBrollCuts": "{count} × 10s Flow B-Roll + gekloonde VO",
+      "statBrollCuts": "{count} × 10s Vertex AI B-Roll + gekloonde VO",
       "statMusicBed": "4 verenigde 108 BPM stems (D mineur / F majeur)",
       "formatDeliveryNote": "Gekloonde stem in 7 talen · WebM (VP9) + MP4 · CDN",
       "multiLanguageBadge": "{count} talen · Gekloonde stem"

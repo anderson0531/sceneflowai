@@ -180,22 +180,22 @@ export const STUDIO_LANDING_COPY_FR: StudioLandingCopy = {
     stressTestOnBadge: 'ACTIF',
     stressTestOffBadge: 'INACTIF',
     stressTestActiveNote:
-      'Hypothèse prudente active : +60 % d’heures PM débutant, +30 % de marge calcul pour reprises et abonnement Operator Pro à $149/mois (inclut 10 000 crédits de base/mois + 150 Go de Vault).',
+      'Hypothèse prudente active : +60 % d’heures PM débutant, +30 % de marge calcul pour reprises et abonnement Operator Pro à $149/mois (inclut 3,500 crédits de base/mois + 150 Go de Vault).',
     proPlanLineLabel: 'Offre Pro ($149/mois) + calcul supplémentaire',
-    proPlanCreditsIncludedNote: ' (10k cr incl.)',
+    proPlanCreditsIncludedNote: ' (3,500 cr incl.)',
     perProjectProfitLabel: 'Bénéfice service / projet',
     traditionalMarketLabel: 'Tarif marché habituel',
     typicalFeeLabel: 'Votre tarif client',
     fullyLoadedCostLabel: 'Coût de livraison / projet',
     costBreakdownSubLabel: 'Crédits + temps PM',
     estComputeLabel: 'Calcul (incl. 20 % marge reprises)',
-    activeHandsOnLabel: 'Temps opérateur / PM (@$50/h)',
+    activeHandsOnLabel: 'Temps opérateur / PM ($35–$50/h)',
     monthlyGrossLabel: 'Chiffre d’Affaires Mensuel Est.',
     monthlyNetLabel: 'Bénéfice Mensuel Est. (après calcul et temps PM)',
     perMonthSuffix: '/ mois',
     marginBadgeSuffix: 'marge de service',
     disclaimer:
-      'Le coût par périmètre inclut le calcul SceneFlow ($0.01/crédit avec 20 % de marge reprises) plus le temps opérateur/PM valorisé à $50/h. Activez le test prudent ci-dessus pour intégrer le temps de démarrage et l’abonnement Pro ($149/mois) ; hors prospection locale.',
+      'Le coût par périmètre inclut le calcul SceneFlow ($0.01/crédit avec 20 % de marge reprises) plus le temps opérateur/PM valorisé à $35–$50/h. Activez le test prudent ci-dessus pour intégrer le temps de démarrage et l’abonnement Pro ($149/mois) ; hors prospection locale.',
     launchBusinessCta: 'Créer Votre Premier Film Démo ($9)',
     launchBusinessSubnote:
       'Utilisez l’essai Explorer à $9 pour produire un film portfolio sans filigrane à présenter aux partenaires locaux — puis passez à Pro ($149/mois) pour activer les Portails Clients 100 % Marque Blanche.',
@@ -335,7 +335,7 @@ export const STUDIO_LANDING_COPY_FR: StudioLandingCopy = {
           'Conseillers patrimoniaux, résidences seniors, pompes funèbres et organisateurs d’événements (modèle partenaire 15–20 %)',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
         typicalRetailUsd: 349,
-        priceTiersUsd: [149, 349, 799],
+        priceTiersUsd: [149, 349, 699],
         tierScopeLabels: [
           'Long-Métrage ou Série Express 4K (jusqu’à 60 min / 360 images · Jour même) + Bande-annonce 1–3 min · Reconstitutions à Âge Verrouillé, Voix & Musique',
           'Documentaire de Vie Hybride Full-Motion 30–60 min ou Série de 4 Épisodes · Reconstitutions d’Époques Multi-Âges · 2 Langues',
@@ -564,7 +564,7 @@ export const STUDIO_LANDING_COPY_FR: StudioLandingCopy = {
           'Changez la tenue d’Elara plan par plan, dirigez le cadrage à la voix ou au texte, mixez dialogues/SFX/musique dans Production Mixer et lancez les Production Agents.',
         serviceExampleTitle: 'Express 4K Cinema le Jour Même ($149) ou Passages Hybrides Full-Motion',
         serviceExampleNote:
-          'Livrez un film Express 4K narré en quelques heures (~$6 de calcul) ou ajoutez des reconstitutions IA full-motion pour les souvenirs sans photo — en gardant une mémoire full-motion de 12 min autour de ~$34 de calcul.',
+          'Livrez un film Express 4K narré en quelques heures (~7 de calcul) ou ajoutez des reconstitutions IA full-motion pour les souvenirs sans photo — en gardant une mémoire full-motion de 12 min autour de $43–28 de calcul.',
         callouts: [
           {
             label: 'Costumes par Plan & Shot Director par Voix/Texte',
@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_FR: StudioLandingCopy = {
         badge: 'IP Multi-Épisodes · Direction Artistique & Cast Verrouillés',
         headline: 'Pilotez une Bible de Showrunner Complète de l’Épisode 1 au Final de Saison',
         description:
-          'Construisez un arc saisonnier multi-épisodes, figez une direction artistique photoréaliste ou 3D stylisée sur chaque épisode, dirigez storyboards et images clés, et lancez le Production Agent unifié pour rendre des clips cinéma 10s avec repli auto-réparateur Creative Kling AI F2V.',
+          'Construisez un arc saisonnier multi-épisodes, figez une direction artistique photoréaliste ou 3D stylisée sur chaque épisode, dirigez storyboards et images clés, et lancez le Production Agent unifié pour rendre des clips cinéma 10s avec repli auto-réparateur Vertex AI Veo 3.1.',
         featureIcons: [
           'newSeries',
           'seriesReview',
@@ -778,7 +778,7 @@ export const STUDIO_LANDING_COPY_FR: StudioLandingCopy = {
     badge: 'Courbe d’Apprentissage Zéro · SceneFlow Studio Academy',
     title: 'Maîtrisez Chaque Flux avec un Assistant de Chat Intelligent, Cartes Visuelles & Guides.',
     subtitle:
-      'Posez à l’Assistant de Chat Intelligent toute question sur la plateforme ou la production—du guide pratique étape par étape à la stratégie de production—parcourez 13 guides, explorez les Cartes Visuelles d’Écran avec visites en 7 langues, suivez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits & Visites 360°.',
+      'Posez à l’Assistant de Chat Intelligent toute question sur la plateforme ou la production—du guide pratique étape par étape à la stratégie de production—parcourez 13 guides, explorez les Cartes Visuelles d’Écran avec visites en 14 langues, suivez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits & Visites 360°.',
     pills: [
       'Assistant de Chat Intelligent pour toute question plateforme ou production',
       '6 Tutoriels Interactifs & Cartes Visuelles',

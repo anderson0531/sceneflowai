@@ -52,7 +52,7 @@ export const ENGINEERING_TRUST_COPY = {
   ],
   vertexSection: {
     title: 'Why Google Vertex AI?',
-    subtitle: 'Google-exclusive intelligence — optional Google or Kling generation',
+    subtitle: 'Google Cloud Vertex AI orchestration — Gemini, Imagen & Veo 3.1',
     cards: [
       {
         title: 'Data Privacy',
@@ -75,7 +75,7 @@ export const ENGINEERING_TRUST_COPY = {
   partnership: {
     poweredBy: 'Google-powered intelligence · Orchestrated on Google Cloud',
     footnote:
-      'Intelligence (scripting, optimization, analysis) runs on Google Vertex AI. Frame and video generation can use Google models or Kling — always with SceneFlow trust and provenance on Google Cloud.',
+      'Scripting, continuity verification, image & video generation, and multi-language dubbing run natively on Google Cloud Vertex AI — backed by SceneFlow trust, safety, and provenance.',
   },
   trustSafeguardLink:
     'Layered trust: Google Vertex safety plus SceneFlow guardrails, validation, and provenance — see Trust & Safety below.',

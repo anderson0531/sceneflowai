@@ -54,7 +54,6 @@ export function ImaginePossibilitiesHero() {
   const tHero = useTranslations('hero')
   const tDesktopStudio = useTranslations('desktopStudioSpotlight')
   const tCommon = useTranslations('common')
-  const tNav = useTranslations('nav')
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
   const formattedStarterPrice = formatLandingCurrency(9, locale)
   const primaryHeroCtaLabel = prelaunchOnly
@@ -67,9 +66,6 @@ export function ImaginePossibilitiesHero() {
           tHero.has('ctaPrimaryLaunch') ? tHero('ctaPrimaryLaunch') : 'Launch Studio ($9)',
           locale
         )
-  const creatorsHeroCtaLabel = tNav.has('creatorsSolutionNav')
-    ? tNav('creatorsSolutionNav')
-    : 'Social Creators'
   const prefersReducedMotion = useReducedMotion()
   const sectionRef = useRef<HTMLElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -566,14 +562,24 @@ export function ImaginePossibilitiesHero() {
                 </Link>
               )}
 
-              <Link
-                href="/for/creators"
+              <button
+                type="button"
                 data-hero-control
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-black/55 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-cyan-300/60 hover:bg-black/75"
+                onClick={() => {
+                  const target =
+                    document.getElementById('choose-your-path') ||
+                    document.getElementById('what-is-sceneflow')
+                  target?.scrollIntoView({ behavior: 'smooth' })
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-black/55 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-cyan-300/60 hover:bg-black/75 cursor-pointer"
               >
-                <span>{creatorsHeroCtaLabel}</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-cyan-300 rtl:rotate-180" aria-hidden />
-              </Link>
+                <span>
+                  {tHero.has('scrollToSolutions')
+                    ? tHero('scrollToSolutions')
+                    : 'Choose Your Workflow'}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden />
+              </button>
             </div>
 
             <div className="relative mt-5 sm:mt-6">

@@ -150,9 +150,9 @@ export const SCENE_PRODUCTION_STATIONS: readonly ProductionStation[] = [
     accent: 'sky',
     tagline: '8K Master-to-Ref extraction, RGBA cutouts & JIT locks.',
     headline: 'Lock what stays constant. Zoom into 8K masters for zero-drift refs.',
-    baselineTitle: 'Scene-Scoped Reference Matrix (Nano Banana 3)',
+    baselineTitle: 'Scene-Scoped Reference Matrix (Vertex AI)',
     baselineSummary:
-      'Combine pre-rendered cast, wardrobe, location, and prop locks with Nano Banana 3 8K master zoom-to-reference crops and transparent RGBA cutouts—extracting pixel-exact detail plates from one master instead of separate drifting generations.',
+      'Combine pre-rendered cast, wardrobe, location, and prop locks with Vertex AI Gemini 8K master zoom-to-reference crops and transparent RGBA cutouts—extracting pixel-exact detail plates from one master instead of separate drifting generations.',
     directorCommand:
       'Upscale our approved vault establishing shot to 8K, crop the scorched control panel as a locked prop plate, and isolate Marcus’s snow-soaked orange coveralls as an RGBA cutout.',
     directedOutcome:
@@ -236,15 +236,15 @@ export const SCENE_PRODUCTION_STATIONS: readonly ProductionStation[] = [
     phase: 'visuals',
     phaseLabel: '3. Visuals',
     accent: 'fuchsia',
-    tagline: 'Nano Banana 3 keyframes, hard-mask fixes & 8K upscale.',
+    tagline: 'Vertex AI keyframes, hard-mask fixes & 8K upscale.',
     headline: 'Stage 4K/8K action keyframes—and fix any detail with pixel-locked masks.',
     baselineTitle: 'Continuity-Locked Keyframes & Hard-Mask Studio',
     baselineSummary:
-      'Generate crisp action stills ready for 4K Cinema Cuts or exact motion keyframes, then paint a Nano Banana 3 hard mask to repair a single prop, sign, or hand while locking all unmasked pixels untouched.',
+      'Generate crisp action stills ready for 4K Cinema Cuts or exact motion keyframes, then paint a Vertex AI Gemini hard mask to repair a single prop, sign, or hand while locking all unmasked pixels untouched.',
     directorCommand:
       'Mask just the overhead telemetry display to crisp green phosphor text and push corona reflections across the wet floor—keep all three actors and camera framing pixel-locked.',
     directedOutcome:
-      'Nano Banana 3 regenerates only the masked display region while keeping cast faces, wardrobe, and background architecture 100% intact, ready for 4K/8K mastering.',
+      'Vertex AI Gemini regenerates only the masked display region while keeping cast faces, wardrobe, and background architecture 100% intact, ready for 4K/8K mastering.',
     deliverable: 'Approved 4K/8K Action Stills (Mask-Refined & Master Ready)',
     nextStationLabel: '3. Visuals · Clips',
     badges: ['Pixel-Locked Masks', '4K & 8K Upscale', 'Start/End Keyframes'],

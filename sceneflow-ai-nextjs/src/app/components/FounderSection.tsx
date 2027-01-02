@@ -186,7 +186,7 @@ export function FounderSection() {
                     <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
                       {tr(
                         'podcastProofBody',
-                        'See a consistent match of Brian’s likeness and voice across 90 modular 10-second cuts (native studio Avatar shots + Google Flow B-roll + cloned narration) alongside its 50-second YouTube Shorts promo.'
+                        'See a consistent match of Brian’s likeness and voice across 90 modular 10-second cuts (native studio Avatar shots + Vertex AI B-roll + cloned narration) alongside its 50-second YouTube Shorts promo.'
                       )}
                     </p>
                   </div>
@@ -252,7 +252,7 @@ export function FounderSection() {
           <blockquote className="text-xl sm:text-2xl text-gray-300 italic">
             {tr(
               'quote',
-              '“SceneFlow Studio is the commercial showcase for Google’s generative AI video capabilities. Our success directly validates Veo 3.1, Imagen 3, and Gemini 3.1 Pro as production-ready creative tools.”'
+              '“SceneFlow Studio is the commercial showcase for Google Cloud’s generative AI video capabilities—combining Veo 3.1, Imagen, and Gemini into one production-ready studio.”'
             )}
           </blockquote>
           <p className="text-slate-400 mt-4">{tr('attribution', '— Brian Anderson, Founder')}</p>

@@ -124,28 +124,28 @@ export function TrustSafeguardSection() {
           </div>
         </MobileDisclosure>
 
-        {/* Enterprise Cloud & AI Infrastructure Strip (consolidated from InfrastructureSection) */}
-        <div className="mb-8 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-slate-800/80 bg-slate-900/60 px-4 py-3 text-xs text-gray-300">
-          <span className="font-semibold uppercase tracking-wider text-gray-400">
-            {trX('infraLabel', 'SaaS Cloud & AI Infrastructure:')}
+        {/* Enterprise Cloud & AI Infrastructure Strip (Google Cloud & Vertex AI native + NVIDIA GPU mastering) */}
+        <div className="mb-8 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-cyan-500/20 bg-slate-900/70 px-4 py-3.5 text-xs text-gray-200">
+          <span className="font-semibold uppercase tracking-wider text-cyan-300">
+            {trX('infraLabel', 'Built on Google Cloud & Vertex AI:')}
           </span>
-          <NvidiaInceptionBadge variant="pill" />
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/35 bg-blue-950/40 px-3 py-1 font-semibold text-white">
             <Image src="/images/google-cloud-logo.png" alt="Google Cloud" width={16} height={16} />
             Google Cloud
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-950/35 px-3 py-1 font-semibold text-white">
             <Image src="/images/vertex-ai-logo.svg" alt="Vertex AI" width={16} height={16} />
-            Vertex AI · Gemini 3.1, Veo 3.1 &amp; Nano Banana 3
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
-            <Cpu className="h-3.5 w-3.5 text-lime-400" aria-hidden />
-            NVIDIA L4 · NVENC 4K Mastering
+            Vertex AI · Gemini, Imagen &amp; Veo 3.1
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
             <Volume2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
             Google Cloud TTS &amp; 70+ Language Dubbing
           </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
+            <Cpu className="h-3.5 w-3.5 text-lime-400" aria-hidden />
+            Cloud Run GPU · NVENC 4K Mastering
+          </span>
+          <NvidiaInceptionBadge variant="pill" />
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

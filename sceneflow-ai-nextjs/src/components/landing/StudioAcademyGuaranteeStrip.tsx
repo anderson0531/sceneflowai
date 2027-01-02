@@ -58,8 +58,7 @@ export function StudioAcademyGuaranteeStrip() {
               </p>
 
               <h2 className="mt-2 text-xl font-bold leading-snug text-white sm:text-2xl lg:text-3xl">
-                <span className="sm:hidden">{copy.title.replace('Press ?', 'Tap ?')}</span>
-                <span className="hidden sm:inline">{copy.title}</span>
+                {copy.title}
               </h2>
               <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-gray-300 sm:text-base">
                 {copy.subtitle}

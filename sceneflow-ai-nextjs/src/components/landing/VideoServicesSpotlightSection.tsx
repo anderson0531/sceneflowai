@@ -44,6 +44,8 @@ import {
 } from '@/config/landing/customerPortalAnimaticCopy'
 import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
+import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
+import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
 import { formatLandingCurrency, localizeUsdText } from '@/lib/i18n/landingCurrency'
 import { MobileDisclosure, openMobileDisclosureById } from '@/components/landing/MobileDisclosure'
 import { LongformCinemaCraftShowcase } from '@/components/showcase/LongformCinemaCraftShowcase'
@@ -62,7 +64,7 @@ const VERTICAL_ICONS = {
 const MONTHLY_VOLUME_OPTIONS = [4, 8, 15] as const
 const TIER_INDICES = [0, 1, 2] as const
 const PRO_PLAN_MONTHLY_USD = 149
-const PRO_INCLUDED_COMPUTE_USD = 100
+const PRO_INCLUDED_COMPUTE_USD = 35
 
 const AGENCY_OPS_ICONS = [Columns3, BarChart3, Users, HardDrive] as const
 
@@ -215,7 +217,7 @@ export function VideoServicesSpotlightSection() {
           <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">
               <Building2 className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
-              <span>{trX('pathBadge', 'Path 2 · White-Label Client Studios')}</span>
+              <span>{trX('pathBadge', 'White-Label Client Studios')}</span>
             </span>
             <p className="!mb-0 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
               <TrendingUp className="me-1.5 inline h-3.5 w-3.5 align-[-2px] text-emerald-400" aria-hidden />
@@ -252,7 +254,7 @@ export function VideoServicesSpotlightSection() {
           className="mb-3 grid grid-cols-3 gap-2 md:hidden"
         >
           {[
-            { price: '$49', label: trX('mobileStrip.blueprint', 'Blueprint'), margin: '~92%' },
+            { price: '$29', label: trX('mobileStrip.blueprint', 'Blueprint'), margin: '~83%' },
             { price: '$149', label: trX('mobileStrip.express4k', '10–15m Express 4K'), margin: '~89%' },
             { price: '$699', label: trX('mobileStrip.fullMotion', 'Hybrid 4K Feature'), margin: '~86%' },
           ].map((item) => (
@@ -271,11 +273,11 @@ export function VideoServicesSpotlightSection() {
           ))}
         </div>
 
-        {/* Concrete Example Client Retail Offer Ladder ($49 / $149 / $699) Firewalled From SceneFlow SaaS Pricing */}
+        {/* Concrete Example Client Retail Offer Ladder ($29 / $149 / $699) Firewalled From SceneFlow SaaS Pricing */}
         <MobileDisclosure
-          title={trX('ladderDisclosureTitle', 'Example Client Offer Ladder ($49 / $149 / $699 You Set) & Margin Math')}
-          subtitle={trX('ladderDisclosureSubtitle', '86%–92% pre-labor margin · 0% SceneFlow rev share · vs. $149/mo Pro & $499/mo Scale platform cost')}
-          badge="86–92%"
+          title={trX('ladderDisclosureTitle', 'Example Client Offer Ladder ($29 / $149 / $699 You Set) & Margin Math')}
+          subtitle={trX('ladderDisclosureSubtitle', '83%–89% pre-labor margin · 0% SceneFlow rev share · vs. $149/mo Pro & $499/mo Scale platform cost')}
+          badge="83–89%"
           icon={<DollarSign className="h-4 w-4 text-emerald-300" aria-hidden />}
           locale={locale}
           accent="emerald"
@@ -289,10 +291,10 @@ export function VideoServicesSpotlightSection() {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
-                {trX('ladderEyebrow', 'Example Client Fees You Set ($49 / $149 / $699) · Separate From SceneFlow SaaS Pricing')}
+                {trX('ladderEyebrow', 'Example Client Fees You Set ($29 / $149 / $699) · Separate From SceneFlow SaaS Pricing')}
               </p>
               <h3 className="mt-1 text-base sm:text-xl font-bold text-white">
-                {trX('ladderTitle', 'Keep 86%–92% Pre-Labor Margin From Automated Blueprints to Quote-Gated 4K Productions')}
+                {trX('ladderTitle', 'Keep 83%–89% Pre-Labor Margin From Automated Blueprints to Quote-Gated 4K Productions')}
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -312,13 +314,13 @@ export function VideoServicesSpotlightSection() {
             {[
               {
                 idx: 0,
-                price: '$49',
+                price: '$29',
                 offer: 'Automated Blueprint + Photo-Likeness Pass',
                 badge: 'Example Client Fee · Self-Funding Intake',
-                compute: '~$4 compute',
+                compute: '~$5 compute',
                 pm: '0 min PM ($0)',
-                profit: '+$45 net profit',
-                margin: '~92% margin',
+                profit: '+$24 net profit',
+                margin: '~83% margin',
                 detail:
                   'Automated client intake, 15-chapter narrated storyboard, optional real photo likeness iteration & AR check. Stops cleanly at Quote Requested before you commit render budget.',
                 highlight: false,
@@ -906,11 +908,21 @@ export function VideoServicesSpotlightSection() {
                 size="lg"
                 title={localizeMoneyText(copy.launchBusinessCta)}
                 onClick={() => {
+                  if (
+                    isPrelaunchAccessModeEnabled() &&
+                    openPrelaunchAccessModal({ tier: 'pro', source: 'vsp-calculator-cta' })
+                  ) {
+                    return
+                  }
                   window.location.href = getSignupUrlForTier('explorer')
                 }}
                 className="w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 font-semibold text-slate-950 hover:brightness-110"
               >
-                <span className="whitespace-normal leading-tight">{localizeMoneyText(copy.launchBusinessCta)}</span>
+                <span className="whitespace-normal leading-tight">
+                  {isPrelaunchAccessModeEnabled()
+                    ? 'Request Operator Pro Pre-Launch Access'
+                    : localizeMoneyText(copy.launchBusinessCta)}
+                </span>
                 <ArrowRight className="ms-2 h-4 w-4 shrink-0" aria-hidden />
               </Button>
               <p className="mt-2.5 text-xs leading-relaxed text-emerald-200/90">

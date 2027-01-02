@@ -1796,9 +1796,9 @@
       "stressTestToggleLabel": "保守压力测试：首月磨合期 + Pro 会员 ($149/月)",
       "stressTestOnBadge": "已开启",
       "stressTestOffBadge": "未开启",
-      "stressTestActiveNote": "保守模式已开启：计入 +60% 新手统筹工时、+30% 额外重生成算力缓冲，以及 $149/月 Operator Pro 订阅费（含每月 10,000 基础积分 + 150 GB 资产库）。",
+      "stressTestActiveNote": "保守模式已开启：计入 +60% 新手统筹工时、+30% 额外重生成算力缓冲，以及 $149/月 Operator Pro 订阅费（含每月 3,500 基础积分 + 150 GB 资产库）。",
       "proPlanLineLabel": "Pro 订阅 ($149/月) + 超额算力",
-      "proPlanCreditsIncludedNote": "（含 10k 基础积分）",
+      "proPlanCreditsIncludedNote": "（含 3,500 基础积分）",
       "perProjectProfitLabel": "单项目服务毛利",
       "traditionalMarketLabel": "传统市场均价",
       "typicalFeeLabel": "您的客户报价",
@@ -1810,7 +1810,7 @@
       "monthlyNetLabel": "预估月度服务利润（扣除算力与统筹工时后）",
       "perMonthSuffix": "/ 月",
       "marginBadgeSuffix": "服务利润率",
-      "disclaimer": "按规格匹配的交付成本包含 SceneFlow 算力（$0.01/积分加购价，已含 20% 重生成缓冲）及按 $50/小时折算的统筹工时。开启上方保守压力测试可计入新手磨合期与 Pro ($149/月) 订阅费；不含本地获客开销。",
+      "disclaimer": "按规格匹配的交付成本包含 SceneFlow 算力（$0.01/积分加购价，已含 20% 重生成缓冲）及按 $35–$50/小时折算的统筹工时。开启上方保守压力测试可计入新手磨合期与 Pro ($149/月) 订阅费；不含本地获客开销。",
       "launchBusinessCta": "花 $9 制作您的首部样片",
       "launchBusinessSubnote": "先用 $9 Explorer 制作无水印作品集样片拿去谈本地渠道合作 — 接单后升级至 Pro ($149/月) 解锁 100% 白标客户交付门户。",
       "foundingCharterCta": "正在启动客户定制工作室？查看限额 25 席的创始服务商 Pro 计划章程",
@@ -1929,7 +1929,7 @@
           "priceTiersUsd": [
             149,
             349,
-            799
+            699
           ],
           "tierScopeLabels": [
             "极速 4K 长片或分集剧集（最长 60 分钟 / 360 帧 · 当日交付）+ 1–3 分钟预告片 · 锁龄重现、配音与配乐",
@@ -2082,7 +2082,7 @@
           ],
           "retailRangeLabel": "$199–$1,200",
           "estComputeUsd": 28,
-          "estOperatorUsd": 88,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "~1.75 小时",
           "keyAdvantage": "专为本地建站与广告公司提供白标视频履约（总成本仅 ~$116）— 自动输出全套 9:16 社媒竖屏短片。"
         }
@@ -2239,7 +2239,7 @@
           ],
           "visuals": {
             "topBadge": "逐帧时间戳批注 · 免登录客户审片链接",
-            "bottomBadge": "7 种工作台原生语言 · 70+ 种场景同步译制流",
+            "bottomBadge": "14 种工作台原生语言 · 70+ 种场景同步译制流",
             "thumbLabels": [
               "EN · 原版 4K 母带",
               "ES / PT · 同步译制版",
@@ -2365,7 +2365,7 @@
     "directoryDrawer": {
       "badge": "工作流自动化与 39 项核心能力 · 7 语种配音动态演示",
       "title": "自动化制片与专家视频质检，轻松统管 20+ 个并行项目",
-      "subtitle": "每项能力现均配备清爽的 16:9 WebM 动态分镜演示与覆盖 70+ 影片语言（7 种门户界面）的完整演播室配音解说。了解白标门户、自拍影棚、FlowDirector 一键修片与全自动智能体矩阵。",
+      "subtitle": "每项能力现均配备清爽的 16:9 WebM 动态分镜演示与覆盖 70+ 影片语言（14 种门户界面）的完整演播室配音解说。了解白标门户、自拍影棚、FlowDirector 一键修片与全自动智能体矩阵。",
       "expandCta": "探索全部 39 项配音核心能力",
       "collapseCta": "收起工作室核心能力名录",
       "automationEyebrow": "专为高产创作者与同时管理 20 个项目的视频服务商打造",
@@ -2376,7 +2376,7 @@
       "spotlightAgentsLabel": "全自动制片智能体矩阵",
       "spotlightAgentsMeta": "替代 300+ 手动提示词 · 轻松扩展至 20 个并行项目",
       "spotlightNarrated5kLabel": "39 项能力 · 配音动态演示",
-      "spotlightNarrated5kMeta": "清爽 16:9 WebM 动态演示短片 + 覆盖全部 70+ 影片语言（7 种门户界面）的演播室解说"
+      "spotlightNarrated5kMeta": "清爽 16:9 WebM 动态演示短片 + 覆盖全部 70+ 影片语言（14 种门户界面）的演播室解说"
     },
     "academyStrip": {
       "badge": "零学习门槛 · SceneFlow Studio Academy",
@@ -2853,7 +2853,7 @@
             "title": "剧集主创剪辑版",
             "split": "50 / 35 / 15",
             "views": "单集播放量 10万–30万+",
-            "summary": "Asian Boss 旗舰节目/解说内容比例：30分钟真人主持 + 21分钟 Express 4K 插图演示 + 9分钟全动态开场（Cold Open）及章节过渡。"
+            "summary": "旗舰深度评论与调查节目黄金配比：30 分钟真人主持 + 21 分钟 Express 4K 纪实插画 + 9 分钟全动态冷开场与章节转场。"
           },
           "all_digital_4k": {
             "title": "全数字4K纪录片",
@@ -2972,7 +2972,7 @@
             {
               "badge": "受众可信度",
               "title": "捕捉真实相机无法涉足之地的风格化 4K 纪实艺术影像",
-              "body": "像 Asian Boss 这样的频道之所以成功，在于其呈现了真实的现实声音。利用 SceneFlow 的 50% 透明度视觉层来展示历史背景、文化解读、经济隐喻及匿名故事——既能完美契合您工作室的风格基调，又能避免使用那种具有误导性的、看似真实的“伪街拍”画面。"
+              "body": "头部深度调查与评论频道依靠真实可信的声音赢得观众。将 SceneFlow 50% 视觉层用于历史背景、文化解读、经济隐喻与匿名案例——自然契合演播室质感，避免具有误导性的伪造街拍画面。"
             },
             {
               "badge": "YouTube 变现与问答",
@@ -3015,7 +3015,7 @@
               "advantage": "全球智能电视触达范围扩大 2 至 4 倍"
             }
           ],
-          "totalTraditional": "1,800–4,200美元及以上 · 5–10天",
+          "totalTraditional": "3,300–8,200美元及以上 · 5–10天",
           "totalSceneflow": "约 102 美元（主创剪辑版）· 2–6 小时"
         }
       },
@@ -3617,8 +3617,8 @@
         "phaseLabel": "1. 筹备",
         "tagline": "8K 主素材至参考素材提取、RGBA 抠像及 JIT 锁定。",
         "headline": "锁定恒定不变的要素。放大 8K 母版画面，获取零漂移的参考依据。",
-        "baselineTitle": "场景作用域引用矩阵（Nano Banana 3）",
-        "baselineSummary": "将预渲染的演员、服装、场景及道具锁定素材，与 Nano Banana 3 8K 母版（基于参考构图缩放裁剪）及透明 RGBA 抠像素材相结合——从而从单一母版中提取像素级精确的细节图层，避免了使用多代复制导致画质偏差的问题。",
+        "baselineTitle": "场景作用域引用矩阵（Vertex AI）",
+        "baselineSummary": "将预渲染的演员、服装、场景及道具锁定素材，与 Vertex AI 8K 母版（基于参考构图缩放裁剪）及透明 RGBA 抠像素材相结合——从而从单一母版中提取像素级精确的细节图层，避免了使用多代复制导致画质偏差的问题。",
         "directorCommand": "将已获批的金库全景镜头放大至 8K 分辨率，裁剪出烧焦的控制面板作为固定的道具素材，并将 Marcus 身上那件被雪浸透的橙色连体工作服提取为 RGBA 抠像素材。",
         "directedOutcome": "在保持核心形象不变的同时，8K母版能生成像素级精确的道具与服装参考画面，且无需额外生成成本，更不会覆盖之前的场景。",
         "deliverable": "经核实的演员素材、8K 裁剪道具/场景底板及 RGBA 抠像素材",
@@ -3683,12 +3683,12 @@
       "stills": {
         "label": "剧照",
         "phaseLabel": "3. 画面",
-        "tagline": "Nano Banana 3 关键帧、硬遮罩修复及 8K 超分辨率放大。",
+        "tagline": "Vertex AI 关键帧、硬遮罩修复及 8K 超分辨率放大。",
         "headline": "设置 4K/8K 动态关键帧，并利用像素级锁定遮罩精细调整各项细节。",
         "baselineTitle": "连续性锁定关键帧与硬遮罩工作室",
-        "baselineSummary": "生成适用于 4K 影院级剪辑或精确动态预演的清晰动作静帧，随后绘制 Nano Banana 3 硬遮罩以修复单个道具、标志或手部，同时锁定所有未被遮罩的像素，确保其不受影响。",
+        "baselineSummary": "生成适用于 4K 影院级剪辑或精确动态预演的清晰动作静帧，随后绘制 Vertex AI 硬遮罩以修复单个道具、标志或手部，同时锁定所有未被遮罩的像素，确保其不受影响。",
         "directorCommand": "仅对头顶上方的遥测显示屏进行遮罩处理，呈现清晰锐利的绿色荧光文字，并将光晕反射效果延伸至湿润的地面——同时确保三位演员及摄像机取景保持像素级的精准锁定。",
-        "directedOutcome": "Nano Banana 3 仅重构遮罩显示的区域，同时确保演员面部、服装及背景建筑保持 100% 完整，满足 4K/8K 母版制作要求。",
+        "directedOutcome": "Vertex AI 仅重构遮罩显示的区域，同时确保演员面部、服装及背景建筑保持 100% 完整，满足 4K/8K 母版制作要求。",
         "deliverable": "已获批的 4K/8K 动态剧照（已精修蒙版，可直接用于母版制作）",
         "nextStationLabel": "3. 画面 · 片段",
         "badges": [
@@ -3878,12 +3878,12 @@
     "filterWhiteLabel": "路径 2：白标工作室"
   },
   "indieMonetization": {
-    "eyebrow": "路径 1 · 社交媒体与智能电视变现 · 结合自动化",
+    "eyebrow": "社交媒体与智能电视变现 · 结合自动化",
     "titleLead": "实现电影、纪录片及播客系列的自动化制作。",
     "titleAccent": "掌控智能电视与社交触达。",
     "subtitle": "相比传统流媒体应用，观众正越来越多地通过客厅智能电视观看 YouTube 纪录片、独立电影长片及视频播客系列节目。只需确立一套核心节目策划方案（Series Bible），即可实现单集内容的自动化批量制作及 70 多种语言的 MLA 配音，进而构建起五重叠加的社交与流媒体复合收益体系。",
     "smartTvCaption": "30–60分钟客厅智能电视节目形态",
-    "smartTvBadge": "Shorts RPM 提升 100 倍",
+    "smartTvBadge": "高 RPM 长视频",
     "mobileTabs": {
       "scifi": "电影般的",
       "docs": "纪录片",
@@ -3894,7 +3894,7 @@
         "badge": "Lane 1 · 电影感系列",
         "metric": "7天热度IP",
         "title": "共享宇宙科幻/剧情剧集与长篇电影",
-        "body": "在 Series Room 中锁定演员阵容、拍摄地点与基调，实现剧集自动生成，随后封装时长 45–60 分钟的“完整电影”版本以供电视电影之夜播放。将对话连贯性处理任务导向 Veo 3.1，将动态动作场景交由 Kling 处理，最后触发 YouTube 预热提醒（于播出前一小时发布）。"
+        "body": "在 Series Room 中锁定演员、场景与基调，自动化生成连载剧集，并打包 45–60 分钟电视电影夜长片。在 Google Cloud Vertex AI（Veo 3.1）上渲染连贯对白与动态动作，并联动首小时 YouTube Hype 推送。"
       },
       "docs": {
         "badge": "第二赛道 · 纪录片系列",
@@ -3916,7 +3916,7 @@
       {
         "tag": "RPM 1.50美元–10美元以上",
         "title": "智能电视视频中插广告",
-        "detail": "时长 30–60 分钟、适合放松观看的纪录片、深度科普内容及独立电影，能带来 4–6 个以上的视频中插广告位以及高价值的客厅电视端 CPM（千次展示成本）——其收益表现是 Shorts 短视频 0.03 美元 RPM（每千次观看收入）的 100 倍。"
+        "detail": "30–60 分钟的纪录片、深度科普与独立电影可解锁 4–6 个以上中插广告位与高价值的客厅电视 CPM，收益显著高于短视频信息流 RPM。"
       },
       {
         "tag": "全球覆盖范围扩大 2 至 4 倍",
@@ -3940,7 +3940,7 @@
       }
     ],
     "safeguardBadge": "专为符合 YouTube“非真实内容”政策并保护广告 RPM 而设计",
-    "safeguardBody": "YouTube 取消了对批量生成、内容同质化短片的变现资格，转而大力扶持由人类主导创作的原创叙事影片。SceneFlow 整合了六项原本分散的服务，提供 Audience Resonance™ 故事质量评估、Continuity Vault 连贯性锁定、Veo/Kling 混合动态技术、70 多种语言的 MLA 同步以及“首小时热度”发布提醒。",
+    "safeguardBody": "YouTube 会限制批量生成的同质化片段变现，但持续激励由创作者主导的原创叙事长片。SceneFlow 将 Audience Resonance™ 剧情质检、Continuity Vault、Google Cloud Vertex AI（Veo 3.1）、声音克隆与 70+ 语言配音整合为一体化工作室。",
     "safeguardBullets": [
       "完整保留故事情节（而非零散片段）",
       "内置 7 天 YouTube 预热邮件触发机制",
@@ -3958,28 +3958,28 @@
     "condoLiveCta": "体验 18.5 万美元公寓的 360° 全景",
     "memoirHubCta": "视频回忆录",
     "indieStudiosHubCta": "独立与品牌工作室",
-    "pathBadge": "路径 2 · 客户专属白标工作室",
+    "pathBadge": "客户专属白标工作室",
     "mobileStrip": {
       "blueprint": "蓝图",
       "express4k": "10–15米 Express 4K",
       "fullMotion": "混合 4K 功能",
       "netSuffix": "净"
     },
-    "ladderDisclosureTitle": "客户报价阶梯示例（$49 / $149 / $699，由您设定）及利润率测算",
-    "ladderDisclosureSubtitle": "86%–92% 扣除人工前利润率 · 0% SceneFlow 收入分成 · 对比每月 149 美元（Pro 版）及 499 美元（Scale 版）的平台费用",
-    "ladderEyebrow": "您可自行设定的客户收费示例（$49 / $149 / $699）· 独立于 SceneFlow SaaS 定价",
-    "ladderTitle": "从自动化蓝图到需报价确认的 4K 生产，保持 86%–92% 的人工成本前利润率",
+    "ladderDisclosureTitle": "客户报价阶梯示例（$29 / $149 / $699，由您设定）及利润率测算",
+    "ladderDisclosureSubtitle": "83%–89% 扣除人工前利润率 · 0% SceneFlow 收入分成 · 对比每月 149 美元（Pro 版）及 499 美元（Scale 版）的平台费用",
+    "ladderEyebrow": "您可自行设定的客户收费示例（$29 / $149 / $699）· 独立于 SceneFlow SaaS 定价",
+    "ladderTitle": "从自动化蓝图到需报价确认的 4K 生产，保持 83%–89% 的人工成本前利润率",
     "zeroRevShare": "SceneFlow 0% 收入分成",
     "creditTiersLink": "SceneFlow 平台方案（Pro 版 $149 · Scale 版 $499）→",
     "tiers": [
       {
-        "price": "49美元",
+        "price": "29美元",
         "offer": "自动化蓝图 + 肖像相似度验证通过",
         "badge": "客户费用示例 · 自费服务受理",
-        "compute": "约 4 美元的计算资源",
+        "compute": "约 5 美元的计算资源",
         "pm": "0分钟下午时段（$0）",
-        "profit": "+45美元净利润",
-        "margin": "约 92% 的利润率",
+        "profit": "+24美元净利润",
+        "margin": "约 83% 的利润率",
         "detail": "系统自动处理客户需求，提供包含旁白的15章节分镜脚本，并支持基于实景照片的相似度迭代及AR预览。在您正式投入渲染预算之前，流程会在“报价申请”阶段适时暂停，确保决策灵活。"
       },
       {
@@ -4061,7 +4061,7 @@
   },
   "immersiveTour": {
     "eyebrowPrimary": "可选房地产增值服务 · SceneFlow 沉浸式导览™",
-    "eyebrowSecondary": "由 Nano Banana 3 驱动 · 8K 360° 全景与 3D 深度感知",
+    "eyebrowSecondary": "由 Vertex AI 驱动 · 8K 360° 全景与 3D 深度感知",
     "titleLead": "利用……提升房地产套餐品质",
     "titleAccent": "SceneFlow 沉浸式之旅™",
     "subtitle": "这是一项针对房地产业务的高利润增值服务，除了房源宣传片和主导览视频外，还能为买家提供独特的360°互动体验。只需在SceneFlow Blueprint & Production平台制作一次，即可选择以“静态图像+纯音频”形式交付（成本更低，支持当日快速交付），或以“全动态视频”形式交付（包含项目经理指导的4K漫游、改造前后对比、现场活动及多语言经纪人同步解说）——该服务支持100%白标定制，并可嵌入任何经纪公司网站。",
@@ -4074,9 +4074,9 @@
     "roomKitchen": "专业级厨房改造",
     "roomKitchenShort": "主厨厨房 360°",
     "aerialLocationBadge": "加州马里布 · 黄金时刻航拍巡游",
-    "viewerHint360": "拖动以 360° 环视 · Nano Banana 3 · 使用 + / − 缩放",
+    "viewerHint360": "拖动以 360° 环视 · Vertex AI · 使用 + / − 缩放",
     "panoCaptionEyebrow": "加州马里布 Oceanfront Terrace 742号 · 8K 360° 等距柱状投影环绕视图",
-    "panoCaptionDesc": "通过 Nano Banana 3 基于北/东/南/西向标定板进行定位——无需 LiDAR 装置。",
+    "panoCaptionDesc": "通过 Vertex AI 基于北/东/南/西向标定板进行定位——无需 LiDAR 装置。",
     "openFullTour": "开启完整导览",
     "openPlayer": "打开播放器",
     "portalBadge": "直播门户 · 9 个专题空间 · 27 场深度解析 · 英 / 西 / 日 / 泰",
@@ -4099,12 +4099,12 @@
     "packageDisclosureBadge": "4种模式",
     "pillars": [
       {
-        "title": "8K 360° 房间全景与 3D 深度视图 (Nano Banana 3)",
+        "title": "8K 360° 房间全景与 3D 深度视图 (Vertex AI)",
         "desc": "支持交互式 WebGL 360° 等距柱状投影（Equirectangular）的室内环视视图，经超分辨率处理提升至 4K/8K 画质，并结合度量级深度图实现 3D 视差效果及基于东南西北（N/E/S/W）方位的多角度空间定位——无需 LiDAR 设备。"
       },
       {
         "title": "像素锁定遮罩的布局、重设计与新增",
-        "desc": "利用 Nano Banana 3 的硬遮罩（hard-mask）编辑功能更换家具、橱柜或饰面，同时锁定墙壁、窗户及 360° 全景拼接处保持不变；支持“修改前后”对比及结构增项功能（如增设吧台、泳池或附属居住单元 ADU）。"
+        "desc": "利用 Vertex AI 的硬遮罩（hard-mask）编辑功能更换家具、橱柜或饰面，同时锁定墙壁、窗户及 360° 全景拼接处保持不变；支持“修改前后”对比及结构增项功能（如增设吧台、泳池或附属居住单元 ADU）。"
       },
       {
         "title": "现场活动与买家生活方式匹配",
@@ -4288,7 +4288,7 @@
   },
   "trustExtras": {
     "disclosureSubtitle": "客户照片、语音及故事绝不用于训练共享 AI · 移除 EXIF GPS 信息 · 一键彻底清除",
-    "infraLabel": "SaaS 云与 AI 基础设施：",
+    "infraLabel": "基于 Google Cloud 与 Vertex AI 构建：",
     "requestPreLaunchAccess": "申请抢先体验权限"
   },
   "founderSection": {
@@ -4322,7 +4322,7 @@
     "attribution": "—— Brian Anderson，创始人",
     "podcastProofBadge": "创始人数字人实证 · 第 01 期",
     "podcastProofTitle": "观看 Brian 的数字分身主持 15 分钟 SceneFlow 播客",
-    "podcastProofBody": "亲眼见证 Brian 的形象与声音在 90 个模块化 10 秒镜头（原生演播室数字人画面 + Google Flow 视觉空镜 + 克隆旁白）及 50 秒 YouTube Shorts 竖屏预告片中的高度一致表现。",
+    "podcastProofBody": "亲眼见证 Brian 的形象与声音在 90 个模块化 10 秒镜头（原生演播室数字人画面 + Vertex AI 视觉空镜 + 克隆旁白）及 50 秒 YouTube Shorts 竖屏预告片中的高度一致表现。",
     "podcastProofCta": "观看 15 分钟正片与 50 秒预告",
     "podcastYoutubeCta": "SceneFlow YouTube 频道"
   },
@@ -6131,7 +6131,7 @@
     ],
     "vertexSection": {
       "title": "为何选择 Google Vertex AI？",
-      "subtitle": "Google 专属智能中枢 — 可选 Google 或 Kling 视频生成引擎",
+      "subtitle": "Google Cloud Vertex AI 编排引擎 — Gemini、Imagen 与 Veo 3.1",
       "cards": [
         {
           "title": "数据隐私",
@@ -6281,7 +6281,7 @@
           "id": "hybrid",
           "badge": "视频服务商、制作机构与电影人 • $149–$599/月",
           "title": "白标视频定制业务与影视制作片单",
-          "description": "使用 Operator Pro（$149/月——含零 PM 工时 83% 毛利的自循环 $29 Blueprint Pass 与 $19 迭代加购包、亲友仅评论链接与主客户筛选、批准后再派单 PM、150 GB 客户资产库、10,000 积分/月与 $250 批量积分包），以自有品牌启动高毛利人生传记、房产导览或企业培训视频业务。首单即可 3 倍回本。",
+          "description": "使用 Operator Pro（$149/月——含零 PM 工时 83% 毛利的自循环 $29 Blueprint Pass 与 $19 迭代加购包、亲友仅评论链接与主客户筛选、批准后再派单 PM、150 GB 客户资产库、3,500 积分/月与 $250 批量积分包），以自有品牌启动高毛利人生传记、房产导览或企业培训视频业务。首单即可 3 倍回本。",
           "recommendedPlan": "Pro ($149/月) / Studio ($599/月) + 算力加购包"
         },
         {
@@ -6338,9 +6338,9 @@
     },
     "byok": {
       "title": "自带密钥",
-      "badge": "专业版与工作室版方案",
-      "description": "将您自己的 Google Vertex AI 或 Kling API 密钥连接到 Pro 和 Studio 计划上，以进行提供商直接计费（需支付 20% 的平台编排费），或者使用 SceneFlow 的托管积分来享受我们的批量折扣模型费率。",
-      "savingsHighlight": "20% 编配费",
+      "badge": "Operator Pro 与 Agency Scale",
+      "description": "在 Operator Pro（20% 编排服务费）或 Agency Scale（15% 编排服务费）方案中接入自有 Google Cloud Vertex AI 凭据以实现云端直付，或直接使用 SceneFlow 托管批发算力。",
+      "savingsHighlight": "15%–20% 编排服务费",
       "benefits": [
         {
           "title": "参考资料、剧照与片段",
@@ -6348,7 +6348,7 @@
         },
         {
           "title": "由代理商托管的费率可能会更低。",
-          "description": "SceneFlow 平台的定价可以低于 Vertex 或 Kling 的个人账户价格。"
+          "description": "SceneFlow 托管批发算力（1.30×–1.35×）通常比自管云端配额更省心且更具成本优势。"
         },
         {
           "title": "完全控制",
@@ -6357,13 +6357,13 @@
       ],
       "supportedProviders": "支持的提供商",
       "vertexName": "谷歌 Vertex AI",
-      "vertexDetail": "参考资料、剧照与 Omni 剪辑片段",
-      "elevenLabsName": "克林",
-      "elevenLabsDetail": "使用您的密钥时生成片段",
-      "savingsLabel": "20% 费用",
+      "vertexDetail": "Gemini、Imagen 与 Veo 3.1 生成引擎",
+      "elevenLabsName": "Google Cloud TTS 与语音",
+      "elevenLabsDetail": "70+ 语言神经网络语音与多语种配音管线",
+      "savingsLabel": "15%–20% 服务费",
       "onImagesVideo": "基于参考资料、剧照和片段",
       "onVoiceover": "当您的密钥执行该作业时",
-      "note": "这 20% 的费用属于 SceneFlow 的编排服务费。服务提供商会向您的账户收取使用费用。相比使用个人密钥，采用 SceneFlow 托管的生成服务可能成本更低。"
+      "note": "20%（Operator Pro）或 15%（Agency Scale）为 SceneFlow 编排服务费，云端模型用量由您的云账户直接结算。"
     },
     "creditTopUps": {
       "title": "订阅者按需付费附加包",
@@ -6500,7 +6500,7 @@
             "1.35倍批发算力（约20.70美元/15分钟剧集 · 约65美元/50分钟智能4K影片）",
             "每月包含 1,500 点初始额度 + 12 个月内每点 0.01 美元的充值费率",
             "100 GB 活跃连续性存储库 + 2 个团队席位",
-            "所有 4K 极速与全动态模型（Omni、Veo 3.1、Kling）+ 优先队列",
+            "所有 4K 极速与全动态模型（Veo 3.1、Imagen 与 Vertex AI Video）+ 优先队列",
             "5个定制语音克隆与70多种语言的分轨配音",
             "优先电子邮件支持"
           ]
@@ -6627,7 +6627,7 @@
     "taglineSub": "从创意到已发布的视频",
     "securePayments": "由我们的记录商家Whop处理的安全付款",
     "morLine": "安全付款、税务计算和合规性由我们的记录商家Whop代表SceneFlow LLC处理。",
-    "copyright": "© 2026 SceneFlow Studio。保留所有权利。",
+    "copyright": "© 2027 SceneFlow Studio。保留所有权利。",
     "address": "SceneFlow LLC • 2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, United States •联系方式： support@sceneflowai.studio",
     "poweredBy": "Google AI 智能驱动 · 基于 Google Cloud 编排"
   },
@@ -6669,7 +6669,7 @@
       {
         "id": "teleprompter",
         "title": "1张实拍照片 → 一次成片2K数字人视频",
-        "description": "无需忍受长时间拍摄的疲惫：只需一张实拍 2K 照片，即可在虚拟摄影棚中重新布光，并利用 AI 语音、克隆音色、配音或麦克风直录音频，驱动 Kling Avatar（支持长达 5 分钟的视频）或生成 10 秒的 Bookend F2V（含口型同步）内容。"
+        "description": "告别长时间出镜疲惫：在虚拟棚中为一张实拍 2K 照片重新布光，配合 AI 语音、克隆音色、多语种配音或纯麦克风音频，驱动长时 AI 主持人视频或 4–15 秒 Bookend F2V 口型同步镜头。"
       },
       {
         "id": "filters",
@@ -6855,7 +6855,7 @@
       "playFullCta": "观看完整创始人数字人正片 ({duration})",
       "hostCaption": "主讲人 Brian Anderson（创始人）· 形象声音始终如一 · 10 秒快切节奏",
       "xrayAvatarLabel": "10 秒数字人 · 原生演播室音轨",
-      "xrayBrollLabel": "10 秒 FLOW 空镜 · 匹配克隆旁白",
+      "xrayBrollLabel": "10 秒 VERTEX 空镜 · 匹配克隆旁白",
       "scrubberAria": "播客章节进度条",
       "prevChapter": "上一章节",
       "nextChapter": "下一章节",
@@ -6871,7 +6871,7 @@
       "playPromoCta": "播放 50 秒预告",
       "switchToFullCta": "观看完整正片 ({duration})",
       "statAvatarCuts": "{count} 个 10 秒原生数字人镜头",
-      "statBrollCuts": "{count} 个 10 秒 Flow 空镜与克隆旁白",
+      "statBrollCuts": "{count} 个 10 秒 Vertex AI 空镜与克隆旁白",
       "statMusicBed": "4 组统一 108 BPM 配乐音轨（D 小调 / F 大调）",
       "formatDeliveryNote": "7 种语言克隆人声 · WebM (VP9) + MP4 · CDN",
       "multiLanguageBadge": "{count} 种语言 · 克隆人声"

@@ -181,22 +181,22 @@ export const STUDIO_LANDING_COPY_PT = {
     stressTestOnBadge: 'ATIVO',
     stressTestOffBadge: 'INATIVO',
     stressTestActiveNote:
-      'Modo conservador ativo: +60% de tempo PM inicial, +30% de reserva extra para refações e assinatura Operator Pro de $149/mês (inclui 10.000 créditos base/mês + 150 GB Vault).',
+      'Modo conservador ativo: +60% de tempo PM inicial, +30% de reserva extra para refações e assinatura Operator Pro de $149/mês (inclui 3,500 créditos base/mês + 150 GB Vault).',
     proPlanLineLabel: 'Plano Pro ($149/mês) + processamento extra',
-    proPlanCreditsIncludedNote: ' (10k cr incl.)',
+    proPlanCreditsIncludedNote: ' (3,500 cr incl.)',
     perProjectProfitLabel: 'Lucro do serviço / projeto',
     traditionalMarketLabel: 'Preço tradicional de mercado',
     typicalFeeLabel: 'Seu preço ao cliente',
     fullyLoadedCostLabel: 'Custo de entrega / projeto',
     costBreakdownSubLabel: 'Créditos + tempo PM',
     estComputeLabel: 'Processamento (incl. 20% reserva)',
-    activeHandsOnLabel: 'Tempo operador / PM (@$50/h)',
+    activeHandsOnLabel: 'Tempo operador / PM ($35–$50/h)',
     monthlyGrossLabel: 'Faturamento Mensal Estimado',
     monthlyNetLabel: 'Lucro Mensal Est. do Serviço (após créditos e tempo PM)',
     perMonthSuffix: '/ mês',
     marginBadgeSuffix: 'margem de serviço',
     disclaimer:
-      'O custo por escopo inclui créditos SceneFlow ($0.01/crédito com 20% de reserva) mais tempo PM avaliado a $50/h. Ative o Teste Conservador para incluir curva de aprendizado e Plano Pro ($149/mês); exclui vendas locais.',
+      'O custo por escopo inclui créditos SceneFlow ($0.01/crédito com 20% de reserva) mais tempo PM avaliado a $35–$50/h. Ative o Teste Conservador para incluir curva de aprendizado e Plano Pro ($149/mês); exclui vendas locais.',
     launchBusinessCta: 'Crie Seu Primeiro Filme de Amostra ($9)',
     launchBusinessSubnote:
       'Use o plano Explorer de $9 para criar uma amostra sem marca d’água para parceiros locais — e faça upgrade para o Pro ($149/mês) para Portais 100% White-Label.',
@@ -336,7 +336,7 @@ export const STUDIO_LANDING_COPY_PT = {
           'Planejadores sucessórios, residenciais sênior, casas memoriais e cerimonialistas (comissão de indicação de 15–20%)',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
         typicalRetailUsd: 349,
-        priceTiersUsd: [149, 349, 799],
+        priceTiersUsd: [149, 349, 699],
         tierScopeLabels: [
           'Longa ou Série Express 4K (até 60 min / 360 quadros · Mesmo dia) + Trailer 1–3 min · Reconstituições com Idade Travada, Vozes e Trilha',
           'Documentário de Vida Híbrido Full-Motion 30–60 min ou Série de 4 Episódios · Reconstituições de Época Multigeracionais · 2 Idiomas',
@@ -565,7 +565,7 @@ export const STUDIO_LANDING_COPY_PT = {
           'Troque o figurino de Elara por tomada, dirija enquadramentos por voz ou texto, mixe diálogos/SFX/trilha no Production Mixer e dispare os Production Agents.',
         serviceExampleTitle: 'Fotos Reais do Cliente + Reconstituições Cinematográficas',
         serviceExampleNote:
-          'Intercale fotografias reais com movimento Ken Burns e reconstituições IA em 4K para memórias sem foto — mantendo uma memória de 12 min em ~$34 de créditos (e filmes legado de 20 min em 4K abaixo de ~$75).',
+          'Intercale fotografias reais com movimento Ken Burns e reconstituições IA em 4K para memórias sem foto — mantendo uma memória de 12 min em $43–28 de créditos (e filmes legado de 20 min em 4K abaixo de ~$75).',
         callouts: [
           {
             label: 'Figurino por Tomada e Shot Director por Voz/Texto',
@@ -757,10 +757,10 @@ export const STUDIO_LANDING_COPY_PT = {
     ],
   },
   directoryDrawer: {
-    badge: 'Automação e 39 Capacidades · Corte Cinema 4Ks WebM Narrados em 7 Idiomas',
+    badge: 'Automação e 39 Capacidades · Corte Cinema 4Ks WebM Narrados em 14 Idiomas',
     title: 'Automatize Produção e QA de Vídeo em 20+ Projetos Simultâneos',
     subtitle:
-      'Cada capacidade inclui agora um filme de cinema WebM limpo com narração completa de estúdio em 70+ idiomas de filme (portal em 7 idiomas). Veja Portais White-Label, Estúdio de Selfies, FlowDirector em 1 clique e agentes autônomos em ação.',
+      'Cada capacidade inclui agora um filme de cinema WebM limpo com narração completa de estúdio em 70+ idiomas de filme (portal em 14 idiomas). Veja Portais White-Label, Estúdio de Selfies, FlowDirector em 1 clique e agentes autônomos em ação.',
     expandCta: 'Explorar 39 Capacidades Narradas',
     collapseCta: 'Ocultar Diretório de Capacidades',
     automationEyebrow: 'Feito para Criadores de Alto Volume e Agências com 20 Projetos Ativos',
@@ -772,13 +772,13 @@ export const STUDIO_LANDING_COPY_PT = {
     spotlightAgentsLabel: 'Agentes Autônomos de Produção',
     spotlightAgentsMeta: '300+ Prompts Automatizados · Escala para 20 Projetos Ativos',
     spotlightNarrated5kLabel: '39 Capacidades · Filmes de Cinema Narrados',
-    spotlightNarrated5kMeta: 'Vídeos Corte Cinema 4K WebM 16:9 + Narração de Estúdio nos 7 Idiomas',
+    spotlightNarrated5kMeta: 'Vídeos Corte Cinema 4K WebM 16:9 + Narração de Estúdio nos 14 Idiomas',
   },
   academyStrip: {
     badge: 'Curva de Aprendizado Zero · SceneFlow Studio Academy',
     title: 'Domine Cada Fluxo com um Assistente de Chat Inteligente, Mapas Visuais e Guias Interativos.',
     subtitle:
-      'Pergunte ao Assistente de Chat Inteligente qualquer dúvida sobre a plataforma ou produção—do passo a passo à estratégia de produção—além de pesquisar em 13 guias, explorar Mapas Visuais de Tela com tours em 7 idiomas, concluir 6 tutoriais interativos, acione Playbooks para Criadores e VSP White-Label e simule custos na Calculadora Unificada de Créditos e Tours 360°.',
+      'Pergunte ao Assistente de Chat Inteligente qualquer dúvida sobre a plataforma ou produção—do passo a passo à estratégia de produção—além de pesquisar em 13 guias, explorar Mapas Visuais de Tela com tours em 14 idiomas, concluir 6 tutoriais interativos, acione Playbooks para Criadores e VSP White-Label e simule custos na Calculadora Unificada de Créditos e Tours 360°.',
     pills: [
       'Assistente de Chat Inteligente para qualquer dúvida de plataforma ou produção',
       '6 Tutoriais Interativos e Mapas Visuais',

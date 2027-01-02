@@ -97,14 +97,16 @@ export function CreatorProductionSpectrumSection() {
   }
 
   const handleStartRecommended = () => {
-    const tier = estimate.recommendedTier
+    // Calculator uses 'studio' for Creator Studio ($49/mo), whose billing tier ID is 'starter'
+    // (billing tier 'studio' is Agency Scale $499/mo).
+    const billingTier = estimate.recommendedTier === 'studio' ? 'starter' : 'express'
     if (
       prelaunchOnly &&
-      openPrelaunchAccessModal({ tier, source: 'creators-mix-dial' })
+      openPrelaunchAccessModal({ tier: billingTier, source: 'creators-mix-dial' })
     ) {
       return
     }
-    window.location.href = getSignupUrlForTier(tier)
+    window.location.href = getSignupUrlForTier(billingTier)
   }
 
   const rawBlocks = t.has('timeline.blocks') ? (t.raw('timeline.blocks') as unknown) : null

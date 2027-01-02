@@ -79,7 +79,7 @@ export function HostAvatarContinuitySpotlight({
         }>)
       : fb.personas
 
-  const secondaryHref = context === 'vsp' ? '/for/creators' : '/for/video-services'
+  const secondaryHref = context === 'vsp' ? '/for/creators' : '/for/vsp'
   const secondaryLabel =
     context === 'vsp'
       ? tr('ctaCreators', fb.ctaCreators)

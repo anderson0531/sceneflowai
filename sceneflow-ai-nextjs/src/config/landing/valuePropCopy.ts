@@ -242,7 +242,7 @@ export const SLOT_MACHINE_HEADER = {
 export const FINAL_CTA_COPY = {
   title: 'Built for the stories that have to hold.',
   subtitle:
-    'Produce continuity-locked films and series as a Creator—or launch a white-label client studio today starting with the $9 Explorer test flight.',
+    'Produce continuity-locked films and series as a Creator—or build a white-label client studio starting with the $9 Explorer test flight.',
   cta: 'Explore plans',
   requestPreLaunchAccess: 'Request Pre-Launch Access',
   ctaSecondary: 'See how it works',

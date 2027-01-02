@@ -180,9 +180,9 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
     stressTestOnBadge: 'AN',
     stressTestOffBadge: 'AUS',
     stressTestActiveNote:
-      'Konservative Anlaufphase aktiv: +60 % Einsteiger-PM-Zeit, +30 % zusätzlicher Retake-Compute-Puffer sowie $149/Mon. Operator-Pro-Abo (inkl. 10.000 Basis-Credits/Mon. + 150 GB Vault).',
+      'Konservative Anlaufphase aktiv: +60 % Einsteiger-PM-Zeit, +30 % zusätzlicher Retake-Compute-Puffer sowie $149/Mon. Operator-Pro-Abo (inkl. 3,500 Basis-Credits/Mon. + 150 GB Vault).',
     proPlanLineLabel: 'Pro-Tarif ($149/Mon.) + Zusatz-Compute',
-    proPlanCreditsIncludedNote: ' (10k cr inkl.)',
+    proPlanCreditsIncludedNote: ' (3,500 cr inkl.)',
     perProjectProfitLabel: 'Servicegewinn / Projekt',
     traditionalMarketLabel: 'Üblicher Marktpreis',
     typicalFeeLabel: 'Ihr Kundenpreis',
@@ -195,7 +195,7 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
     perMonthSuffix: '/ Mon.',
     marginBadgeSuffix: 'Servicemarge',
     disclaimer:
-      'Die leistungsbezogenen Vollkosten umfassen SceneFlow-Compute ($0.01/Credit Zusatzpreis inkl. 20 % Retake-Puffer) plus Operator-/PM-Zeit mit $50/Std. Aktivieren Sie oben den Stresstest, um Einarbeitungszeit und das Pro-Abo ($149/Mon.) einzubeziehen; lokale Vertriebs-/Marketingkosten sind nicht enthalten.',
+      'Die leistungsbezogenen Vollkosten umfassen SceneFlow-Compute ($0.01/Credit Zusatzpreis inkl. 20 % Retake-Puffer) plus Operator-/PM-Zeit mit $35–$50/Std. Aktivieren Sie oben den Stresstest, um Einarbeitungszeit und das Pro-Abo ($149/Mon.) einzubeziehen; lokale Vertriebs-/Marketingkosten sind nicht enthalten.',
     launchBusinessCta: 'Ihren ersten Musterfilm erstellen ($9)',
     launchBusinessSubnote:
       'Nutzen Sie den $9 Explorer-Testflug für ein wasserzeichenfreies Portfolio-Muster für lokale Partner — und wechseln Sie auf Pro ($149/Mon.) für 100 % White-Label-Kundenportale.',
@@ -335,7 +335,7 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
           'Nachlassplaner, Seniorenresidenzen, Bestattungsinstitute & Eventplaner (15–20 % Empfehlungsprovision)',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
         typicalRetailUsd: 349,
-        priceTiersUsd: [149, 349, 799],
+        priceTiersUsd: [149, 349, 699],
         tierScopeLabels: [
           'Express 4K Langform-Film oder Episodenserie (bis zu 60 Min. / 360 Frames · Same-Day) + 1–3 Min. Trailer · Altersfixierte Reenactments, Stimmen & Score',
           '30–60 Min. Hybrid Full-Motion Lebensdoku oder 4-teilige Serie · Mehrgenerationen-Epochen-Reenactments · 2 Sprachen',
@@ -564,7 +564,7 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
           'Wechseln Sie Elaras Kostüm pro Einstellung, steuern Sie Kamerabildschnitte per Sprache oder Text, mischen Sie Dialog/SFX/Musik im Production Mixer und starten Sie die Production Agents.',
         serviceExampleTitle: 'Same-Day $149 Express 4K Kino oder hybride Full-Motion-Upgrades',
         serviceExampleNote:
-          'Liefern Sie einen fotorealistisch geschwenkten 4K-Erzählfilm in wenigen Stunden (~$6 Compute) oder ergänzen Sie KI-Full-Motion-Szenen für unfotografierte Erinnerungen — so bleibt eine 12-minütige Full-Motion-Biografie bei rund ~$34 Compute.',
+          'Liefern Sie einen fotorealistisch geschwenkten 4K-Erzählfilm in wenigen Stunden (~7 Compute) oder ergänzen Sie KI-Full-Motion-Szenen für unfotografierte Erinnerungen — so bleibt eine 12-minütige Full-Motion-Biografie bei rund $43–28 Compute.',
         callouts: [
           {
             label: 'Kostüm pro Einstellung & Sprach-/Text-Shot Director',
@@ -626,7 +626,7 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
         ],
         visuals: {
           topBadge: 'Bildgenaue Notizen · Login-freier Kundenlink',
-          bottomBadge: '7 Studio-UI-Sprachen · 70+ szenensynchrone Sprachstreams',
+          bottomBadge: '14 Studio-UI-Sprachen · 70+ szenensynchrone Sprachstreams',
           thumbLabels: [
             'EN · Original-Master',
             'ES / PT · Synchro-Stream',
@@ -647,7 +647,7 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
         badge: 'Flaggschiff-Kundenservice · $149–$1,250/Film',
         headline: 'Verwandeln Sie Familieninterviews & Erinnerungsfotos in zeitloses Kino',
         description:
-          'Erfassen Sie Lebensgeschichten in 70+ Filmsprachen (innerhalb eines nativen 7-Sprachen-Portals), veredeln und verjüngen Sie Porträts im Character Selfie Studio von den 1970ern bis heute, starten Sie autonome Production Agents, nutzen Sie FlowDirector 1-Klick-Fixes und liefern Sie per login-freiem Screening-Room-Link.',
+          'Erfassen Sie Lebensgeschichten in 70+ Filmsprachen (innerhalb eines nativen 14-Sprachen-Portals), veredeln und verjüngen Sie Porträts im Character Selfie Studio von den 1970ern bis heute, starten Sie autonome Production Agents, nutzen Sie FlowDirector 1-Klick-Fixes und liefern Sie per login-freiem Screening-Room-Link.',
         featureIcons: [
           'clientIntake',
           'selfieStudio',
@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
         badge: 'Multi-Episoden-IP · Fixierte Art-Direction & Cast-Kontinuität',
         headline: 'Führen Sie eine komplette Showrunner-Bibel von Folge 1 bis zum Staffelfinale',
         description:
-          'Entwickeln Sie mehrteilige Staffelhandlungsbögen, frieren Sie fotorealistische oder stilisierte 3D-Art-Direction über jede Folge ein, lenken Sie Storyboards sowie Keyframes und rendern Sie mit dem einheitlichen Production Agent kino-reife 10-Sek.-Clips samt selbstheilendem Creative Kling AI F2V Fallback.',
+          'Entwickeln Sie mehrteilige Staffelhandlungsbögen, frieren Sie fotorealistische oder stilisierte 3D-Art-Direction über jede Folge ein, lenken Sie Storyboards sowie Keyframes und rendern Sie mit dem einheitlichen Production Agent kino-reife 10-Sek.-Clips samt selbstheilendem Vertex AI Veo 3.1 Fallback.',
         featureIcons: [
           'newSeries',
           'seriesReview',
@@ -756,10 +756,10 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
     ],
   },
   directoryDrawer: {
-    badge: 'Workflow-Automatisierung & 39 Studio-Funktionen · Vertonte Kinofilme in 7 Sprachen',
+    badge: 'Workflow-Automatisierung & 39 Studio-Funktionen · Vertonte Kinofilme in 14 Sprachen',
     title: 'Automatisieren Sie Produktion & Experten-Video-QA über 20+ parallele Projekte',
     subtitle:
-      'Zu jeder Funktion gibt es einen sauberen, mobilfreundlichen WebM-Erklärfilm mit Studio-Vertonung in 7 Sprachen. Sehen Sie, wie White-Label-Portale, Selfie Studio, FlowDirector 1-Klick-Clip-Korrekturen und autonome Agenten über 300 manuelle Prompts ersetzen.',
+      'Zu jeder Funktion gibt es einen sauberen, mobilfreundlichen WebM-Erklärfilm mit Studio-Vertonung in 14 Sprachen. Sehen Sie, wie White-Label-Portale, Selfie Studio, FlowDirector 1-Klick-Clip-Korrekturen und autonome Agenten über 300 manuelle Prompts ersetzen.',
     expandCta: 'Alle 39 vertonten Studio-Funktionen erkunden',
     collapseCta: 'Studio-Funktionsverzeichnis ausblenden',
     automationEyebrow: 'Entwickelt für High-Volume-Creator & 20-Projekte-Videodienstleister',
@@ -771,13 +771,13 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
     spotlightAgentsLabel: 'Autonome Produktionsagenten',
     spotlightAgentsMeta: '300+ Prompts automatisiert · Selbstheilend über 20 aktive Projekte',
     spotlightNarrated5kLabel: '39 Funktionen · Vertonte Kinofilme',
-    spotlightNarrated5kMeta: 'Klare 16:9 WebM-Kino-Walkthroughs + Studio-Vertonung in allen 7 Sprachen',
+    spotlightNarrated5kMeta: 'Klare 16:9 WebM-Kino-Walkthroughs + Studio-Vertonung in allen 14 Sprachen',
   },
   academyStrip: {
     badge: 'Null Lernkurve · SceneFlow Studio Academy',
     title: 'Meistern Sie jeden Workflow mit Intelligentem Chat-Assistenten, Visual Screen Maps & Guides.',
     subtitle:
-      'Stellen Sie dem Intelligenten Chat-Assistenten jede Plattform- oder Produktionsfrage—von Schritt-für-Schritt-Anleitungen bis zur Produktionsstrategie—durchsuchen Sie 13 Guides, erkunden Sie nummerierte Visual Screen Maps mit 7-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner.',
+      'Stellen Sie dem Intelligenten Chat-Assistenten jede Plattform- oder Produktionsfrage—von Schritt-für-Schritt-Anleitungen bis zur Produktionsstrategie—durchsuchen Sie 13 Guides, erkunden Sie nummerierte Visual Screen Maps mit 14-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner.',
     pills: [
       'Intelligenter Chat-Assistent für jede Plattform- oder Produktionsfrage',
       '6 interaktive Tutorials & Visual Screen Maps',

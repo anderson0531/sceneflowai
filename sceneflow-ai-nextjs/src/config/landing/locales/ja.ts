@@ -180,9 +180,9 @@ export const STUDIO_LANDING_COPY_JA: StudioLandingCopy = {
     stressTestOnBadge: 'オン',
     stressTestOffBadge: 'オフ',
     stressTestActiveNote:
-      '保守的な立ち上げ試算を適用中：初心者 PM 作業時間 +60%、撮り直し計算バッファ +30%、Operator Pro プラン $149/月（基本 10,000 クレジット/月 ＋ 150 GB Vault 込み）を含みます。',
+      '保守的な立ち上げ試算を適用中：初心者 PM 作業時間 +60%、撮り直し計算バッファ +30%、Operator Pro プラン $149/月（基本 3,500 クレジット/月 ＋ 150 GB Vault 込み）を含みます。',
     proPlanLineLabel: 'Pro プラン ($149/月) ＋ 追加計算コスト',
-    proPlanCreditsIncludedNote: ' (10k cr 込み)',
+    proPlanCreditsIncludedNote: ' (3,500 cr 込み)',
     perProjectProfitLabel: '1案件あたりのサービス利益',
     traditionalMarketLabel: '従来の市場相場',
     typicalFeeLabel: 'あなたの提供価格',
@@ -335,7 +335,7 @@ export const STUDIO_LANDING_COPY_JA: StudioLandingCopy = {
           '資産承継コンサルタント、シニアレジデンス、葬儀社、記念日イベントプランナー（15–20% 紹介報酬モデル）',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
         typicalRetailUsd: 349,
-        priceTiersUsd: [149, 349, 799],
+        priceTiersUsd: [149, 349, 699],
         tierScopeLabels: [
           'Express 4K 長編フィーチャーまたはエピソードシリーズ（最大 60分 / 360 フレーム · 当日納品）＋ 1–3分予告編 · 年代固定再現・音声・劇伴',
           '30–60分 ハイブリッド・フルモーション自分史ドキュメンタリー または 全4話シリーズ · 多年代の時代再現 · 2言語',
@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_JA: StudioLandingCopy = {
         badge: '複数話 IP · アート様式＆キャスト完全ロック',
         headline: '第1話からシーズン最終話まで、ひとつのショーランナー・バイブルで統括',
         description:
-          '複数話のシーズン構成を設計し、実写質感またはスタイライズド 3D のアートディレクションを全話固定。絵コンテとキーフレームを演出し、統合 Production Agent で自己修復 Creative Kling AI F2V フォールバック付きのシネマ品質10秒クリップを連続レンダリングします。',
+          '複数話のシーズン構成を設計し、実写質感またはスタイライズド 3D のアートディレクションを全話固定。絵コンテとキーフレームを演出し、統合 Production Agent で自己修復 Vertex AI Veo 3.1 フォールバック付きのシネマ品質10秒クリップを連続レンダリングします。',
         featureIcons: [
           'newSeries',
           'seriesReview',

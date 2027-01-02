@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback } from 'react'
+import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { motion } from 'framer-motion'
@@ -175,12 +176,12 @@ export function PricingCredits() {
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <a
-                href="#white-label-studios"
+              <Link
+                href="/for/vsp"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 hover:text-white"
               >
                 <span>{trX('seeVspMargins', 'See Example Client Fees & Margins →')}</span>
-              </a>
+              </Link>
               <a
                 href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25 hover:text-white"

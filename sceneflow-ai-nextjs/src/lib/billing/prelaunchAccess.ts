@@ -40,7 +40,7 @@ export const PRELAUNCH_USE_CASE_OPTIONS: readonly PrelaunchUseCaseOption[] = [
 
 export interface PrelaunchTierPreset {
   id: string
-  dbTierName: 'explorer' | 'hobbyist' | 'starter' | 'pro' | 'studio' | 'enterprise'
+  dbTierName: 'explorer' | 'hobbyist' | 'express' | 'starter' | 'pro' | 'studio' | 'enterprise'
   label: string
   defaultCredits: number
   defaultDurationDays: number
@@ -50,7 +50,7 @@ export const PRELAUNCH_TIER_PRESETS: readonly PrelaunchTierPreset[] = [
   {
     id: 'explorer',
     dbTierName: 'explorer',
-    label: 'Explorer Test Flight (750 cr)',
+    label: 'Explorer Test Flight ($9 · 750 cr)',
     defaultCredits: 750,
     defaultDurationDays: 30,
   },
@@ -62,31 +62,38 @@ export const PRELAUNCH_TIER_PRESETS: readonly PrelaunchTierPreset[] = [
     defaultDurationDays: 365,
   },
   {
+    id: 'express',
+    dbTierName: 'express',
+    label: 'Creator Express ($29/mo · 1,000 cr · 1.40× wholesale)',
+    defaultCredits: 1000,
+    defaultDurationDays: 30,
+  },
+  {
     id: 'starter',
     dbTierName: 'starter',
-    label: 'Creator Studio ($49/mo · 4,500 cr)',
-    defaultCredits: 4500,
+    label: 'Creator Studio ($49/mo · 1,500 cr · 1.35× wholesale)',
+    defaultCredits: 1500,
     defaultDurationDays: 30,
   },
   {
     id: 'pro',
     dbTierName: 'pro',
-    label: 'Operator Pro White-Label Studio (10,000 cr)',
-    defaultCredits: 10000,
+    label: 'Operator Pro White-Label Studio ($149/mo · 3,500 cr)',
+    defaultCredits: 3500,
     defaultDurationDays: 30,
   },
   {
     id: 'founding_operator',
     dbTierName: 'pro',
-    label: 'Founding Operator 90-Day Charter (18,000 cr)',
+    label: 'Founding Operator 90-Day Charter ($299 · 18,000 cr)',
     defaultCredits: 18000,
     defaultDurationDays: 90,
   },
   {
     id: 'studio',
     dbTierName: 'studio',
-    label: 'Agency Scale Multi-PM Studio (45,000 cr)',
-    defaultCredits: 45000,
+    label: 'Agency Scale Multi-PM Studio ($499/mo · 12,000 cr)',
+    defaultCredits: 12000,
     defaultDurationDays: 30,
   },
   {

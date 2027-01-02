@@ -180,9 +180,9 @@ export const STUDIO_LANDING_COPY_KO: StudioLandingCopy = {
     stressTestOnBadge: '켜짐',
     stressTestOffBadge: '꺼짐',
     stressTestActiveNote:
-      '보수적 초기 적응 기준 적용 중: 초보 PM 작업 시간 +60%, 추가 재촬영 컴퓨팅 버퍼 +30%, Operator Pro 멤버십 $149/월(기본 월 10,000 크레딧 + 150 GB Vault 포함)이 반영됩니다.',
+      '보수적 초기 적응 기준 적용 중: 초보 PM 작업 시간 +60%, 추가 재촬영 컴퓨팅 버퍼 +30%, Operator Pro 멤버십 $149/월(기본 월 3,500 크레딧 + 150 GB Vault 포함)이 반영됩니다.',
     proPlanLineLabel: 'Pro 플랜 ($149/월) + 추가 컴퓨팅',
-    proPlanCreditsIncludedNote: ' (10k cr 포함)',
+    proPlanCreditsIncludedNote: ' (3,500 cr 포함)',
     perProjectProfitLabel: '프로젝트당 서비스 이익',
     traditionalMarketLabel: '기존 시장 평균가',
     typicalFeeLabel: '고객 청구 가격',
@@ -335,7 +335,7 @@ export const STUDIO_LANDING_COPY_KO: StudioLandingCopy = {
           '자산승계 플래너, 실버타운, 장례 지도사 & 기념 이벤트 플래너 (15–20% 추천 파트너 모델)',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
         typicalRetailUsd: 349,
-        priceTiersUsd: [149, 349, 799],
+        priceTiersUsd: [149, 349, 699],
         tierScopeLabels: [
           'Express 4K 장편 피처 또는 에피소드 시리즈 (최대 60분 / 360 프레임 · 당일 납품) + 1–3분 예고편 · 연령 고정 재연·보이스·스코어',
           '30–60분 하이브리드 풀모션 인생 다큐멘터리 또는 4부작 시리즈 · 다연령 시대 재연 · 2개 언어',
@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_KO: StudioLandingCopy = {
         badge: '멀티 에피소드 IP · 아트 & 캐스트 연속성 고정',
         headline: '1화부터 시즌 피날레까지 하나의 쇼러너 바이블로 완주하세요',
         description:
-          '멀티 에피소드 시즌 아크를 구축하고 모든 회차에 걸쳐 포토리얼 또는 스타일라이즈드 3D 아트 디렉션을 고정한 뒤, 스토리보드와 키프레임을 연출하고 통합 Production Agent와 자가 복구 Creative Kling AI F2V 폴백으로 시네마급 10초 클립을 렌더링하세요.',
+          '멀티 에피소드 시즌 아크를 구축하고 모든 회차에 걸쳐 포토리얼 또는 스타일라이즈드 3D 아트 디렉션을 고정한 뒤, 스토리보드와 키프레임을 연출하고 통합 Production Agent와 자가 복구 Vertex AI Veo 3.1 폴백으로 시네마급 10초 클립을 렌더링하세요.',
         featureIcons: [
           'newSeries',
           'seriesReview',

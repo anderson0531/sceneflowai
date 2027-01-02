@@ -4,6 +4,9 @@ import { resolveCanonicalSiteUrl } from '@/lib/seo/siteUrl'
 
 const MARKETING_SITEMAP_PATHS = [
   '/about',
+  '/for/vsp',
+  '/for/creators',
+  '/for/filmmakers',
   '/for/real-estate',
   '/for/funeral-homes',
   '/for/indie-studios',

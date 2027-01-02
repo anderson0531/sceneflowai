@@ -19,6 +19,8 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { getLoginUrl } from '@/lib/auth/postLoginRedirect'
+import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
+import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
 import {
   PRODUCTION_TRAILER_POSTERS,
   getProductionExampleMedia,
@@ -219,6 +221,12 @@ export function ProductionStyleCard({
     LIVE_REVIEW_PREVIEW_COPY.en
 
   const startProduction = () => {
+    if (
+      isPrelaunchAccessModeEnabled() &&
+      openPrelaunchAccessModal({ tier: 'explorer', source: `production-card-${card.id}` })
+    ) {
+      return
+    }
     window.location.href = getLoginUrl({
       mode: 'signup',
       checkoutTier: 'explorer',
@@ -291,7 +299,7 @@ export function ProductionStyleCard({
               {media.longformRuntimeLabel
                 ? `Example Output · ${media.longformRuntimeLabel} · Live Screening Room`
                 : hasLiveProof
-                  ? 'Pre-Vis + 7-Language Trailer Live Today · Interactive Rooms Ready'
+                  ? 'Pre-Vis + 7-Language Trailer · Interactive Rooms Ready'
                   : '7-Language Motion Trailer · Blueprint & Screening Preview'}
             </span>
           </div>
@@ -395,7 +403,7 @@ export function ProductionStyleCard({
 
         {card.id === 'podcast' ? (
           <a
-            href="#host-avatar-continuity"
+            href="/#host-avatar-continuity"
             data-testid="podcast-card-founder-proof-link"
             onClick={(e) => {
               const target = document.getElementById('host-avatar-continuity')

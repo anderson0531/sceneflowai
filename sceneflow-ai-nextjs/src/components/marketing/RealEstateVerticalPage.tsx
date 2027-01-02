@@ -206,7 +206,7 @@ export function RealEstateVerticalPage() {
           <div className="lg:col-span-6 space-y-4">
             <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-300">
               <Compass className="h-3.5 w-3.5" aria-hidden />
-              True-Space 360° · Powered by Nano Banana 3 · MLS &amp; AB 723 Ready
+              True-Space 360° · Powered by Vertex AI · MLS &amp; AB 723 Ready
             </p>
             <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.12]">
               4 Room Photos. Zero LiDAR Rig.{' '}
@@ -648,7 +648,7 @@ export function RealEstateVerticalPage() {
               },
               {
                 icon: Wand2,
-                tier: 'Nano Banana 3',
+                tier: 'Vertex AI',
                 title: 'AI Auto-Prep Raw Photos',
                 body: '1-click Auto-HDR, Blue Sky, Day-to-Dusk Twilight & 2D Declutter — exported straight into your AB 723 Compliance ZIP alongside unaltered originals.',
               },

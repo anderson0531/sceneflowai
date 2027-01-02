@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 export const NVIDIA_INCEPTION_URL = 'https://www.nvidia.com/en-us/startups/'
 export const NVIDIA_LOGO_SRC = '/brand/nvidia-logo-horiz-wht.svg'
 export const NVIDIA_INCEPTION_TRADEMARK_NOTICE =
-  '© 2026 NVIDIA, the NVIDIA logo, and NVIDIA Inception are trademarks and/or registered trademarks of NVIDIA Corporation in the U.S. and other countries.'
+  '© 2027 NVIDIA, the NVIDIA logo, and NVIDIA Inception are trademarks and/or registered trademarks of NVIDIA Corporation in the U.S. and other countries.'
 
 interface NvidiaInceptionBadgeProps {
   /**

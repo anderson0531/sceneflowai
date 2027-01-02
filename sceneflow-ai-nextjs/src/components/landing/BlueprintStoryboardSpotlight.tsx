@@ -29,7 +29,12 @@ export function BlueprintStoryboardSpotlight() {
   const hasLiveBlueprint = Boolean(liveBlueprintHref && !liveBlueprintHref.includes('example-'))
 
   const scrollToExamples = () => {
-    document.getElementById('production-examples')?.scrollIntoView({ behavior: 'smooth' })
+    const el = document.getElementById('production-examples')
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' })
+    } else if (typeof window !== 'undefined') {
+      window.location.href = '/#production-examples'
+    }
   }
 
   return (

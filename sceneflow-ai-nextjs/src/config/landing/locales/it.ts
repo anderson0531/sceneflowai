@@ -180,22 +180,22 @@ export const STUDIO_LANDING_COPY_IT: StudioLandingCopy = {
     stressTestOnBadge: 'ATTIVO',
     stressTestOffBadge: 'DISATTIVO',
     stressTestActiveNote:
-      'Modalità prudente attiva: +60% ore PM iniziale, +30% margine calcolo per rifacimenti e piano Operator Pro da $149/mese (include 10.000 crediti base/mese + 150 GB Vault).',
+      'Modalità prudente attiva: +60% ore PM iniziale, +30% margine calcolo per rifacimenti e piano Operator Pro da $149/mese (include 3,500 crediti base/mese + 150 GB Vault).',
     proPlanLineLabel: 'Piano Pro ($149/mese) + calcolo extra',
-    proPlanCreditsIncludedNote: ' (10k cr incl.)',
+    proPlanCreditsIncludedNote: ' (3,500 cr incl.)',
     perProjectProfitLabel: 'Profitto servizio / progetto',
     traditionalMarketLabel: 'Tariffa tipica di mercato',
     typicalFeeLabel: 'Tuo prezzo al cliente',
     fullyLoadedCostLabel: 'Costo di consegna / progetto',
     costBreakdownSubLabel: 'Crediti + tempo PM',
     estComputeLabel: 'Calcolo (incl. 20% buffer rifacimenti)',
-    activeHandsOnLabel: 'Tempo operatore / PM (@$50/ora)',
+    activeHandsOnLabel: 'Tempo operatore / PM ($35–$50/ora)',
     monthlyGrossLabel: 'Fatturato Mensile Stimato',
     monthlyNetLabel: 'Profitto Mensile Stimato (al netto di calcolo e PM)',
     perMonthSuffix: '/ mese',
     marginBadgeSuffix: 'margine di servizio',
     disclaimer:
-      'Il costo per pacchetto include il calcolo SceneFlow ($0.01/credito con 20% buffer rifacimenti) più il tempo operatore/PM valorizzato a $50/ora. Attiva lo Stress-Test sopra per includere il rodaggio iniziale e il piano Pro ($149/mese); esclusi costi commerciali locali.',
+      'Il costo per pacchetto include il calcolo SceneFlow ($0.01/credito con 20% buffer rifacimenti) più il tempo operatore/PM valorizzato a $35–$50/ora. Attiva lo Stress-Test sopra per includere il rodaggio iniziale e il piano Pro ($149/mese); esclusi costi commerciali locali.',
     launchBusinessCta: 'Crea il Tuo Primo Film Demo ($9)',
     launchBusinessSubnote:
       'Usa il pacchetto Explorer da $9 per produrre un campione portfolio senza filigrana per partner locali — poi passa a Pro ($149/mese) per Portali Clienti 100% White-Label.',
@@ -335,7 +335,7 @@ export const STUDIO_LANDING_COPY_IT: StudioLandingCopy = {
           'Consulenti patrimoniali, residenze senior, agenzie funebri e organizzatori di eventi (modello segnalazione 15–20%)',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
         typicalRetailUsd: 349,
-        priceTiersUsd: [149, 349, 799],
+        priceTiersUsd: [149, 349, 699],
         tierScopeLabels: [
           'Lungometraggio o Serie Express 4K (fino a 60 min / 360 fotogrammi · In giornata) + Trailer 1–3 min · Ricostruzioni con Età Bloccata, Voci & Musica',
           'Documentario di Vita Ibrido Full-Motion 30–60 min o Serie in 4 Episodi · Ricostruzioni d’Epoca Multi-Età · 2 Lingue',
@@ -564,7 +564,7 @@ export const STUDIO_LANDING_COPY_IT: StudioLandingCopy = {
           'Cambia il guardaroba di Elara per inquadratura, dirigi la camera a voce o testo, mixa dialoghi/SFX/musica in Production Mixer e avvia i Production Agents.',
         serviceExampleTitle: 'Express 4K Cinema in Giornata ($149) o Upgrade Ibridi Full-Motion',
         serviceExampleNote:
-          'Consegna un film Express 4K narrato in poche ore (~$6 di calcolo) o aggiungi ricostruzioni IA full-motion per ricordi senza foto — mantenendo una memoria full-motion da 12 min intorno a ~$34 di calcolo.',
+          'Consegna un film Express 4K narrato in poche ore (~7 di calcolo) o aggiungi ricostruzioni IA full-motion per ricordi senza foto — mantenendo una memoria full-motion da 12 min intorno a $43–28 di calcolo.',
         callouts: [
           {
             label: 'Costumi per Inquadratura & Shot Director Voce/Testo',
@@ -707,7 +707,7 @@ export const STUDIO_LANDING_COPY_IT: StudioLandingCopy = {
         badge: 'IP Multi-Episodio · Direzione Artistica & Cast Bloccati',
         headline: 'Gestisci un’Intera Bibbia da Showrunner dall’Episodio 1 al Finale di Stagione',
         description:
-          'Costruisci un arco stagionale multi-episodio, blocca direzione artistica fotorealistica o 3D stilizzata in ogni puntata, dirigi beat di storyboard e keyframe, e avvia il Production Agent unificato per clip cinema da 10s con fallback autoriparante Creative Kling AI F2V.',
+          'Costruisci un arco stagionale multi-episodio, blocca direzione artistica fotorealistica o 3D stilizzata in ogni puntata, dirigi beat di storyboard e keyframe, e avvia il Production Agent unificato per clip cinema da 10s con fallback autoriparante Vertex AI Veo 3.1.',
         featureIcons: [
           'newSeries',
           'seriesReview',

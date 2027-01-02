@@ -7,8 +7,8 @@ import Image from 'next/image';
 export function GoogleCloudBadge() {
   const googleServices = [
     { name: 'Veo 3.1', description: 'Video Generation', icon: Video },
-    { name: 'Imagen 3', description: 'Image Creation', icon: ImageIcon },
-    { name: 'Gemini 3.0', description: 'AI Intelligence', icon: Brain },
+    { name: 'Imagen', description: 'Image Creation', icon: ImageIcon },
+    { name: 'Gemini', description: 'AI Intelligence', icon: Brain },
   ];
 
   return (
@@ -38,7 +38,7 @@ export function GoogleCloudBadge() {
             Built on Google&apos;s Most Advanced AI
           </h3>
           <p className="text-gray-400 max-w-2xl mx-auto">
-            SceneFlow runs Google-exclusive intelligence for scripting, optimization, and analysis — orchestrated on Google Cloud with optional Google or Kling generation paths and layered trust &amp; provenance.
+            SceneFlow runs Google Cloud Vertex AI intelligence for scripting, continuity, visual generation, and multi-language dubbing — orchestrated natively on Google Cloud with layered trust &amp; provenance.
           </p>
         </motion.div>
 

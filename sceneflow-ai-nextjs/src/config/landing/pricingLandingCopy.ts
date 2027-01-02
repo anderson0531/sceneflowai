@@ -96,34 +96,34 @@ export const PRICING_LANDING_COPY = {
   },
   byok: {
     title: 'Bring Your Own Key',
-    badge: 'Pro & Studio Plans',
+    badge: 'Operator Pro & Agency Scale',
     description:
-      "Connect your own Google Vertex AI or Kling API keys on Pro & Studio plans for direct provider billing (with a 20% platform orchestration fee)—or use SceneFlow's hosted credits to take advantage of our volume-discounted model rates.",
-    savingsHighlight: '20% orchestration fee',
+      "Connect your own Google Cloud Vertex AI credentials on Operator Pro (20% orchestration fee) or Agency Scale (15% orchestration fee) for direct cloud billing—or use SceneFlow's hosted wholesale compute.",
+    savingsHighlight: '15%–20% orchestration fee',
     benefits: [
       {
         title: 'References, stills, and clips',
-        description: 'BYOK applies only when your key actually runs those generations',
+        description: 'BYOK applies only when your Google Cloud project executes those generations',
       },
       {
         title: 'Hosted rates can be lower',
-        description: 'SceneFlow platform pricing can undercut a personal Vertex or Kling account',
+        description: 'SceneFlow wholesale compute (1.30×–1.35×) is often simpler and cheaper than self-managed quotas',
       },
       {
         title: 'Full Control',
-        description: 'Your keys, your provider bill, plus a platform orchestration fee',
+        description: 'Your Google Cloud billing and quotas, plus SceneFlow orchestration',
       },
     ],
-    supportedProviders: 'Supported Providers',
-    vertexName: 'Google Vertex AI',
-    vertexDetail: 'References, stills, and Omni clips',
-    elevenLabsName: 'Kling',
-    elevenLabsDetail: 'Clip generation when your key is used',
-    savingsLabel: '20% fee',
+    supportedProviders: 'Supported Cloud Infrastructure',
+    vertexName: 'Google Cloud Vertex AI',
+    vertexDetail: 'Gemini, Imagen & Veo 3.1 generations',
+    elevenLabsName: 'Google Cloud TTS & Voice',
+    elevenLabsDetail: '70+ language neural voice & dubbing paths',
+    savingsLabel: '15%–20% fee',
     onImagesVideo: 'on references, stills, and clips',
-    onVoiceover: 'when your key runs the job',
+    onVoiceover: 'when your credentials run the job',
     note:
-      'The 20% fee is a SceneFlow orchestration charge. Provider usage bills to your account. SceneFlow-hosted generation can cost less than bringing a personal key.',
+      'The 20% (Operator Pro) or 15% (Agency Scale) fee is a SceneFlow orchestration charge. Provider usage bills directly to your cloud account.',
   },
   creditTopUps: {
     title: 'Subscriber Wholesale Compute Top-Up Packs ($0.01/cr)',

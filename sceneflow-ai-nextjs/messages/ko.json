@@ -1794,9 +1794,9 @@
       "stressTestToggleLabel": "스트레스 테스트: 첫 달 적응 기간 + Pro 플랜 ($149/월)",
       "stressTestOnBadge": "켜짐",
       "stressTestOffBadge": "꺼짐",
-      "stressTestActiveNote": "보수적 초기 적응 기준 적용 중: 초보 PM 작업 시간 +60%, 추가 재촬영 컴퓨팅 버퍼 +30%, Operator Pro 멤버십 $149/월(기본 월 10,000 크레딧 + 150 GB Vault 포함)이 반영됩니다.",
+      "stressTestActiveNote": "보수적 초기 적응 기준 적용 중: 초보 PM 작업 시간 +60%, 추가 재촬영 컴퓨팅 버퍼 +30%, Operator Pro 멤버십 $149/월(기본 월 3,500 크레딧 + 150 GB Vault 포함)이 반영됩니다.",
       "proPlanLineLabel": "Pro 플랜 ($149/월) + 추가 컴퓨팅",
-      "proPlanCreditsIncludedNote": " (10k cr 포함)",
+      "proPlanCreditsIncludedNote": " (3,500 cr 포함)",
       "perProjectProfitLabel": "프로젝트당 서비스 이익",
       "traditionalMarketLabel": "기존 시장 평균가",
       "typicalFeeLabel": "고객 청구 가격",
@@ -1927,7 +1927,7 @@
           "priceTiersUsd": [
             149,
             349,
-            799
+            699
           ],
           "tierScopeLabels": [
             "Express 4K 장편 피처 또는 에피소드 시리즈 (최대 60분 / 360 프레임 · 당일 납품) + 1–3분 예고편 · 연령 고정 재연·보이스·스코어",
@@ -2080,7 +2080,7 @@
           ],
           "retailRangeLabel": "$199–$1,200",
           "estComputeUsd": 28,
-          "estOperatorUsd": 88,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "약 1.75시간",
           "keyAdvantage": "지역 웹·광고 대행사를 위한 화이트라벨 제작 납품: $199 당일 Express 4K 브랜드 필름(원가 약 $22, 약 89% 마진) 또는 9:16 컷다운 포함 $650 풀모션 팩."
         }
@@ -2314,7 +2314,7 @@
           "tabLabel": "에피소드 시리즈 & 스타일라이즈드 애니메이션",
           "badge": "멀티 에피소드 IP · 아트 & 캐스트 연속성 고정",
           "headline": "1화부터 시즌 피날레까지 하나의 쇼러너 바이블로 완주하세요",
-          "description": "멀티 에피소드 시즌 아크를 구축하고 모든 회차에 걸쳐 포토리얼 또는 스타일라이즈드 3D 아트 디렉션을 고정한 뒤, 스토리보드와 키프레임을 연출하고 통합 Production Agent와 자가 복구 Creative Kling AI F2V 폴백으로 시네마급 10초 클립을 렌더링하세요.",
+          "description": "멀티 에피소드 시즌 아크를 구축하고 모든 회차에 걸쳐 포토리얼 또는 스타일라이즈드 3D 아트 디렉션을 고정한 뒤, 스토리보드와 키프레임을 연출하고 통합 Production Agent와 자가 복구 Vertex AI Veo 3.1 폴백으로 시네마급 10초 클립을 렌더링하세요.",
           "featureIcons": [
             "newSeries",
             "seriesReview",
@@ -2851,7 +2851,7 @@
             "title": "쇼러너 컷",
             "split": "50 / 35 / 15",
             "views": "회당 조회수 10만~30만 회 이상",
-            "summary": "Asian Boss 대표 콘텐츠 구성 비율: 실제 진행자 출연 30분 + Express 4K 일러스트 21분 + 풀 모션 콜드 오프닝 및 챕터 전환 9분."
+            "summary": "대표 탐사·해설 방송 비율: 실사 호스트 30분 + Express 4K 일러스트 21분 + 콜드 오픈 및 챕터 전환용 풀 모션 9분."
           },
           "all_digital_4k": {
             "title": "완전 디지털 4K 다큐멘터리",
@@ -2970,7 +2970,7 @@
             {
               "badge": "청중의 신뢰도",
               "title": "실제 카메라로는 촬영할 수 없는 곳을 담은 스타일리시한 4K 에디토리얼 아트",
-              "body": "Asian Boss와 같은 채널은 실제 사람들의 진솔한 목소리를 통해 성공을 거두고 있습니다. 역사적 배경, 문화적 해설, 경제적 은유, 그리고 익명성이 보장된 이야기를 다룰 때는 SceneFlow의 50% 시각적 레이어를 활용해 보세요. 이를 통해 사실처럼 꾸민 ‘가짜 거리 영상’ 없이도 스튜디오의 톤앤매너를 깔끔하게 유지할 수 있습니다."
+              "body": "최정상급 탐사·해설 채널은 진정성 있는 실제 목소리로 신뢰를 얻습니다. SceneFlow의 50% 비주얼 레이어를 역사적 맥락, 문화 해설, 경제 비유 및 익명 사연에 활용하면 오해의 소지가 있는 가짜 거리 영상 없이 스튜디오 톤과 완벽히 어우러집니다."
             },
             {
               "badge": "유튜브 수익화 및 QA",
@@ -3013,7 +3013,7 @@
               "advantage": "전 세계 스마트 TV 도달 범위 2~4배 확대"
             }
           ],
-          "totalTraditional": "$1,800–$4,200 이상 · 5–10일",
+          "totalTraditional": "$3,300–$8,200 이상 · 5–10일",
           "totalSceneflow": "약 $102 (쇼러너 컷) · 2~6시간"
         }
       },
@@ -3615,8 +3615,8 @@
         "phaseLabel": "1. 준비",
         "tagline": "8K 마스터-참조(Master-to-Ref) 추출, RGBA 컷아웃 및 JIT 잠금.",
         "headline": "변하지 않는 요소를 고정하세요. 8K 마스터를 확대하여 위치 변화(drift)가 없는 기준점을 확보하세요.",
-        "baselineTitle": "씬 범위 참조 행렬 (Nano Banana 3)",
-        "baselineSummary": "사전 렌더링된 출연진, 의상, 로케이션 및 소품 고정(lock) 요소를 Nano Banana 3 8K 마스터의 '참조 기준 줌(zoom-to-reference)' 크롭 및 투명 RGBA 컷아웃과 결합하십시오. 이를 통해 서로 다른 생성 단계에서 발생할 수 있는 오차(drift) 없이, 단일 마스터에서 픽셀 단위로 정확한 디테일 플레이트를 추출할 수 있습니다.",
+        "baselineTitle": "씬 범위 참조 행렬 (Vertex AI)",
+        "baselineSummary": "사전 렌더링된 출연진, 의상, 로케이션 및 소품 고정(lock) 요소를 Vertex AI 8K 마스터의 '참조 기준 줌(zoom-to-reference)' 크롭 및 투명 RGBA 컷아웃과 결합하십시오. 이를 통해 서로 다른 생성 단계에서 발생할 수 있는 오차(drift) 없이, 단일 마스터에서 픽셀 단위로 정확한 디테일 플레이트를 추출할 수 있습니다.",
         "directorCommand": "승인된 금고 설정 샷(establishing shot)을 8K로 업스케일하고, 그을린 제어 패널을 고정된 프롭 플레이트(prop plate)로 크롭한 뒤, 눈에 젖은 마커스의 주황색 작업복을 RGBA 컷아웃으로 분리하십시오.",
         "directedOutcome": "핵심 정체성은 그대로 유지되는 한편, 8K 마스터를 통해 픽셀 단위까지 정확한 소품 및 의상 참조 이미지를 추가 비용 없이 생성할 수 있으며, 기존 장면을 덮어쓸 필요도 없습니다.",
         "deliverable": "검증된 출연진, 8K 크롭 소품/세트 플레이트 및 RGBA 컷아웃",
@@ -3681,12 +3681,12 @@
       "stills": {
         "label": "스틸컷",
         "phaseLabel": "3. 비주얼",
-        "tagline": "Nano Banana 3 키프레임, 하드 마스크 수정 및 8K 업스케일.",
+        "tagline": "Vertex AI 키프레임, 하드 마스크 수정 및 8K 업스케일.",
         "headline": "4K/8K 액션 키프레임을 설정하고, 픽셀 고정 마스크로 세부 사항을 정교하게 보정하세요.",
         "baselineTitle": "연속성 고정 키프레임 및 하드 마스크 스튜디오",
-        "baselineSummary": "4K 시네마 컷이나 정밀한 모션 프리비즈(pre-vis)에 바로 사용할 수 있는 선명한 액션 스틸 이미지를 생성한 다음, Nano Banana 3 하드 마스크를 칠해 소품, 표지판 또는 손 하나를 수정하십시오. 이때 마스킹되지 않은 모든 픽셀은 변경되지 않도록 고정됩니다.",
+        "baselineSummary": "4K 시네마 컷이나 정밀한 모션 프리비즈(pre-vis)에 바로 사용할 수 있는 선명한 액션 스틸 이미지를 생성한 다음, Vertex AI 하드 마스크를 칠해 소품, 표지판 또는 손 하나를 수정하십시오. 이때 마스킹되지 않은 모든 픽셀은 변경되지 않도록 고정됩니다.",
         "directorCommand": "머리 위 텔레메트리 디스플레이만 선명한 녹색 형광 텍스트로 마스킹하고 젖은 바닥 위로 코로나 반사광이 퍼지게 하되, 세 명의 배우와 카메라 프레이밍은 픽셀 단위로 고정된 상태를 유지하십시오.",
-        "directedOutcome": "Nano Banana 3는 출연진의 얼굴, 의상, 배경 건축물을 100% 온전히 유지한 채 마스킹된 디스플레이 영역만 재생성하여 4K/8K 마스터링에 대비할 수 있게 합니다.",
+        "directedOutcome": "Vertex AI는 출연진의 얼굴, 의상, 배경 건축물을 100% 온전히 유지한 채 마스킹된 디스플레이 영역만 재생성하여 4K/8K 마스터링에 대비할 수 있게 합니다.",
         "deliverable": "승인된 4K/8K 액션 스틸 (마스크 보정 및 마스터 작업 완료)",
         "nextStationLabel": "3. 비주얼 · 클립",
         "badges": [
@@ -3876,12 +3876,12 @@
     "filterWhiteLabel": "경로 2: 화이트라벨 스튜디오"
   },
   "indieMonetization": {
-    "eyebrow": "경로 1 · 소셜 미디어 및 스마트 TV 수익화 · 자동화 활용",
+    "eyebrow": "소셜 미디어 및 스마트 TV 수익화 · 자동화 활용",
     "titleLead": "시네마틱, 다큐멘터리 및 팟캐스트 시리즈 제작을 자동화하세요.",
     "titleAccent": "스마트 TV 및 소셜 도달 범위를 확보하세요.",
     "subtitle": "시청자들은 기존 스트리밍 앱보다 거실의 스마트 TV를 통해 유튜브 다큐멘터리, 인디 영화, 비디오 팟캐스트 시리즈를 시청하는 비중을 점차 늘리고 있습니다. 단 하나의 '시리즈 바이블(기획안)'을 확립하고, 에피소드 제작 및 70개 이상 언어의 MLA(다국어 오디오) 더빙 과정을 자동화하여, 소셜 및 스트리밍을 아우르는 5가지 복합 수익원을 구축하십시오.",
     "smartTvCaption": "30~60분 분량의 거실용 스마트 TV 포맷",
-    "smartTvBadge": "100배 높은 Shorts RPM",
+    "smartTvBadge": "고수익 RPM 롱폼",
     "mobileTabs": {
       "scifi": "영화 같은",
       "docs": "다큐멘터리",
@@ -3892,7 +3892,7 @@
         "badge": "레인 1 · 시네마틱 시리즈",
         "metric": "7일간의 하이프 IP",
         "title": "공유 세계관 SF/드라마 시리즈 및 장편 영화",
-        "body": "Series Room에서 출연진, 로케이션, 톤을 확정하고 에피소드 제작을 자동화한 뒤, TV 무비 나이트용으로 45~60분 분량의 '풀 무비(Full Movie)' 버전을 구성하십시오. 대사 연속성은 Veo 3.1으로, 역동적인 액션은 Kling으로 연결한 다음, 유튜브 'Hype' 알림을 1시간 전에 발송하십시오."
+        "body": "Series Room에서 캐스트, 로케이션, 톤을 고정하고 정기 에피소드를 자동화하여 스마트 TV용 45~60분 장편 컷을 완성하세요. Google Cloud Vertex AI(Veo 3.1)로 일관된 대사와 역동적인 액션을 렌더링한 뒤 YouTube Hype 알림을 실행할 수 있습니다."
       },
       "docs": {
         "badge": "레인 2 · 다큐멘터리 시리즈",
@@ -3914,7 +3914,7 @@
       {
         "tag": "$1.50–$10+ RPM",
         "title": "스마트 TV 미드롤 애드센스",
-        "detail": "30~60분 분량의 편안하게 감상할 수 있는 다큐멘터리, 심층 과학 콘텐츠, 독립 영화는 4~6개 이상의 중간 광고(mid-roll) 슬롯과 프리미엄 거실 TV CPM을 확보할 수 있게 해주며, 이는 0.03달러 수준인 쇼츠(Shorts) RPM보다 100배나 높은 수익성입니다."
+        "detail": "30~60분 분량의 다큐멘터리, 과학 심층 분석 및 인디 영화는 4~6개 이상의 미드롤 광고 슬롯과 프리미엄 거실 TV CPM을 열어 쇼츠 피드 RPM보다 훨씬 높은 수익성을 제공합니다."
       },
       {
         "tag": "2~4배의 글로벌 도달 범위",
@@ -3938,7 +3938,7 @@
       }
     ],
     "safeguardBadge": "YouTube의 비진정성 콘텐츠 정책을 준수하고 광고 RPM을 보호하도록 설계됨",
-    "safeguardBody": "YouTube는 단순 프롬프트를 남발해 만든 영상의 수익 창출을 제한하는 반면, 사람이 직접 연출한 독창적인 서사 영화는 적극적으로 우대합니다. SceneFlow은 기존의 개별적인 6가지 구독 서비스를 Audience Resonance™(스토리 품질 검수, Continuity Vault를 통한 일관성 유지, Veo/Kling 하이브리드 모션, 70개 이상 언어의 MLA 싱크, 출시 초기 화제성 알림 기능)으로 통합·대체합니다.",
+    "safeguardBody": "YouTube는 대량 생성된 단조로운 클립의 수익 창출을 제한하지만, 사람이 연출한 독창적인 서사 영화에는 보상을 제공합니다. SceneFlow는 Audience Resonance™, Continuity Vault, Google Cloud Vertex AI(Veo 3.1), 음성 복제, 70개 이상 언어 더빙을 하나의 스튜디오로 통합합니다.",
     "safeguardBullets": [
       "실질적인 스토리라인 유지 (단순 무작위 클립이 아님)",
       "내장형 7일간의 YouTube Hype 이메일 트리거",
@@ -3956,28 +3956,28 @@
     "condoLiveCta": "18만 5천 달러 콘도 360° 뷰를 확인해 보세요.",
     "memoirHubCta": "영상 회고록",
     "indieStudiosHubCta": "인디 & 브랜드 스튜디오",
-    "pathBadge": "경로 2 · 화이트 라벨 클라이언트 스튜디오",
+    "pathBadge": "화이트 라벨 클라이언트 스튜디오",
     "mobileStrip": {
       "blueprint": "청사진",
       "express4k": "10–15m Express 4K",
       "fullMotion": "하이브리드 4K 기능",
       "netSuffix": "순(純)"
     },
-    "ladderDisclosureTitle": "고객 제안 단계 예시($49 / $149 / $699 - 직접 설정) 및 마진 계산",
-    "ladderDisclosureSubtitle": "인건비 제외 마진 86~92% · SceneFlow 수익 배분 0% · 플랫폼 비용 월 149달러(Pro) 및 월 499달러(Scale)와 비교",
-    "ladderEyebrow": "직접 설정하는 고객 요금 예시 ($49 / $149 / $699) · SceneFlow SaaS 요금과는 별도",
-    "ladderTitle": "자동화된 설계도부터 견적 기반의 4K 생산에 이르기까지 86~92%의 인건비 제외 마진을 확보하세요.",
+    "ladderDisclosureTitle": "고객 제안 단계 예시($29 / $149 / $699 - 직접 설정) 및 마진 계산",
+    "ladderDisclosureSubtitle": "인건비 제외 마진 83~89% · SceneFlow 수익 배분 0% · 플랫폼 비용 월 149달러(Pro) 및 월 499달러(Scale)와 비교",
+    "ladderEyebrow": "직접 설정하는 고객 요금 예시 ($29 / $149 / $699) · SceneFlow SaaS 요금과는 별도",
+    "ladderTitle": "자동화된 설계도부터 견적 기반의 4K 생산에 이르기까지 83~89%의 인건비 제외 마진을 확보하세요.",
     "zeroRevShare": "SceneFlow 수익 배분 0%",
     "creditTiersLink": "SceneFlow 플랫폼 요금제 ($149 Pro · $499 Scale) →",
     "tiers": [
       {
-        "price": "49달러",
+        "price": "29달러",
         "offer": "자동 설계도 + 사진 유사성 검토",
         "badge": "고객 비용 예시 · 자비 부담 초기 상담",
-        "compute": "약 4달러의 컴퓨팅 비용",
+        "compute": "약 5달러의 컴퓨팅 비용",
         "pm": "오후 0분 ($0)",
-        "profit": "+45달러 순이익",
-        "margin": "약 92%의 마진",
+        "profit": "+24달러 순이익",
+        "margin": "약 83%의 마진",
         "detail": "자동화된 고객 정보 접수, 내레이션이 포함된 15개 챕터 구성의 스토리보드, 그리고 선택 사항인 실사 이미지 기반의 디테일 수정 및 AR 확인 기능을 제공합니다. 렌더링 예산을 확정하기 전, '견적 요청' 단계에서 깔끔하게 절차가 마무리됩니다."
       },
       {
@@ -4059,7 +4059,7 @@
   },
   "immersiveTour": {
     "eyebrowPrimary": "부동산용 선택 추가 상품 · SceneFlow Immersive Tour™",
-    "eyebrowSecondary": "Nano Banana 3 탑재 · 8K 360° 및 3D 심도",
+    "eyebrowSecondary": "Vertex AI 탑재 · 8K 360° 및 3D 심도",
     "titleLead": "~로 부동산 패키지의 가치를 높이세요",
     "titleAccent": "SceneFlow 이머시브 투어™",
     "subtitle": "부동산 매물 홍보 영상 및 마스터 워크스루(walkthrough) 영상 외에도, 구매자에게 독창적이고 상호작용이 가능한 360도 경험을 제공하는 고수익 옵션 상품입니다. 'SceneFlow Blueprint & Production'에서 한 번 제작하면 '스틸 이미지+오디오' 방식(저비용 및 당일 빠른 납품) 또는 '풀 모션 비디오' 방식(PM이 연출한 4K 플라이스루, 리모델링 전후 비교, 라이브 이벤트, 다국어 에이전트 싱크 등)으로 제공할 수 있으며, 100% 화이트 라벨(브랜드 맞춤형) 지원 및 모든 중개업체 웹사이트에 삽입(embed)이 가능합니다.",
@@ -4072,9 +4072,9 @@
     "roomKitchen": "전문가급 주방 리모델링",
     "roomKitchenShort": "셰프의 키친 360°",
     "aerialLocationBadge": "캘리포니아주 말리부 · 골든 아워 비행 영상",
-    "viewerHint360": "드래그하여 360° 둘러보기 · Nano Banana 3 · + / −로 확대/축소",
+    "viewerHint360": "드래그하여 360° 둘러보기 · Vertex AI · + / −로 확대/축소",
     "panoCaptionEyebrow": "742 오션프론트 테라스 · 캘리포니아주 말리부 · 8K 360° 등거리 원통형(Equirectangular) 궤도 뷰",
-    "panoCaptionDesc": "Nano Banana 3를 통해 N/E/S/W 방향의 리스팅 플레이트(listing plates)를 기준으로 정렬하며, LiDAR 장비는 전혀 필요하지 않습니다.",
+    "panoCaptionDesc": "Vertex AI를 통해 N/E/S/W 방향의 리스팅 플레이트(listing plates)를 기준으로 정렬하며, LiDAR 장비는 전혀 필요하지 않습니다.",
     "openFullTour": "전체 투어 열기",
     "openPlayer": "플레이어 열기",
     "portalBadge": "라이브 포털 · 9개 스페이스 · 27개 심층 세션 · EN / ES / JA / TH",
@@ -4097,12 +4097,12 @@
     "packageDisclosureBadge": "4가지 모드",
     "pillars": [
       {
-        "title": "8K 360° 실내 파노라마 및 3D 깊이 뷰 (Nano Banana 3)",
+        "title": "8K 360° 실내 파노라마 및 3D 깊이 뷰 (Vertex AI)",
         "desc": "4K/8K로 업스케일링된 인터랙티브 WebGL 360° 등거리 원통형(equirectangular) 공간 뷰어에 3D 시차 및 동서남북(N/E/S/W) 방향 기준점 설정을 위한 미터법 기반 깊이 맵(metric depth map)을 결합했습니다(LiDAR 장비 불필요)."
       },
       {
         "title": "픽셀 고정 마스크 스테이징, 재설계 및 추가 사항",
-        "desc": "Nano Banana 3의 하드 마스크 편집 기능을 활용해 벽, 창문, 360° 이음새는 그대로 유지한 채 가구, 수납장, 마감재를 교체해 보세요. 전후 비교 및 구조적 추가 요소(+와인 바, +수영장, +ADU) 기능도 함께 제공됩니다."
+        "desc": "Vertex AI의 하드 마스크 편집 기능을 활용해 벽, 창문, 360° 이음새는 그대로 유지한 채 가구, 수납장, 마감재를 교체해 보세요. 전후 비교 및 구조적 추가 요소(+와인 바, +수영장, +ADU) 기능도 함께 제공됩니다."
       },
       {
         "title": "라이브 이벤트 및 구매자 라이프스타일 매칭",
@@ -4286,7 +4286,7 @@
   },
   "trustExtras": {
     "disclosureSubtitle": "고객의 사진, 음성, 이야기는 공유 AI 학습에 절대 사용되지 않음 · EXIF GPS 정보 제거 · 클릭 한 번으로 데이터 완전 삭제",
-    "infraLabel": "SaaS 클라우드 및 AI 인프라:",
+    "infraLabel": "Google Cloud 및 Vertex AI 기반 구축:",
     "requestPreLaunchAccess": "사전 출시 액세스 요청"
   },
   "founderSection": {
@@ -4320,7 +4320,7 @@
     "attribution": "— 브라이언 앤더슨, 설립자",
     "podcastProofBadge": "라이브 창업자 아바타 실증 · 에피소드 01",
     "podcastProofTitle": "Brian의 디지털 아바타가 진행하는 15분 SceneFlow 팟캐스트 보기",
-    "podcastProofBody": "90개의 10초 모듈형 컷(네이티브 스튜디오 아바타 샷 + Google Flow B-롤 + 클론 보이스 내레이션)과 50초 YouTube Shorts 세로 프로모에서 Brian의 얼굴과 목소리가 일관되게 유지되는 모습을 직접 확인하세요.",
+    "podcastProofBody": "90개의 10초 모듈형 컷(네이티브 스튜디오 아바타 샷 + Vertex AI B-롤 + 클론 보이스 내레이션)과 50초 YouTube Shorts 세로 프로모에서 Brian의 얼굴과 목소리가 일관되게 유지되는 모습을 직접 확인하세요.",
     "podcastProofCta": "15분 본편 및 50초 쇼츠 보기",
     "podcastYoutubeCta": "SceneFlow YouTube 채널"
   },
@@ -6129,7 +6129,7 @@
     ],
     "vertexSection": {
       "title": "왜 Google Vertex AI인가?",
-      "subtitle": "중요한 기술적 해자",
+      "subtitle": "Google Cloud Vertex AI 오케스트레이션 — Gemini, Imagen 및 Veo 3.1",
       "cards": [
         {
           "title": "데이터 개인정보 보호",
@@ -6336,9 +6336,9 @@
     },
     "byok": {
       "title": "자체 키 사용 (BYOK)",
-      "badge": "Pro 및 Studio 플랜",
-      "description": "직접 공급자 청구를 위해 Pro 및 Studio 플랜에 자신의 Google Vertex AI 또는 Kling API 키를 연결하거나(20% 플랫폼 조정 수수료 포함) SceneFlow의 호스팅 크레딧을 사용하여 볼륨 할인 모델 요금을 활용하세요.",
-      "savingsHighlight": "20% 오케스트레이션 수수료",
+      "badge": "Operator Pro 및 Agency Scale",
+      "description": "Operator Pro(오케스트레이션 수수료 20%) 또는 Agency Scale(15%)에서 자체 Google Cloud Vertex AI 자격 증명을 연결해 직접 클라우드 결제를 사용하거나, SceneFlow 호스팅 도매 컴퓨팅을 이용하세요.",
+      "savingsHighlight": "15%–20% 오케스트레이션 수수료",
       "benefits": [
         {
           "title": "참고 자료, 스틸 및 영상",
@@ -6346,7 +6346,7 @@
         },
         {
           "title": "호스팅 요금이 더 저렴할 수 있습니다.",
-          "description": "SceneFlow 플랫폼의 가격은 개인용 Vertex 또는 Kling 계정보다 저렴할 수 있습니다."
+          "description": "SceneFlow 도매 컴퓨팅(1.30×–1.35×)은 자체 할당량 관리보다 더 간편하고 저렴한 경우가 많습니다."
         },
         {
           "title": "완전한 통제",
@@ -6355,13 +6355,13 @@
       ],
       "supportedProviders": "지원되는 제공업체",
       "vertexName": "Google Vertex AI",
-      "vertexDetail": "참고 자료, 스틸 이미지 및 옴니(Omni) 클립",
-      "elevenLabsName": "클링",
-      "elevenLabsDetail": "키가 사용될 때 클립 생성",
-      "savingsLabel": "20% 수수료",
+      "vertexDetail": "Gemini, Imagen 및 Veo 3.1 생성",
+      "elevenLabsName": "Google Cloud TTS 및 음성",
+      "elevenLabsDetail": "70개 이상 언어 신경망 음성 및 더빙 경로",
+      "savingsLabel": "15%–20% 수수료",
       "onImagesVideo": "레퍼런스, 스틸, 클립을 바탕으로",
       "onVoiceover": "당신의 키(key)가 작업을 실행할 때",
-      "note": "20%의 수수료는 SceneFlow 오케스트레이션 비용입니다. 서비스 제공업체는 귀하의 계정으로 사용 요금을 청구합니다. 개인 키를 직접 사용하는 것보다 SceneFlow에서 호스팅하는 생성 기능을 이용하는 것이 비용 면에서 더 저렴할 수 있습니다."
+      "note": "20%(Operator Pro) 또는 15%(Agency Scale)는 SceneFlow 오케스트레이션 수수료이며, 클라우드 사용량은 고객 계정에 직접 청구됩니다."
     },
     "creditTopUps": {
       "title": "구독자 생산만큼 지불 추가 기능 팩",
@@ -6498,7 +6498,7 @@
             "1.35배 도매가 컴퓨팅 비용 (15분 에피소드당 약 $20.70 · 50분 Smart 4K 영화당 약 $65)",
             "월 1,500 스타터 크레딧 포함 + 크레딧당 $0.01(12개월 충전 옵션)",
             "100GB Active Continuity Vault + 팀용 시트 2개",
-            "모든 4K Express 및 Full-Motion 모델(Omni, Veo 3.1, Kling) + 우선 대기열",
+            "모든 4K Express 및 Full-Motion 모델(Veo 3.1, Imagen & Vertex AI Video) + 우선 대기열",
             "5개의 맞춤형 음성 복제 및 70개 이상 언어의 음원 분리 기반 더빙",
             "우선 이메일 지원"
           ]
@@ -6625,7 +6625,7 @@
     "taglineSub": "아이디어부터 게시된 동영상까지",
     "securePayments": "기록 판매자인 Whop이 처리한 안전한 결제",
     "morLine": "안전한 결제, 세금 계산 및 규정 준수는 SceneFlow LLC를 대신하여 기록 판매자인 Whop이 처리합니다.",
-    "copyright": "© 2026 SceneFlow Studio. 모든 권리 보유.",
+    "copyright": "© 2027 SceneFlow Studio. 모든 권리 보유.",
     "address": "SceneFlow LLC • 2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, United States • 연락처: support@sceneflowai.studio",
     "poweredBy": "Google 기반 인텔리전스 · Google Cloud에서 오케스트레이션"
   },
@@ -6667,7 +6667,7 @@
       {
         "id": "teleprompter",
         "title": "실물 사진 1장 → 재촬영 없는 2K 호스트 영상",
-        "description": "촬영의 번거로움 없이, 실제 2K 사진 한 장의 조명을 스튜디오 세트 환경에 맞춰 재설정하고 AI 음성, 음성 복제(Cloned Voice), 더빙 또는 마이크 음성을 활용해 Kling 아바타(최대 5분)나 10초 분량의 Bookend F2V(립싱크 포함) 영상을 생성해 보세요."
+        "description": "카메라 피로를 줄이세요: 스튜디오 세트에서 실제 2K 사진 1장의 조명을 조정하고 AI 음성, 복제 음성, 더빙 또는 마이크 녹음으로 장편 AI 호스트 영상이나 4~15초 Bookend F2V + 립싱크를 구동할 수 있습니다."
       },
       {
         "id": "filters",
@@ -6853,7 +6853,7 @@
       "playFullCta": "창업자 아바타 전체 에피소드 보기 ({duration})",
       "hostCaption": "진행: Brian Anderson (창업자) · 일관된 얼굴과 목소리 · 10초 컷 리듬",
       "xrayAvatarLabel": "10초 아바타 · 네이티브 스튜디오 오디오",
-      "xrayBrollLabel": "10초 FLOW B-롤 · 매칭된 클론 보이스",
+      "xrayBrollLabel": "10초 VERTEX B-롤 · 매칭된 클론 보이스",
       "scrubberAria": "팟캐스트 챕터 타임라인 스크러버",
       "prevChapter": "이전 챕터",
       "nextChapter": "다음 챕터",
@@ -6869,7 +6869,7 @@
       "playPromoCta": "50초 프로모 재생",
       "switchToFullCta": "전체 에피소드 보기 ({duration})",
       "statAvatarCuts": "{count} × 10초 네이티브 아바타 컷",
-      "statBrollCuts": "{count} × 10초 Flow B-롤 + 클론 VO",
+      "statBrollCuts": "{count} × 10초 Vertex AI B-롤 + 클론 VO",
       "statMusicBed": "4개 통합 108 BPM 스템 (D minor / F major)",
       "formatDeliveryNote": "7개 언어 복제 음성 · WebM (VP9) + MP4 · CDN",
       "multiLanguageBadge": "{count}개 언어 · 복제 음성"

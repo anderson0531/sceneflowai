@@ -965,13 +965,13 @@
               {
                 "icon": "clipsWorkbench",
                 "title": "Multi-Take Clips, Self-Healing [Investigate] & Retake Studio",
-                "description": "Direct and curate every motion render inside the Fullscreen `Clips` studio. Audition unlimited takes in the non-destructive Multi-Take Vault (`Take 1 / Take 2 / Take 3`), enforce real-world physical scale and pre-flight consistency linting before rendering, click `[Investigate]` on any failed or policy-blocked shot for multimodal root-cause diagnosis with 1-click resolution cards (including switching intense action beats to Creative `Kling AI F2V` or regenerating non-celebrity Cast portraits), and manage per-stream localized video takes.",
-                "screenshot": "Multi-Take Clips & Retake Studio — non-destructive Take 1/2/3 vault, Self-Healing [Investigate] diagnostics, Creative Kling AI F2V fallback, and localized stream takes",
+                "description": "Direct and curate every motion render inside the Fullscreen `Clips` studio. Audition unlimited takes in the non-destructive Multi-Take Vault (`Take 1 / Take 2 / Take 3`), enforce real-world physical scale and pre-flight consistency linting before rendering, click `[Investigate]` on any failed or policy-blocked shot for multimodal root-cause diagnosis with 1-click resolution cards (including reframing intense action beats or regenerating non-celebrity Cast portraits), and manage per-stream localized video takes.",
+                "screenshot": "Multi-Take Clips & Retake Studio — non-destructive Take 1/2/3 vault, Self-Healing [Investigate] diagnostics, automated retry remediation, and localized stream takes",
                 "learnMore": {
                   "items": [
                     {
                       "title": "Self-Healing [Investigate] with 1-Click Fixes",
-                      "description": "Click [Investigate] on any 429 quota hit or content-policy rejection to diagnose the exact root cause (action intensity, celebrity-likeness portrait, or prompt wording) and apply a 1-click fix—such as switching to Creative (Kling AI F2V) or regenerating a realistic non-celebrity Cast portrait."
+                      "description": "Click [Investigate] on any 429 quota hit or content-policy rejection to diagnose the exact root cause (action intensity, celebrity-likeness portrait, or prompt wording) and apply a 1-click fix—such as adjusting shot framing or regenerating a realistic non-celebrity Cast portrait."
                     },
                     {
                       "title": "Pre-flight consistency & physics linting",
@@ -1017,7 +1017,7 @@
               {
                 "icon": "productionAgent",
                 "title": "The Unified Production Agent",
-                "description": "One context-aware autonomous studio builder replaces fragmented Audio, Stills, and Clips agents. Launch directly from any scene or across all 27 scenes—toggle Pre-Vis Audio & Keyframe Stills (built in parallel), Motion Clips, Stage 3 MP4 Scene Renders, Master Cut, and Promo Trailer in a single dialog. Survives browser refreshes with 1-click Resumable Checkpoints, resolves failed shots inline via the `Needs Attention` `[Investigate]` tray (with 1-click Creative `Kling AI F2V` fallback), and delivers a private `/s/` Screening Room link.",
+                "description": "One context-aware autonomous studio builder replaces fragmented Audio, Stills, and Clips agents. Launch directly from any scene or across all 27 scenes—toggle Pre-Vis Audio & Keyframe Stills (built in parallel), Motion Clips, Stage 3 MP4 Scene Renders, Master Cut, and Promo Trailer in a single dialog. Survives browser refreshes with 1-click Resumable Checkpoints, resolves failed shots inline via the `Needs Attention` `[Investigate]` tray with 1-click remediation, and delivers a private `/s/` Screening Room link.",
                 "screenshot": "The Unified Production Agent — Context-aware 5-stage autonomous studio builder with parallel Pre-Vis, resumable checkpoints, and inline [Investigate] self-healing",
                 "learnMore": {
                   "items": [
@@ -1027,7 +1027,7 @@
                     },
                     {
                       "title": "Resumable checkpoints & inline [Investigate] self-healing",
-                      "description": "Progress persists across reloads with 1-click Resume, while any quota or content-policy block surfaces in the dock's Needs Attention tray with 1-click Creative (Kling AI F2V) and Cast portrait remediation."
+                      "description": "Progress persists across reloads with 1-click Resume, while any quota or content-policy block surfaces in the dock's Needs Attention tray with 1-click shot and Cast portrait remediation."
                     },
                     {
                       "title": "End-to-end Stage 3 MP4 renders & Screening Room alerts",
@@ -1794,21 +1794,21 @@
       "stressTestToggleLabel": "Stress-test: Month-1 Ramp-Up + Pro Plan ($149/mo)",
       "stressTestOnBadge": "ON",
       "stressTestOffBadge": "OFF",
-      "stressTestActiveNote": "Conservative ramp-up active: +60% beginner PM hours, +30% extra retake compute buffer, and $149/mo Operator Pro membership (includes 10,000 base credits/mo + 150 GB Vault).",
+      "stressTestActiveNote": "Conservative ramp-up active: +60% beginner PM hours, +30% extra retake compute buffer, and $149/mo Operator Pro membership (includes 3,500 starter credits/mo + 150 GB Vault + 1.35× wholesale compute).",
       "proPlanLineLabel": "Pro plan ($149/mo) + extra compute",
-      "proPlanCreditsIncludedNote": " (10k cr incl.)",
+      "proPlanCreditsIncludedNote": " (3,500 cr incl.)",
       "perProjectProfitLabel": "Service profit / project",
       "traditionalMarketLabel": "Typical market rate",
       "typicalFeeLabel": "Your client price",
       "fullyLoadedCostLabel": "Delivery cost / project",
       "costBreakdownSubLabel": "Credits + PM time",
       "estComputeLabel": "Compute (incl. 20% retake buffer)",
-      "activeHandsOnLabel": "Operator / PM time (@$50/hr)",
+      "activeHandsOnLabel": "Operator / PM time ($35–$50/hr)",
       "monthlyGrossLabel": "Est. Monthly Client Billing",
       "monthlyNetLabel": "Est. Monthly Service Profit (after compute & PM time)",
       "perMonthSuffix": "/ mo",
       "marginBadgeSuffix": "service margin",
-      "disclaimer": "Scope-matched delivery cost includes SceneFlow compute ($0.01/credit add-on rate with 20% retake buffer) plus operator/PM time valued at $50/hr. Toggle Stress-Test above to include beginner ramp-up time and Pro ($149/mo) membership; excludes local sales/marketing.",
+      "disclaimer": "Scope-matched delivery cost includes SceneFlow compute ($0.01/credit wholesale top-up rate with 20% retake buffer) plus operator/PM time ($35/hr memoir · $50/hr commercial). Toggle Stress-Test above to include beginner ramp-up time and Pro ($149/mo) membership; excludes local sales/marketing.",
       "launchBusinessCta": "Build Your First Sample Film ($9)",
       "launchBusinessSubnote": "Use the $9 Explorer test flight to produce a watermark-free portfolio sample for local partners—then upgrade to Pro ($149/mo) for 100% White-Label Client Portals.",
       "foundingCharterCta": "Launching a client studio now? View the 25-Seat Founding Operator Charter",
@@ -1927,7 +1927,7 @@
           "priceTiersUsd": [
             149,
             349,
-            799
+            699
           ],
           "tierScopeLabels": [
             "Express 4K Milestone Tribute (10–15 min / ~110 frames · Same-Day) + 1–2 min Trailer · Age-Locked Reenactments, Voices & Score",
@@ -2184,7 +2184,7 @@
           "creatorExampleTitle": "Scene 1: Subterranean Archive Vault · Anamorphic 4K",
           "creatorExampleNote": "Switch Elara’s wardrobe per shot, direct camera framing by voice or text, blend multi-track dialogue/SFX/score in Production Mixer, and dispatch Production Agents.",
           "serviceExampleTitle": "Same-Day $149 Express 4K Cinema or Hybrid Full-Motion Upgrades",
-          "serviceExampleNote": "Deliver a photorealistic panned 4K Narrated Cinema Film in hours (~$6 compute) or layer AI full-motion re-enactments for unphotographed memories—keeping a 12-minute full-motion memoir around ~$34 in compute.",
+          "serviceExampleNote": "Deliver a photorealistic panned 4K Narrated Cinema Film in hours (~$17 compute) or layer AI full-motion re-enactments for unphotographed memories—keeping a 5–15 min full-motion project around $43–$128 in compute.",
           "callouts": [
             {
               "label": "Per-Shot Wardrobe & Voice/Typed Shot Director",
@@ -2237,7 +2237,7 @@
           ],
           "visuals": {
             "topBadge": "Frame-Accurate Notes · Zero-Login Client Link",
-            "bottomBadge": "7 Studio UI Locales · 70+ In-Scene Language Streams",
+            "bottomBadge": "14 Studio UI Locales · 70+ In-Scene Language Streams",
             "thumbLabels": [
               "EN · Original Master",
               "ES / PT · Synced Dub",
@@ -2257,7 +2257,7 @@
           "tabLabel": "Video Memoirs & Family Legacy",
           "badge": "Flagship Client Service · $149–$1,250/Film",
           "headline": "Turn Family Interviews & Keepsake Photos into Heirloom Cinema",
-          "description": "Capture a life story in any of 70+ film languages (French, Spanish, Japanese & more, inside a 7-language native portal UI), polish & de-age portraits in Character Selfie Studio from 1970s youth to modern day, dispatch autonomous Production Agents, run FlowDirector 1-click clip fixes, and deliver via a zero-login Screening Room link.",
+          "description": "Capture a life story in any of 70+ film languages (French, Spanish, Japanese & more, inside a 14-language native portal UI), polish & de-age portraits in Character Selfie Studio from 1970s youth to modern day, dispatch autonomous Production Agents, run FlowDirector 1-click clip fixes, and deliver via a zero-login Screening Room link.",
           "featureIcons": [
             "clientIntake",
             "selfieStudio",
@@ -2774,7 +2774,7 @@
       {
         "id": "teleprompter",
         "title": "1 Real Photo → Zero-Retake 2K Host Video",
-        "description": "Skip camera fatigue: relight 1 real 2K photo in your studio set and drive Kling Avatar (up to 5 mins) or 10s Bookend F2V + Lip-Sync using AI Voice, Cloned Voice, Dubs, or Voice-Only Mic."
+        "description": "Skip camera fatigue: relight 1 real 2K photo in your studio set and drive long-form AI Host Video or 4–15s Bookend F2V + Lip-Sync using AI Voice, Cloned Voice, Dubs, or Voice-Only Mic."
       },
       {
         "id": "filters",
@@ -2819,7 +2819,7 @@
       "playFullCta": "Watch Full Founder Avatar Episode ({duration})",
       "hostCaption": "Hosted by Brian Anderson (Founder) · Consistent Face & Voice · 10s Cuts",
       "xrayAvatarLabel": "10s AVATAR · Native Studio Audio",
-      "xrayBrollLabel": "10s FLOW B-ROLL · Matched Cloned Voice",
+      "xrayBrollLabel": "10s VERTEX B-ROLL · Matched Cloned Voice",
       "scrubberAria": "Podcast chapter timeline scrubber",
       "prevChapter": "Previous chapter",
       "nextChapter": "Next chapter",
@@ -2836,7 +2836,7 @@
       "playPromoCta": "Play 50s Promo",
       "switchToFullCta": "Watch Full Episode ({duration})",
       "statAvatarCuts": "{count} × 10s Native Avatar Cuts",
-      "statBrollCuts": "{count} × 10s Flow B-Roll + Cloned VO",
+      "statBrollCuts": "{count} × 10s Vertex AI B-Roll + Cloned VO",
       "statMusicBed": "4 Unified 108 BPM Stems (D minor / F major)",
       "formatDeliveryNote": "7-Language Cloned Voice · WebM (VP9) + MP4 · CDN"
     },
@@ -2873,14 +2873,14 @@
     "antiSlopBadge": "Real-Camera Craft · Zero Plastic AI Look",
     "headlineLead": "Automate the 80% of Creator Work After Filming —",
     "headlineAccent": "Without Looking Like AI.",
-    "subtitle": "Filming is only 15% of growing a channel. SceneFlow automates click-worthy YouTube thumbnails, 3-camera studio angles, retention pacing, rough-cut silence removal, kinetic captions, -14/-16 LUFS audio mastering, 9:16 Shorts, and 10-language dubs—crafted to look like a real production team.",
+    "subtitle": "Filming is only 15% of growing a channel. SceneFlow automates click-worthy YouTube thumbnails, 3-camera studio angles, retention pacing, rough-cut silence removal, kinetic captions, -14/-16 LUFS audio mastering, 9:16 Shorts, and 70+ language dubs—crafted to look like a real production team.",
     "workflowSteps": [
       "1 Real 2K Photo or Live Take",
       "Auto Rough-Cut & 3-Cam Pacing",
       "Kinetic Captions & -14/-16 LUFS Audio",
-      "2K Thumbnails, 9:16 Shorts & 10-Lang Launch"
+      "2K Thumbnails, 9:16 Shorts & Global Launch"
     ],
-    "workflowStrip": "1 Real 2K Photo or Live Take · Auto Rough-Cut & 3-Cam Pacing · Kinetic Captions & Broadcast Audio · 2K Thumbnails, 9:16 Shorts & 10-Language Launch",
+    "workflowStrip": "1 Real 2K Photo or Live Take · Auto Rough-Cut & 3-Cam Pacing · Kinetic Captions & Broadcast Audio · 2K Thumbnails, 9:16 Shorts & Multi-Language Launch",
     "visualProof": {
       "eyebrow": "See the Difference in 2 Seconds",
       "badLabel": "Typical AI Thumbnail Tools",
@@ -2959,9 +2959,9 @@
         "id": "globalAutopilot",
         "number": "07",
         "category": "growth",
-        "title": "10-Language Global Channel Autopilot",
+        "title": "Multi-Language Global Channel Autopilot",
         "tag": "Native-Script Thumbnails",
-        "description": "Batch-adapt titles, timestamped chapters, tags, and native-script vector thumbnails (Spanish, Japanese, Hindi, Arabic, French & more with zero garbled letters) plus lip-synced host dubs."
+        "description": "Batch-adapt titles, timestamped chapters, tags, and native-script vector thumbnails across global markets (Spanish, Japanese, Hindi, Arabic, French & more with zero garbled letters) plus 70+ language host dubs."
       },
       {
         "id": "brandKit",
@@ -3146,7 +3146,7 @@
             "title": "Showrunner Cut",
             "split": "50 / 35 / 15",
             "views": "100K–300K+ views/ep",
-            "summary": "Flagship Asian Boss / commentary ratio: 30m real host + 21m Express 4K illustrations + 9m Full Motion cold open & chapter turns."
+            "summary": "Flagship investigative commentary ratio: 30m real host + 21m Express 4K illustrations + 9m Full Motion cold open & chapter turns."
           },
           "all_digital_4k": {
             "title": "All-Digital 4K Doc",
@@ -3265,7 +3265,7 @@
             {
               "badge": "Audience Credibility",
               "title": "Stylized 4K Editorial Art Where Real Cameras Can’t Shoot",
-              "body": "Channels like Asian Boss win on authentic real-world voices. Use SceneFlow’s 50% visual layer for historical context, cultural explainers, economic metaphors, and anonymized stories—matching your studio tone cleanly without deceptive photorealistic “fake street footage.”"
+              "body": "Top investigative and commentary channels win on authentic real-world voices. Use SceneFlow’s 50% visual layer for historical context, cultural explainers, economic metaphors, and anonymized stories—matching your studio tone cleanly without deceptive photorealistic “fake street footage.”"
             },
             {
               "badge": "YouTube Monetization & QA",
@@ -3308,7 +3308,7 @@
               "advantage": "2×–4× global Smart TV reach"
             }
           ],
-          "totalTraditional": "$1,800–$4,200+ · 5–10 Days",
+          "totalTraditional": "$3,300–$8,200+ · 5–10 Days",
           "totalSceneflow": "~$102 (Showrunner Cut) · 2–6 Hours"
         }
       },
@@ -3764,8 +3764,8 @@
       "memoir": "Smart 4K Express Cinema · ~$17–$51 / film"
     },
     "liveBadge": "Live",
-    "liveBannerLead": "15-Chapter Blueprint Storyboard Player & Screening Room Live Today",
-    "liveBannerTail": "Launch a live Shared Blueprint Player now; full-motion 4K masters scale on signoff.",
+    "liveBannerLead": "Interactive 15-Chapter Blueprint Storyboard Player & Screening Room",
+    "liveBannerTail": "Inspect real multi-language storyboards and trailers below; full-motion 4K masters scale on signoff.",
     "founderPodcastProofBadge": "Live Founder Avatar Proof",
     "founderPodcastProofTitle": "Watch Brian Anderson’s 15-Min AI Avatar Podcast + 50s Vertical Short",
     "founderPodcastProofCta": "Watch 15-Min Episode"
@@ -3910,8 +3910,8 @@
         "phaseLabel": "1. Prep",
         "tagline": "8K Master-to-Ref extraction, RGBA cutouts & JIT locks.",
         "headline": "Lock what stays constant. Zoom into 8K masters for zero-drift refs.",
-        "baselineTitle": "Scene-Scoped Reference Matrix (Nano Banana 3)",
-        "baselineSummary": "Combine pre-rendered cast, wardrobe, location, and prop locks with Nano Banana 3 8K master zoom-to-reference crops and transparent RGBA cutouts—extracting pixel-exact detail plates from one master instead of separate drifting generations.",
+        "baselineTitle": "Scene-Scoped Reference Matrix (Vertex AI)",
+        "baselineSummary": "Combine pre-rendered cast, wardrobe, location, and prop locks with Vertex AI Gemini 8K master zoom-to-reference crops and transparent RGBA cutouts—extracting pixel-exact detail plates from one master instead of separate drifting generations.",
         "directorCommand": "Upscale our approved vault establishing shot to 8K, crop the scorched control panel as a locked prop plate, and isolate Marcus’s snow-soaked orange coveralls as an RGBA cutout.",
         "directedOutcome": "Core identity stays locked while the 8K master yields pixel-exact prop and wardrobe reference plates at $0 extra generation cost—with zero overwrite of earlier scenes.",
         "deliverable": "Verified Cast, 8K-Cropped Prop/Set Plates & RGBA Cutouts",
@@ -3976,12 +3976,12 @@
       "stills": {
         "label": "Stills",
         "phaseLabel": "3. Visuals",
-        "tagline": "Nano Banana 3 keyframes, hard-mask fixes & 8K upscale.",
+        "tagline": "Vertex AI keyframes, hard-mask fixes & 8K upscale.",
         "headline": "Stage 4K/8K action keyframes—and fix any detail with pixel-locked masks.",
         "baselineTitle": "Continuity-Locked Keyframes & Hard-Mask Studio",
-        "baselineSummary": "Generate crisp action stills ready for 4K Cinema Cuts or exact motion keyframes, then paint a Nano Banana 3 hard mask to repair a single prop, sign, or hand while locking all unmasked pixels untouched.",
+        "baselineSummary": "Generate crisp action stills ready for 4K Cinema Cuts or exact motion keyframes, then paint a Vertex AI Gemini hard mask to repair a single prop, sign, or hand while locking all unmasked pixels untouched.",
         "directorCommand": "Mask just the overhead telemetry display to crisp green phosphor text and push corona reflections across the wet floor—keep all three actors and camera framing pixel-locked.",
-        "directedOutcome": "Nano Banana 3 regenerates only the masked display region while keeping cast faces, wardrobe, and background architecture 100% intact, ready for 4K/8K mastering.",
+        "directedOutcome": "Vertex AI Gemini regenerates only the masked display region while keeping cast faces, wardrobe, and background architecture 100% intact, ready for 4K/8K mastering.",
         "deliverable": "Approved 4K/8K Action Stills (Mask-Refined & Master Ready)",
         "nextStationLabel": "3. Visuals · Clips",
         "badges": [
@@ -4171,12 +4171,12 @@
     "filterWhiteLabel": "Path 2: White-Label Studios"
   },
   "indieMonetization": {
-    "eyebrow": "Path 1 · Social Media & Smart TV Monetization · With Automation",
+    "eyebrow": "Social Media & Smart TV Monetization · With Automation",
     "titleLead": "Automate Cinematic, Documentary & Podcast Series.",
     "titleAccent": "Own Smart TV & Social Reach.",
     "subtitle": "Audiences increasingly watch more YouTube documentaries, indie cinema features, and video podcast series on living-room Smart TVs than legacy streaming apps. Lock one Series Bible, automate repeatable episode production and 70+ language dubbing, and stack five compounding social & streaming revenue layers.",
     "smartTvCaption": "30–60 Min Living-Room Smart TV Format",
-    "smartTvBadge": "100x Shorts RPM",
+    "smartTvBadge": "High-RPM Long-Form",
     "mobileTabs": {
       "scifi": "Cinematic",
       "docs": "Documentary",
@@ -4187,7 +4187,7 @@
         "badge": "Lane 1 · Cinematic Series",
         "metric": "7-Day Hype IP",
         "title": "Shared-Universe Sci-Fi / Drama Series & (Full Movie) Features",
-        "body": "Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Route dialogue continuity to Veo 3.1 and kinetic action to Kling—then trigger Hour-1 YouTube Hype alerts."
+        "body": "Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Render continuity-locked dialogue and kinetic action on Google Cloud Vertex AI (Veo 3.1)—then trigger Hour-1 YouTube Hype alerts."
       },
       "docs": {
         "badge": "Lane 2 · Documentary Series",
@@ -4209,7 +4209,7 @@
       {
         "tag": "$1.50–$10+ RPM",
         "title": "Smart TV Mid-Roll AdSense",
-        "detail": "30–60 min lean-back documentaries, science deep-dives, and indie movies unlock 4–6+ mid-roll slots and premium living-room TV CPMs—100x stronger than $0.03 Shorts RPM."
+        "detail": "30–60 min lean-back documentaries, science deep-dives, and indie movies unlock 4–6+ mid-roll slots and premium living-room TV CPMs—dramatically higher than short-form feed RPMs."
       },
       {
         "tag": "2x–4x Global Reach",
@@ -4233,7 +4233,7 @@
       }
     ],
     "safeguardBadge": "Built to Pass YouTube’s Inauthentic Content Policy & Protect Ad RPM",
-    "safeguardBody": "YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid Veo/Kling motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.",
+    "safeguardBody": "YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid 4K Express + Veo 3.1 motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.",
     "safeguardBullets": [
       "Real storyline retention (not random clips)",
       "Built-in 7-Day YouTube Hype email triggers",
@@ -4251,28 +4251,28 @@
     "condoLiveCta": "Try $185K Condo 360°",
     "memoirHubCta": "Video Memoirs",
     "indieStudiosHubCta": "Indie & Brand Studios",
-    "pathBadge": "Path 2 · White-Label Client Studios",
+    "pathBadge": "White-Label Client Studios",
     "mobileStrip": {
       "blueprint": "Blueprint",
       "express4k": "10–15m Express 4K",
       "fullMotion": "Hybrid 4K Feature",
       "netSuffix": "net"
     },
-    "ladderDisclosureTitle": "Example Client Offer Ladder ($49 / $149 / $699 You Set) & Margin Math",
-    "ladderDisclosureSubtitle": "86%–92% pre-labor margin · 0% SceneFlow rev share · vs. $149/mo Pro & $499/mo Scale platform cost",
-    "ladderEyebrow": "Example Client Fees You Set ($49 / $149 / $699) · Separate From SceneFlow SaaS Pricing",
-    "ladderTitle": "Keep 86%–92% Pre-Labor Margin From Automated Blueprints to Quote-Gated 4K Productions",
+    "ladderDisclosureTitle": "Example Client Offer Ladder ($29 / $149 / $699 You Set) & Margin Math",
+    "ladderDisclosureSubtitle": "83%–89% pre-labor margin · 0% SceneFlow rev share · vs. $149/mo Pro & $499/mo Scale platform cost",
+    "ladderEyebrow": "Example Client Fees You Set ($29 / $149 / $699) · Separate From SceneFlow SaaS Pricing",
+    "ladderTitle": "Keep 83%–89% Pre-Labor Margin From Automated Blueprints to Quote-Gated 4K Productions",
     "zeroRevShare": "0% SceneFlow Revenue Share",
     "creditTiersLink": "SceneFlow Platform Plans ($149 Pro · $499 Scale) →",
     "tiers": [
       {
-        "price": "$49",
+        "price": "$29",
         "offer": "Automated Blueprint + Photo-Likeness Pass",
         "badge": "Example Client Fee · Self-Funding Intake",
-        "compute": "~$4 compute",
+        "compute": "~$5 compute",
         "pm": "0 min PM ($0)",
-        "profit": "+$45 net profit",
-        "margin": "~92% margin",
+        "profit": "+$24 net profit",
+        "margin": "~83% margin",
         "detail": "Automated client intake, 15-chapter narrated storyboard, optional real photo likeness iteration & AR check. Stops cleanly at Quote Requested before you commit render budget."
       },
       {
@@ -4354,7 +4354,7 @@
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optional Real Estate Add-On · SceneFlow Immersive Tour™",
-    "eyebrowSecondary": "Powered by Nano Banana 3 · 8K 360° & 3D Depth",
+    "eyebrowSecondary": "Powered by Vertex AI · 8K 360° & 3D Depth",
     "titleLead": "Elevate Real Estate Packages With",
     "titleAccent": "SceneFlow Immersive Tour™",
     "subtitle": "An optional high-margin addition for Real Estate offerings that delivers a unique interactive 360° buyer experience in addition to the listing’s promotional reels and Master Walkthrough Video. Produce once inside SceneFlow Blueprint & Production and deliver in Stills + Audio Only (lower cost & faster same-day delivery) or Full Motion Video (PM-directed 4K flythroughs, before/after remodels, live events & multilingual agent sync) — 100% white-label and embeddable on any brokerage site.",
@@ -4367,9 +4367,9 @@
     "roomKitchen": "Chef’s Kitchen Remodel",
     "roomKitchenShort": "Chef’s Kitchen 360°",
     "aerialLocationBadge": "Malibu, CA · Golden Hour Flythrough",
-    "viewerHint360": "Drag to look around 360° · Nano Banana 3 · Use + / − to zoom",
+    "viewerHint360": "Drag to look around 360° · Vertex AI 8K · Use + / − to zoom",
     "panoCaptionEyebrow": "742 Oceanfront Terrace · Malibu, CA · 8K 360° Equirectangular Orbiter",
-    "panoCaptionDesc": "Grounded in N/E/S/W listing plates via Nano Banana 3 — zero LiDAR rig required.",
+    "panoCaptionDesc": "Grounded in N/E/S/W listing plates via Vertex AI — zero LiDAR rig required.",
     "openFullTour": "Open Full Tour",
     "openPlayer": "Open Player",
     "portalBadge": "Live Portal · 9 Spaces · 27 Deep-Dives · EN / ES / JA / TH",
@@ -4392,12 +4392,12 @@
     "packageDisclosureBadge": "4 Modes",
     "pillars": [
       {
-        "title": "8K 360° Room Panoramas & 3D Depth Views (Nano Banana 3)",
+        "title": "8K 360° Room Panoramas & 3D Depth Views (Vertex AI)",
         "desc": "Interactive WebGL 360° equirectangular room orbiters upscaled to 4K/8K, paired with metric depth maps for 3D parallax and cross-angle N/E/S/W grounding — no LiDAR rig required."
       },
       {
         "title": "Pixel-Locked Mask Staging, Redesigns & Additions",
-        "desc": "Swap furniture, cabinetry, or finishes using Nano Banana 3 hard-mask editing while locking walls, windows, and 360° seams untouched — with Before/After Compare and structural add-ons (+Wine Bar, +Pool, +ADU)."
+        "desc": "Swap furniture, cabinetry, or finishes using Vertex AI Gemini hard-mask editing while locking walls, windows, and 360° seams untouched — with Before/After Compare and structural add-ons (+Wine Bar, +Pool, +ADU)."
       },
       {
         "title": "Live Events & Buyer Lifestyle Matching",
@@ -4581,7 +4581,7 @@
   },
   "trustExtras": {
     "disclosureSubtitle": "Client photos, voices & stories never train shared AI · EXIF GPS stripped · 1-click purge",
-    "infraLabel": "SaaS Cloud & AI Infrastructure:",
+    "infraLabel": "Built on Google Cloud & Vertex AI:",
     "requestPreLaunchAccess": "Request Pre-Launch Access"
   },
   "founderSection": {
@@ -4611,11 +4611,11 @@
         "description": "MS Organizational Dynamics (Penn) • BS IT (Drexel)"
       }
     ],
-    "quote": "“SceneFlow Studio is the commercial showcase for Google’s generative AI video capabilities. Our success directly validates Veo 3.1, Imagen 3, and Gemini 3.1 Pro as production-ready creative tools.”",
+    "quote": "“SceneFlow Studio is the commercial showcase for Google Cloud’s generative AI video capabilities—combining Veo 3.1, Imagen, and Gemini into one production-ready studio.”",
     "attribution": "— Brian Anderson, Founder",
     "podcastProofBadge": "Live Founder Avatar Proof · Episode 01",
     "podcastProofTitle": "Watch Brian’s Digital Avatar Host the 15-Minute SceneFlow Podcast",
-    "podcastProofBody": "See a consistent match of Brian’s likeness and voice across 90 modular 10-second cuts (native studio Avatar shots + Google Flow B-roll + cloned narration) alongside its 50-second YouTube Shorts promo.",
+    "podcastProofBody": "See a consistent match of Brian’s likeness and voice across 90 modular 10-second cuts (native studio Avatar shots + Vertex AI B-roll + cloned narration) alongside its 50-second YouTube Shorts promo.",
     "podcastProofCta": "Watch 15-Min Episode & 50s Short",
     "podcastYoutubeCta": "SceneFlow YouTube Channel"
   },
@@ -5431,7 +5431,7 @@
     "titleAccent": "in Action",
     "subtitle": "Experience multi-minute, character-locked stories with true in-scene language sync across 7 global languages — each structured as a complete production from Series Bible and Blueprint through Production Stage to the Screening Room.",
     "subtitleTagline": "Long-form productions. Not clips.",
-    "screeningRoomInstruction": "Inspect live (1) Blueprint and (2) Screening Room reviewer links (15-chapter narrated storyboard, 4K stills & trailer live today; full-motion masters scale on signoff).",
+    "screeningRoomInstruction": "Inspect interactive (1) Blueprint and (2) Screening Room reviewer links (15-chapter narrated storyboard, 4K stills & 7-language trailer; full-motion masters scale on signoff).",
     "trailerLabel": "Trailer",
     "watchLongform": "Watch the longform",
     "seriesDoor": "Series Room",
@@ -5510,7 +5510,7 @@
           "episode1Synopsis": {
             "episodeLabel": "The White City Current · Feature Episode (15 Chapters)",
             "title": "Phase Balance",
-            "duration": "42 min (15 Illustrated Narrated Chapters · Blueprint Live Today)",
+            "duration": "42 min (15 Illustrated Narrated Chapters · Interactive Blueprint)",
             "logline": "During a Carrington-level solar storm over Chicago, a dissident high-voltage dispatcher and her blue-collar crew defy corporate executive orders to manually bridge emergency power to public trauma centers.",
             "synopsis": "When Midwest Power Corp executes The Faraday Protocol to divert 140 MW into private AI data vaults during a Carrington-class geomagnetic storm, Lead Grid Dispatcher Nadia Koury leads Marcus Alvarez and Mateo Silva into White City’s 1908 rotary converter hall to manually phase-lock an analog bypass before Chicago’s transformers incinerate.",
             "chapter1Title": "Chapter 1: Telemetry Drift on Feeder Nine",
@@ -6424,7 +6424,7 @@
     ],
     "vertexSection": {
       "title": "Why Google Vertex AI?",
-      "subtitle": "Google-exclusive intelligence — optional Google or Kling generation",
+      "subtitle": "Google Cloud Vertex AI orchestration — Gemini, Imagen & Veo 3.1",
       "cards": [
         {
           "title": "Data Privacy",
@@ -6443,7 +6443,7 @@
     },
     "partnership": {
       "poweredBy": "Google-powered intelligence · Orchestrated on Google Cloud",
-      "footnote": "Intelligence (scripting, optimization, analysis) runs on Google Vertex AI. Frame and video generation can use Google models or Kling — always with SceneFlow trust and provenance on Google Cloud."
+      "footnote": "Scripting, continuity verification, image & video generation, and multi-language dubbing run natively on Google Cloud Vertex AI — backed by SceneFlow trust, safety, and provenance."
     },
     "trustSafeguardLink": "Layered trust: Google Vertex safety plus SceneFlow guardrails, validation, and provenance — see Trust & Safety below.",
     "attribution": "— The SceneFlow Engineering Team"
@@ -6528,22 +6528,22 @@
     "ctaSubtext": "Bridge traditional filmmaking and generative AI"
   },
   "exitIntent": {
-    "title": "Before you go — want launch news?",
-    "subtitle": "Leave your email and we'll tell you when we announce.",
+    "title": "Before you go — request Early Access?",
+    "subtitle": "Leave your email and we'll notify you as Early Access invites open.",
     "benefits": [
-      "Launch notification when we announce",
-      "Weekly AI filmmaking tutorials",
-      "Exclusive creator discounts"
+      "Priority Early Access invitation",
+      "Production workflow walkthroughs & updates",
+      "Founding creator & VSP onboarding guides"
     ],
     "emailPlaceholder": "Enter your email",
     "subscribe": "Notify me",
     "subscribing": "Subscribing...",
     "or": "or",
-    "startNow": "Start directing now for just $9 →",
+    "startNow": "Request Early Access ($9 Explorer) →",
     "privacy": "No spam, ever. Unsubscribe anytime.",
     "successTitle": "You're on the list!",
-    "successSubtitle": "We'll email you when we announce — plus the occasional filmmaking tip.",
-    "ctaText": "Start Exploring — $9",
+    "successSubtitle": "We'll email you as Early Access cohorts open.",
+    "ctaText": "Request Pre-Launch Access",
     "closePopup": "Close popup"
   },
   "pricing": {
@@ -6631,32 +6631,32 @@
     },
     "byok": {
       "title": "Bring Your Own Key",
-      "badge": "Pro & Studio Plans",
-      "description": "Connect your own Google Vertex AI or Kling API keys on Pro & Studio plans for direct provider billing (with a 20% platform orchestration fee)—or use SceneFlow's hosted credits to take advantage of our volume-discounted model rates.",
-      "savingsHighlight": "20% orchestration fee",
+      "badge": "Operator Pro & Agency Scale",
+      "description": "Connect your own Google Cloud Vertex AI credentials on Operator Pro (20% orchestration fee) or Agency Scale (15% orchestration fee) for direct cloud billing—or use SceneFlow's hosted wholesale compute.",
+      "savingsHighlight": "15%–20% orchestration fee",
       "benefits": [
         {
           "title": "References, stills, and clips",
-          "description": "BYOK applies only when your key actually runs those generations"
+          "description": "BYOK applies only when your Google Cloud project executes those generations"
         },
         {
           "title": "Hosted rates can be lower",
-          "description": "SceneFlow platform pricing can undercut a personal Vertex or Kling account"
+          "description": "SceneFlow wholesale compute (1.30×–1.35×) is often simpler and cheaper than self-managed quotas"
         },
         {
           "title": "Full Control",
-          "description": "Your keys, your provider bill, plus a platform orchestration fee"
+          "description": "Your Google Cloud billing and quotas, plus SceneFlow orchestration"
         }
       ],
-      "supportedProviders": "Supported Providers",
-      "vertexName": "Google Vertex AI",
-      "vertexDetail": "References, stills, and Omni clips",
-      "elevenLabsName": "Kling",
-      "elevenLabsDetail": "Clip generation when your key is used",
-      "savingsLabel": "20% fee",
+      "supportedProviders": "Supported Cloud Infrastructure",
+      "vertexName": "Google Cloud Vertex AI",
+      "vertexDetail": "Gemini, Imagen & Veo 3.1 generations",
+      "elevenLabsName": "Google Cloud TTS & Voice",
+      "elevenLabsDetail": "70+ language neural voice & dubbing paths",
+      "savingsLabel": "15%–20% fee",
       "onImagesVideo": "on references, stills, and clips",
-      "onVoiceover": "when your key runs the job",
-      "note": "The 20% fee is a SceneFlow orchestration charge. Provider usage bills to your account. SceneFlow-hosted generation can cost less than bringing a personal key."
+      "onVoiceover": "when your credentials run the job",
+      "note": "The 20% (Operator Pro) or 15% (Agency Scale) fee is a SceneFlow orchestration charge. Provider usage bills directly to your cloud account."
     },
     "creditTopUps": {
       "title": "Subscriber Wholesale Compute Top-Up Packs ($0.01/cr)",
@@ -6793,7 +6793,7 @@
             "1.35× Wholesale Compute (~$20.70/15-min ep · ~$65/50-min Smart 4K film)",
             "1,500 starter credits/month included + $0.01/cr 12-month top-ups",
             "100 GB Active Continuity Vault + 2 team seats",
-            "All 4K Express & Full-Motion models (Omni, Veo 3.1, Kling) + Priority Queue",
+            "All 4K Express & Full-Motion models (Veo 3.1, Imagen & Vertex AI Video) + Priority Queue",
             "5 custom voice clones & 70+ language stem-separated dubbing",
             "Priority email support"
           ]
@@ -6894,7 +6894,7 @@
   },
   "finalCta": {
     "title": "Built for the stories that have to hold.",
-    "subtitle": "Produce continuity-locked films and series as a Creator—or launch a white-label client studio today starting with the $9 Explorer test flight.",
+    "subtitle": "Produce continuity-locked films and series as a Creator—or build a white-label client studio starting with the $9 Explorer test flight.",
     "cta": "Explore plans",
     "requestPreLaunchAccess": "Request Pre-Launch Access",
     "ctaSecondary": "See how it works",
@@ -6920,7 +6920,7 @@
     "taglineSub": "From Idea to Published Video",
     "securePayments": "Secure payments processed by Whop, our Merchant of Record",
     "morLine": "Secure payments, tax calculation, and compliance are handled by Whop, our Merchant of Record, on behalf of SceneFlow LLC.",
-    "copyright": "© 2026 SceneFlow Studio. All rights reserved.",
+    "copyright": "© 2027 SceneFlow Studio. All rights reserved.",
     "address": "SceneFlow LLC • 2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, United States • Contact: support@sceneflowai.studio",
     "poweredBy": "Google-powered intelligence · Orchestrated on Google Cloud"
   },

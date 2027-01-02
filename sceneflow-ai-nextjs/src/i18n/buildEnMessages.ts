@@ -373,7 +373,7 @@ export function buildEnMessages() {
       taglineSub: 'From Idea to Published Video',
       securePayments: 'Secure payments processed by Whop, our Merchant of Record',
       morLine: MOR_FOOTER_LINE,
-      copyright: '© 2026 SceneFlow Studio. All rights reserved.',
+      copyright: '© 2027 SceneFlow Studio. All rights reserved.',
       address: LEGAL_FOOTER_ADDRESS,
       poweredBy: 'Google-powered intelligence · Orchestrated on Google Cloud',
     },
