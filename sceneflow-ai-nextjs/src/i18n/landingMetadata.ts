@@ -24,7 +24,7 @@ export async function generateLandingMetadata(locale: string): Promise<Metadata>
   }
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: {
       canonical,

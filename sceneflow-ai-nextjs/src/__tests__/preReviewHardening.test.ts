@@ -110,6 +110,8 @@ describe('Pre-Review Security & SEO Hardening', () => {
         '| SceneFlow Studio'
       )
     }
+    const landingMetaSrc = readFileSync(join(ROOT, 'src/i18n/landingMetadata.ts'), 'utf8')
+    expect(landingMetaSrc).toContain('title: { absolute: title }')
   })
 
   it('keeps /product-description aligned with current Google Vertex AI models and credit pricing', () => {
