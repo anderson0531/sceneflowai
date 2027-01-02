@@ -109,6 +109,7 @@ import {
   buildPropPromptToken,
   dropDuplicateHeadNounMatches,
   formatPairedIdentityLandmarkLines,
+  formatProportionalScaleTaskLine,
   formatStillReferencesLegend,
   formatWardrobeLegendClause,
   isStructuredStillPrompt,
@@ -128,6 +129,11 @@ import {
   type LibraryItemPromptMatch,
 } from '@/lib/imagen/structuredStillPrompt'
 import { buildInterleavedReferencePairCaptions } from '@/lib/imagen/interleavedReferencePair'
+import {
+  buildWideShotCameraPhysicsLines,
+  EXPLICIT_FLOOR_GROUNDING_LINE,
+  isWideOrFullBodyShotType,
+} from '@/lib/imagen/proportionalScaleLock'
 import { formatImagesAboveBinding } from '@/lib/vision/referenceImageBinding'
 import {
   sanitizeBeatStillPrompt,
@@ -2057,6 +2063,7 @@ async function postGenerateImage(req: NextRequest) {
         characterWardrobes: effectiveCharacterWardrobes,
         includeWardrobeReferenceImages,
         includeWardrobeDiptych: false,
+        shotType: effectiveShotType,
       })
       if (discretePair.identityUrl) {
         return (
@@ -2190,6 +2197,7 @@ async function postGenerateImage(req: NextRequest) {
         characterWardrobes: effectiveCharacterWardrobes,
         includeWardrobeReferenceImages,
         includeWardrobeDiptych: effectiveIncludeWardrobeDiptych,
+        shotType: effectiveShotType,
       })
       const hasExplicitTextOverride = Boolean(
         wardrobeOverrides && char.name && wardrobeOverrides[char.name]?.trim()
@@ -3790,6 +3798,21 @@ async function postGenerateImage(req: NextRequest) {
                       ? [STILL_TASK_CHARACTER_LIKENESS_LOCK_LINE]
                       : []),
                     ...formatPairedIdentityLandmarkLines(stillRefs, effectiveShotType),
+                    ...(() => {
+                      const scaleLine = formatProportionalScaleTaskLine(stillRefs, {
+                        shotType: effectiveShotType,
+                        actionFraming: remappedOptimizedPrompt,
+                      })
+                      return scaleLine ? [scaleLine] : []
+                    })(),
+                    ...buildWideShotCameraPhysicsLines({
+                      shotType: effectiveShotType,
+                      actionFraming: remappedOptimizedPrompt,
+                    }),
+                    ...(isWideOrFullBodyShotType(effectiveShotType, remappedOptimizedPrompt) &&
+                    stillRefs.some((ref) => ref.kind === 'person')
+                      ? [EXPLICIT_FLOOR_GROUNDING_LINE]
+                      : []),
                   ].join('\n')}`,
                   remappedOptimizedPrompt
                 )

@@ -554,6 +554,9 @@ export async function generateSegmentVideoCore(
     videoOptions.startFrame = startFrameUrl
   } else if (method === 'REF' && startFrameUrl && useBeatFrameAsStart) {
     videoOptions.startFrame = startFrameUrl
+    console.log(
+      `[Segment Video] Option A wideStartAnchored=true identityRefs=${referenceImages?.length ?? 0} startFrame=attached`
+    )
   }
 
   if (method === 'EXT') {
@@ -651,6 +654,7 @@ export async function generateSegmentVideoCore(
     referenceImages: usesFrameConditioningOnly ? undefined : referenceImages,
     segmentIndex,
     hasEndFrame: Boolean(method === 'FTV' && endFrameUrl),
+    hasOpeningFrame: Boolean(videoOptions.startFrame),
     i2vPromptMode,
     hostPodcastMode,
     shortsSafeZone,

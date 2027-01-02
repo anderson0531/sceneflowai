@@ -44,9 +44,12 @@ describe('propScaleClause', () => {
   })
 
   it('does not call a workbench handheld', () => {
-    expect(propScaleClause(undefined, 'Zinc workbench')).toBe(PROP_SCALE_FURNITURE)
-    expect(propScaleClause('handheld zinc workbench', 'Zinc workbench')).toBe(PROP_SCALE_FURNITURE)
-    expect(propScaleClause(undefined, 'Zinc workbench')).not.toMatch(/handheld/)
+    const clause = propScaleClause(undefined, 'Zinc workbench')
+    expect(clause).toContain('furniture / set-piece scale')
+    expect(clause).toContain('waist/hip height')
+    expect(clause).toContain('do not enlarge to fill the frame')
+    expect(propScaleClause('handheld zinc workbench', 'Zinc workbench')).toBe(clause)
+    expect(clause).not.toMatch(/handheld/)
   })
 
   it('reads a size from the name when description is empty', () => {

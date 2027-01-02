@@ -47,9 +47,9 @@ describe('locationScaleOverlay', () => {
     expect(right[1]).toBeLessThan(40)
   })
 
-  it('leaves non-location refs unchanged and overlays location base64 in place', async () => {
+  it('passes through clean unmodified pixels by default and supports opt-in legacy overlay', async () => {
     const original = await solidJpeg(800, 450, { r: 20, g: 180, b: 40 })
-    const result = await overlayLocationScaleOnReferenceImages([
+    const refs = [
       { name: 'IDENTITY of Piper', base64Image: original.toString('base64') },
       {
         name: 'Location reference 1: VAULT',
@@ -57,9 +57,14 @@ describe('locationScaleOverlay', () => {
         locationName: 'VAULT',
         base64Image: original.toString('base64'),
       },
-    ])
-    expect(result[0]?.base64Image).toBe(original.toString('base64'))
-    expect(result[1]?.base64Image).not.toBe(original.toString('base64'))
+    ]
+    const cleanResult = await overlayLocationScaleOnReferenceImages(refs)
+    expect(cleanResult[0]?.base64Image).toBe(original.toString('base64'))
+    expect(cleanResult[1]?.base64Image).toBe(original.toString('base64'))
+
+    const optInResult = await overlayLocationScaleOnReferenceImages(refs, { enabled: true })
+    expect(optInResult[0]?.base64Image).toBe(original.toString('base64'))
+    expect(optInResult[1]?.base64Image).not.toBe(original.toString('base64'))
     const svg = buildLocationScaleOverlaySvg(100, 100, DEFAULT_LOCATION_CANONICAL_SCALE)
     expect(svg).toContain('6ft')
     expect(svg).toContain('7ft')

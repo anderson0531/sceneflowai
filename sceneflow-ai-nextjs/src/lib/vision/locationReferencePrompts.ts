@@ -21,6 +21,7 @@ import {
   resolveStillShotClass,
 } from '@/lib/imagen/stillFramingNormalize'
 import {
+  isExteriorLocation,
   locationScaleClause,
   type LocationCanonicalScale,
 } from '@/lib/imagen/locationScaleClause'
@@ -113,9 +114,15 @@ export function buildLocationBasePrompt(
   const isDefaultPhotoreal = !rawStyle || rawStyle === 'photorealistic'
   const isLiveAction = isDefaultPhotoreal || isPhotorealisticArtStyle(rawStyle)
 
+  const isInteriorPlate = !isExteriorLocation(description, locationName, intExt)
+  const interiorScaleCues = isInteriorPlate
+    ? 'Include subtle, setting-appropriate built-in architectural scale cues (standard baseboards, architectural trim, wall switches/fixtures, or built-in seating where natural to the setting) so human scale reads unambiguously across scenes'
+    : ''
+
   if (isLiveAction) {
     parts.push(
       LOCATION_TURNAROUND_GENERATION_INSTRUCTION,
+      interiorScaleCues,
       'Cinematic production design, professional film set quality',
       'High resolution, sharp focus, detailed textures',
       'Film production location reference photograph for visual consistency across scenes'
@@ -132,6 +139,7 @@ export function buildLocationBasePrompt(
     )
     parts.push(
       stylizedTurnaround,
+      interiorScaleCues,
       spec.locationRefDirective.replace(/[.]+$/, ''),
       'High resolution, sharp focus, detailed environment continuity plate across scenes'
     )
@@ -143,6 +151,7 @@ export function buildLocationBasePrompt(
 /** Generation: single extreme-wide establishing shot of the location. */
 export const LOCATION_TURNAROUND_GENERATION_INSTRUCTION =
   'Single unified cinematic frame — extreme wide establishing shot of the location. ' +
+  'Photographed on a 24mm–28mm rectilinear architectural lens at 5-foot eye level, locked level horizon, straight vertical walls and architectural lines, deep focus front-to-back (no fisheye distortion). ' +
   'One photograph capturing the full environment layout, spatial geometry, and permanent set features in their mounted position as described for this space. ' +
   'Depict only features explicitly described for this location; do not add handheld props. ' +
   'NOT a 2x2 grid, NOT a multi-panel sheet, NOT split-screen, NOT a collage, NOT multiple camera angles. ' +

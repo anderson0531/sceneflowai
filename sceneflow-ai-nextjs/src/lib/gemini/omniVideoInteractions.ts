@@ -10,6 +10,7 @@ import {
 } from '@/lib/config/modelConfig'
 import { MAX_OMNI_VIDEO_REFERENCE_IMAGES } from '@/lib/vision/referenceLimits'
 import { CLOSING_FRAME_CAPTION, OPENING_FRAME_CAPTION } from '@/lib/vision/referenceImageBinding'
+import { WIDE_OPENING_FRAME_CAPTION } from '@/lib/imagen/proportionalScaleLock'
 import {
   getOmniVideoSafetySettings,
   isOmniVideoSafetySettingsEnabled,
@@ -688,7 +689,9 @@ export async function buildOmniInteractionInput(
     parts.push({ type: 'image', data: endImg.base64, mime_type: endImg.mimeType })
   } else {
     if (options.startFrame) {
-      if (hasReferenceImages || Boolean(options.lastFrame)) {
+      if (hasReferenceImages) {
+        parts.push({ type: 'text', text: WIDE_OPENING_FRAME_CAPTION })
+      } else if (Boolean(options.lastFrame)) {
         parts.push({ type: 'text', text: OPENING_FRAME_CAPTION })
       }
       const { base64, mimeType } = await resolveImageBase64(options.startFrame)

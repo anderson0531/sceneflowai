@@ -66,8 +66,9 @@ describe('locationReferencePrompts', () => {
     expect(line.toLowerCase()).toContain('wide-angle')
     expect(line.toLowerCase()).toContain('match architectural layout')
     expect(line).not.toContain('CURRENT set state')
-    expect(line.toLowerCase()).toContain('right-margin scale ticks')
+    expect(line.toLowerCase()).not.toContain('right-margin scale ticks')
     expect(line.toLowerCase()).toContain('~10ft')
+    expect(line.toLowerCase()).toContain('never invent doors')
     expect(line.toLowerCase()).not.toContain('door ~7ft')
   })
 

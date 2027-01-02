@@ -15,9 +15,8 @@ describe('locationScaleClause', () => {
     expect(clause).toContain('~10ft')
     expect(clause).not.toContain('door ~7ft')
     expect(clause.toLowerCase()).toContain('never invent doors')
-    expect(clause.toLowerCase()).toContain('right-margin scale ticks')
-    expect(clause.toLowerCase()).toContain('do not draw rulers')
-    expect(clause.toLowerCase()).toContain('do not shrink architecture')
+    expect(clause.toLowerCase()).not.toContain('right-margin scale ticks')
+    expect(clause.toLowerCase()).toContain('never shrink architecture')
   })
 
   it('omits indoor ceiling/door scale on exterior locations and ignores legacy auto-stamped 10ft/7ft defaults', () => {

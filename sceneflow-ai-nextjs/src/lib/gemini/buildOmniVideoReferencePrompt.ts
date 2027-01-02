@@ -11,11 +11,17 @@ import {
   formatNextImageCaption,
   rewriteVisualNamesToTokens,
 } from '@/lib/vision/referenceImageBinding'
+import { WIDE_IDENTITY_ANTI_ZOOM_GUARDRAIL } from '@/lib/imagen/proportionalScaleLock'
 
 export interface OmniVideoReferencePromptInput {
   scenePrompt: string
   refs: PrioritizedReferenceImage[]
   guidePrompt?: string
+  /**
+   * True when a Stage 1 approved Start Still is attached as the opening frame (0s)
+   * alongside character identity refs (Option A two-stage wide-shot scale lock).
+   */
+  hasOpeningFrame?: boolean
 }
 
 /**
@@ -29,6 +35,9 @@ export function buildOmniVideoReferencePrompt(input: OmniVideoReferencePromptInp
 
   const bindingLead = formatImagesAboveBinding(bindings)
   if (bindingLead) parts.push(bindingLead)
+  if (input.hasOpeningFrame && bindings.length > 0) {
+    parts.push(WIDE_IDENTITY_ANTI_ZOOM_GUARDRAIL)
+  }
 
   if (scenePrompt) parts.push(scenePrompt)
 

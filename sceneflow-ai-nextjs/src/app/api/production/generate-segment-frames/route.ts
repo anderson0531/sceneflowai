@@ -39,6 +39,17 @@ import {
 } from '@/lib/character/composeIdentityWardrobeDiptych'
 import { overlayLocationScaleOnReferenceImages } from '@/lib/vision/locationScaleOverlay'
 import {
+  formatLocationScaleDescriptor,
+  type LocationCanonicalScale,
+} from '@/lib/imagen/locationScaleClause'
+import {
+  buildWideShotCameraPhysicsLines,
+  EXPLICIT_FLOOR_GROUNDING_LINE,
+  formatMultiCharacterHeightLock,
+  isWideOrFullBodyShotType,
+  LIGHTING_DIRECTION_HARMONY_LINE,
+} from '@/lib/imagen/proportionalScaleLock'
+import {
   sanitizeBeatStillPrompt,
   sanitizePhotorealNegativeTermsForGemini,
   sanitizePromptForGeminiMultimodal,
@@ -177,6 +188,7 @@ interface FrameGenerationRequest {
     appearance?: string
     ethnicity?: string
     age?: string
+    height?: string
     wardrobe?: string
     wardrobeAccessories?: string
     referenceUrl?: string
@@ -252,6 +264,7 @@ interface FrameGenerationRequest {
     name: string
     description?: string
     imageUrl?: string
+    canonicalScale?: LocationCanonicalScale
   }>
   
   // Art style for frame generation (default: photorealistic)
@@ -1073,9 +1086,63 @@ Render this scene in ${selectedStyle.name} style.`
         geminiPrompt = `${referenceBinding}\n\n${rewriteVisualNamesToTokens(geminiPrompt, frameBindings)}`
       }
 
+      const frameEffectiveShotType =
+        visualSetup?.shotType || segmentDir?.shotType || previousShotType
+      const frameEffectiveCameraAngle = visualSetup?.cameraAngle
+      const isWideSegmentStart = isWideOrFullBodyShotType(frameEffectiveShotType, geminiPrompt)
+      const wideScaleTaskLines: string[] = []
+      if (isWideSegmentStart && !geminiPrompt.includes('Wide-shot lens physics:')) {
+        if (charPool.length > 0 && !isNoTalentSegment) {
+          const primaryLocation = locationRefs[0]
+          const scaleParts: string[] = []
+          if (primaryLocation) {
+            const locScaleDesc = formatLocationScaleDescriptor(
+              primaryLocation.description,
+              primaryLocation.name,
+              primaryLocation.canonicalScale,
+              { hasCharacters: true, shotType: frameEffectiveShotType }
+            )
+            if (locScaleDesc) {
+              scaleParts.push(`location [1] (${primaryLocation.name}): ${locScaleDesc}`)
+            }
+          }
+          const heightLock = formatMultiCharacterHeightLock(
+            charPool.map((c) => ({
+              token: personTokenByName.get(c.name) || c.name,
+              name: c.name,
+              height: c.height,
+            }))
+          )
+          if (scaleParts.length > 0) {
+            wideScaleTaskLines.push(
+              `Proportional scale lock: anchor relative spatial proportions between environment, fixtures, props, and standing characters (${scaleParts.join('; ')}) — never enlarge characters to hero dominance or shrink architecture.`
+            )
+          }
+          if (heightLock) {
+            wideScaleTaskLines.push(heightLock)
+          }
+          if (primaryLocation) {
+            wideScaleTaskLines.push(LIGHTING_DIRECTION_HARMONY_LINE)
+          }
+        }
+        wideScaleTaskLines.push(
+          ...buildWideShotCameraPhysicsLines({
+            shotType: frameEffectiveShotType,
+            actionFraming: geminiPrompt,
+            cameraAngle: frameEffectiveCameraAngle,
+          })
+        )
+        if (charPool.length > 0 && !isNoTalentSegment) {
+          wideScaleTaskLines.push(EXPLICIT_FLOOR_GROUNDING_LINE)
+        }
+      }
+
       if (useInterleavedProRefs && !geminiPrompt.includes(STILL_SECTION_TASK)) {
         const proLead = isPhotorealistic ? STILL_TASK_PRO_LEAD : STYLIZED_STILL_TASK_PRO_LEAD
-        geminiPrompt = `${STILL_SECTION_TASK}\n${proLead}\n\n${geminiPrompt}`
+        const taskBlock = [proLead, ...wideScaleTaskLines].join('\n')
+        geminiPrompt = `${STILL_SECTION_TASK}\n${taskBlock}\n\n${geminiPrompt}`
+      } else if (wideScaleTaskLines.length > 0) {
+        geminiPrompt = `${geminiPrompt}\n\n${wideScaleTaskLines.join('\n')}`
       }
       
       const startLint = lintShotPromptConsistency({ prompt: geminiPrompt, assetKind: 'still' })

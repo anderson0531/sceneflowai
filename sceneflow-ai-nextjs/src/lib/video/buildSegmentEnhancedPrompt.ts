@@ -4,6 +4,7 @@
  */
 
 import { buildOmniVideoReferencePrompt } from '@/lib/gemini/buildOmniVideoReferencePrompt'
+import { buildWideShotVideoStabilityClause } from '@/lib/imagen/proportionalScaleLock'
 import {
   bindingsFromReferenceRecords,
   rewriteVisualNamesToTokens,
@@ -53,6 +54,11 @@ export interface BuildSegmentEnhancedPromptInput {
   segmentIndex?: number
   /** True when both startFrame and a distinct endFrame are supplied for FTV interpolation */
   hasEndFrame?: boolean
+  /**
+   * True when an approved Stage 1 Start Still is attached as the opening frame (0s)
+   * alongside `REF` character identity portraits (Option A two-stage wide-shot lock).
+   */
+  hasOpeningFrame?: boolean
   /**
    * Controls Start-Frame-Only `I2V` prompt verbosity:
    * - `'presenter_lock'`: Minimal Presenter Lock (strips unseen objects/props/mood/narration nouns,
@@ -207,6 +213,7 @@ export function buildSegmentEnhancedPrompt(
     referenceImages,
     segmentIndex = 0,
     hasEndFrame = false,
+    hasOpeningFrame = false,
     i2vPromptMode = 'directed',
     hostPodcastMode = false,
     shortsSafeZone = false,
@@ -297,7 +304,18 @@ export function buildSegmentEnhancedPrompt(
       scenePrompt: neutralScenePrompt,
       refs: prioritized,
       guidePrompt: refGuidePrompt,
+      hasOpeningFrame,
     })
+    if (hasOpeningFrame && !/wide-shot stability:/i.test(enhancedPrompt)) {
+      const stabilityClause = buildWideShotVideoStabilityClause({
+        shotType: 'wide shot',
+        actionText: prompt,
+        hasCharacters: true,
+      })
+      if (stabilityClause) {
+        enhancedPrompt = `${enhancedPrompt}\n\n${stabilityClause}`
+      }
+    }
   } else if (effectiveGuidePrompt?.trim()) {
     const gpRaw = effectiveGuidePrompt.trim()
     // Neutralize `[Scene Direction]`, `Location:`, `Props:`, and static identity copy for

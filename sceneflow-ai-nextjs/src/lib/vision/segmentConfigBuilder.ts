@@ -60,6 +60,7 @@ import {
   normalizeReferenceImages,
   prioritizeAndCapOmniVideoReferences,
 } from '@/lib/video/normalizeReferenceImages'
+import { MAX_OMNI_VIDEO_REFERENCE_IMAGES } from '@/lib/vision/referenceLimits'
 import type { LocationReference } from '@/types/visionReferences'
 import type { VisualReference } from '@/types/visionReferences'
 import {
@@ -421,6 +422,50 @@ export function detectRecommendedMethod(
 }
 
 /** Attach the beat/animatic frame only when the user opted in or the mode is explicitly I2V/EXT. */
+/**
+ * Option A two-stage wide-shot filter: when an approved Stage 1 Start Still is
+ * attached as the Opening Frame (0s) alongside Omni `REF`, keep ONLY character
+ * identity portraits (drop location, prop, and separate wardrobe plates since the
+ * Start Still already locks room/prop/wardrobe scale) and reserve 1 multimodal
+ * slot for `startFrame`.
+ */
+export function filterIdentityRefsForStartAnchoredVideo(
+  refs: VideoGenerationConfig['referenceImages'],
+  maxSlots: number = Math.max(1, MAX_OMNI_VIDEO_REFERENCE_IMAGES - 1)
+): NonNullable<VideoGenerationConfig['referenceImages']> {
+  if (!Array.isArray(refs) || refs.length === 0) return []
+  type VideoReferenceEntry = Exclude<
+    NonNullable<VideoGenerationConfig['referenceImages']>,
+    string[]
+  >[number]
+  const filtered: VideoReferenceEntry[] = []
+  for (const entry of refs) {
+    if (!entry || typeof entry === 'string') continue
+    const role = (entry.role || '').toLowerCase()
+    const refRole = (entry.refRole || '').toLowerCase()
+    if (
+      role === 'location' ||
+      role === 'prop' ||
+      role === 'wardrobe' ||
+      refRole === 'location' ||
+      refRole === 'prop' ||
+      refRole === 'wardrobe'
+    ) {
+      continue
+    }
+    if (
+      role === 'identity' ||
+      role === 'character' ||
+      refRole === 'identity' ||
+      refRole === 'wardrobe-diptych' ||
+      entry.type === 'character'
+    ) {
+      filtered.push(entry)
+    }
+  }
+  return filtered.slice(0, maxSlots)
+}
+
 export function shouldAttachBeatStartFrame(input: {
   mode?: string | null
   useBeatFrameAsStart?: boolean | null
@@ -1469,12 +1514,28 @@ export function buildConsolidatedTakeConfig(
 
   const userOptedBeatStart =
     savedConfig?.approvalStatus === 'user-approved' && savedConfig.useBeatFrameAsStart === true
+  const userExplicitlyDisabledBeatStart =
+    savedConfig?.approvalStatus === 'user-approved' && savedConfig.useBeatFrameAsStart === false
+
+  const wideOptionAActive = Boolean(
+    shotRoute.attachStartFrameWithIdentityRefs &&
+      effectiveStartFrameUrl &&
+      !userExplicitlyDisabledBeatStart
+  )
+  const wideFilteredIdentityRefs = wideOptionAActive
+    ? filterIdentityRefsForStartAnchoredVideo(resolvedReferenceImages)
+    : undefined
 
   let effectiveMethod: VideoGenerationMethod
   if (isContinuation && shotRoute.method === 'EXT') {
     effectiveMethod = 'EXT'
   } else if (shotRoute.method === 'FTV' || shotRoute.method === 'I2V') {
     effectiveMethod = shotRoute.method
+  } else if (wideOptionAActive) {
+    // Option A: Start Still (0s) + Character Identity Refs only on Omni `REF`;
+    // if no character identity portraits remain after filtering, degrade cleanly to `I2V`.
+    effectiveMethod =
+      wideFilteredIdentityRefs && wideFilteredIdentityRefs.length > 0 ? 'REF' : 'I2V'
   } else if (shotRoute.method === 'REF') {
     effectiveMethod = 'REF'
   } else if (userOptedBeatStart && effectiveStartFrameUrl) {
@@ -1483,11 +1544,18 @@ export function buildConsolidatedTakeConfig(
     effectiveMethod = shotRoute.method
   }
 
+  const effectiveReferenceImages =
+    effectiveMethod === 'REF'
+      ? wideOptionAActive
+        ? wideFilteredIdentityRefs
+        : resolvedReferenceImages
+      : undefined
+
   const preferFrameMode =
     shotRoute.resolvedSourceMethod === 'frame' ||
     effectiveMethod === 'FTV' ||
     effectiveMethod === 'I2V'
-  const useBeatFrameAsStart = preferFrameMode || userOptedBeatStart
+  const useBeatFrameAsStart = preferFrameMode || userOptedBeatStart || wideOptionAActive
 
   const isFrameMode = effectiveMethod === 'FTV' || effectiveMethod === 'I2V'
   const targetMethod: 'reference' | 'frame' = isFrameMode ? 'frame' : 'reference'
@@ -1622,7 +1690,7 @@ export function buildConsolidatedTakeConfig(
     aspectRatio: autoConfig.aspectRatio,
     startFrameUrl: attachStart ? effectiveStartFrameUrl : null,
     endFrameUrl: effectiveMethod === 'FTV' ? effectiveEndFrameUrl : null,
-    referenceImages: effectiveMethod === 'REF' ? resolvedReferenceImages : undefined,
+    referenceImages: effectiveReferenceImages,
     useBeatFrameAsStart: attachStart,
     useCustomApiPrompt: savedConfig?.useCustomApiPrompt ?? autoConfig.useCustomApiPrompt ?? false,
     apiPromptOverride:

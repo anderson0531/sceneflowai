@@ -45,6 +45,13 @@ import {
   locationScaleClause,
   type LocationCanonicalScale,
 } from '@/lib/imagen/locationScaleClause'
+import {
+  buildWideShotCameraPhysicsLines,
+  EXPLICIT_FLOOR_GROUNDING_LINE,
+  formatMultiCharacterHeightLock,
+  isWideOrFullBodyShotType,
+  LIGHTING_DIRECTION_HARMONY_LINE,
+} from '@/lib/imagen/proportionalScaleLock'
 import { LOCATION_VERSION_CONSUMPTION_SUFFIX } from '@/lib/vision/locationReferencePrompts'
 import { extractMountedSetFixturePhrases } from '@/lib/vision/mountedSetFixtures'
 import {
@@ -237,33 +244,51 @@ export function formatPairedIdentityLandmarkLine(
 
 export function formatProportionalScaleTaskLine(
   refs: StillPromptBoundRef[],
-  options?: { emptyCast?: boolean }
+  options?: { emptyCast?: boolean; shotType?: string | null; actionFraming?: string | null }
 ): string | undefined {
-  const hasPeople = !options?.emptyCast && refs.some((ref) => ref.kind === 'person')
-  if (!hasPeople) return undefined
+  const people = options?.emptyCast ? [] : refs.filter((ref) => ref.kind === 'person')
+  if (people.length === 0) return undefined
+  const isWide = isWideOrFullBodyShotType(options?.shotType, options?.actionFraming)
   const parts: string[] = []
+  let hasLocationRef = false
   for (const ref of refs) {
-    if (
-      ref.kind === 'location' &&
-      hasExplicitLocationScale(ref.description, ref.name, ref.canonicalScale)
-    ) {
-      const scaleDesc = formatLocationScaleDescriptor(
-        ref.description,
-        ref.name,
-        ref.canonicalScale
-      )
-      if (scaleDesc) {
-        const label = ref.name?.trim() ? `${ref.token} (${ref.name})` : ref.token
-        parts.push(`${label}: ${scaleDesc}`)
+    if (ref.kind === 'location') {
+      hasLocationRef = true
+      if (isWide || hasExplicitLocationScale(ref.description, ref.name, ref.canonicalScale)) {
+        const scaleDesc = formatLocationScaleDescriptor(
+          ref.description,
+          ref.name,
+          ref.canonicalScale,
+          { hasCharacters: true, shotType: options?.shotType }
+        )
+        if (scaleDesc) {
+          const label = ref.name?.trim() ? `${ref.token} (${ref.name})` : ref.token
+          parts.push(`${label}: ${scaleDesc}`)
+        }
       }
-    } else if (ref.kind === 'prop' && ref.dimensions?.trim()) {
+    } else if (ref.kind === 'prop' && (ref.dimensions?.trim() || isWide)) {
       const scaleDesc = formatPropScaleDescriptor(ref.description, ref.name, ref.dimensions)
       const label = ref.name?.trim() ? `${ref.token} (${ref.name})` : ref.token
       parts.push(`${label}: ${scaleDesc}`)
     }
   }
-  if (parts.length === 0) return undefined
-  return `Proportional scale lock: maintain true spatial proportions between environment, fixtures, props, and standing characters (${parts.join('; ')}) — do not shrink the environment relative to characters. Ignore any right-margin scale ticks on the location plate; do not draw rulers or height marks into the frame.`
+  const heightLock = formatMultiCharacterHeightLock(
+    people.map((p) => ({ token: p.token, name: p.name, height: p.height }))
+  )
+  if (parts.length === 0 && !heightLock) return undefined
+  const segments: string[] = []
+  if (parts.length > 0) {
+    segments.push(
+      `Proportional scale lock: anchor relative spatial proportions between environment, fixtures, props, and standing characters (${parts.join('; ')}) — never enlarge characters to hero dominance or shrink architecture.`
+    )
+  }
+  if (heightLock) {
+    segments.push(heightLock)
+  }
+  if (isWide && hasLocationRef) {
+    segments.push(LIGHTING_DIRECTION_HARMONY_LINE)
+  }
+  return segments.join(' ')
 }
 
 export function formatPairedIdentityLandmarkLines(
@@ -426,7 +451,11 @@ export function stillTaskLines(
     if (refs.some((ref) => ref.kind === 'location' && ref.currentSetState)) {
       lines.push(LOCATION_VERSION_CONSUMPTION_SUFFIX)
     }
-    const proportionalScaleLine = formatProportionalScaleTaskLine(refs, { emptyCast })
+    const proportionalScaleLine = formatProportionalScaleTaskLine(refs, {
+      emptyCast,
+      shotType: shot.shotHint || shotType,
+      actionFraming: options?.actionFraming,
+    })
     if (proportionalScaleLine) {
       lines.push(proportionalScaleLine)
     }
@@ -457,6 +486,22 @@ export function stillTaskLines(
       }
     } else if (!emptyCast) {
       lines.push(...STILL_TASK_FULL_BODY_LINES)
+      const widePhysicsLines = buildWideShotCameraPhysicsLines({
+        shotType: shot.shotHint || shotType,
+        actionFraming: options?.actionFraming,
+      })
+      if (widePhysicsLines.length > 0) {
+        lines.push(...widePhysicsLines)
+        lines.push(EXPLICIT_FLOOR_GROUNDING_LINE)
+      }
+      if (
+        isWideOrFullBodyShotType(shot.shotHint || shotType, options?.actionFraming) &&
+        refs.some((ref) => ref.kind === 'person' && ref.wardrobeSendIndex != null)
+      ) {
+        lines.push(
+          'Full-body reference role: use each attached identity image strictly for face/hair/skin tone and each attached wardrobe image strictly for head-to-toe build, limb-to-height proportions, footwear, and outfit.'
+        )
+      }
     }
     if (!emptyCast && !shot.isInsertOrEcu && hasPersonRefs) {
       lines.push(STILL_TASK_CHARACTER_LIKENESS_LOCK_LINE)
@@ -593,6 +638,8 @@ export interface StillPromptBoundRef {
   roleLabel: string
   /** Short observable traits, stated here and nowhere else in the prompt. */
   identityTraits?: string
+  /** Character stature / height string (e.g. "5'10\"", "178 cm") for relative height locks. */
+  height?: string
   /** Library description; used to lock prop/location scale in the legend. */
   description?: string
   /** Explicit physical dimensions for props (e.g., "12 inches tall x 4 inches wide"). */
@@ -1442,8 +1489,9 @@ export function formatStillReferencesLegend(
       return `${named} is the object in the prop image of ${ref.token}. ${propScaleClause(ref.description, ref.name, ref.dimensions)}`
     }
     const baseLocationLine = `${named} is the place in the location image of ${ref.token}.`
-    if (hasExplicitLocationScale(ref.description, ref.name, ref.canonicalScale)) {
-      return `${baseLocationLine} ${locationScaleClause(ref.description, ref.name, ref.canonicalScale)}`
+    const isWide = isWideOrFullBodyShotType(shotType, options?.actionFraming)
+    if (isWide || hasExplicitLocationScale(ref.description, ref.name, ref.canonicalScale)) {
+      return `${baseLocationLine} ${locationScaleClause(ref.description, ref.name, ref.canonicalScale, { shotType, hasCharacters: !options?.emptyCast })}`
     }
     return baseLocationLine
   })
@@ -1687,6 +1735,7 @@ export function stillRefsFromAttachedImages(args: {
         identitySendIndex: slot?.identitySendIndex,
         wardrobeSendIndex: slot?.isComposite ? undefined : slot?.wardrobeSendIndex,
         isComposite: slot?.isComposite,
+        ...(char?.height?.trim() ? { height: char.height.trim() } : {}),
       })
       continue
     }

@@ -31,6 +31,7 @@ import {
   classifySegmentMotion,
   type SegmentMotionClass,
 } from '@/lib/video/fidelityPlanner'
+import { isWideOrFullBodyShotType } from '@/lib/imagen/proportionalScaleLock'
 import {
   clampDurationForVeoPredictLongRunning,
   clampOmniDurationForMethod,
@@ -51,6 +52,7 @@ export type ShotClipRoutingArchetype =
   | 'continuation'
   | 'hero_action_veo_f2v'
   | 'dialogue_closeup_f2v'
+  | 'wide_still_with_identity_refs'
   | 'fresh_staging_omni_ref'
   | 'establishing_still_f2v'
   | 'fallback_t2v'
@@ -99,6 +101,12 @@ export interface ResolvedShotClipRoute {
   archetype: ShotClipRoutingArchetype
   /** True when a kinetic action shot lacks an End Frame bookend and would benefit from generating one. */
   bookendRecommended: boolean
+  /**
+   * Two-stage wide-shot Option A lock: attach the approved Stage 1 Start Still as the
+   * opening frame (`useBeatFrameAsStart = true`) alongside character identity portraits ONLY
+   * (dropping raw location/prop/wardrobe plates to prevent multi-reference lens/scale drift).
+   */
+  attachStartFrameWithIdentityRefs?: boolean
   /** Compact UI badge/tooltip explanation of why this engine and method were selected. */
   reason: string
 }
@@ -446,6 +454,32 @@ export function resolveShotClipRoute(
         method === 'FTV'
           ? `Auto · Dialogue Headshot Bookend FTV (${dialogueDur}s)`
           : `Auto · Dialogue Headshot F2V (${method} · ${dialogueDur}s)`,
+    }
+  }
+
+  // Priority 3.5: Wide / Establishing shot with cast & approved Stage 1 Start Still ->
+  // Two-stage Option A scale lock: attach the scale-locked Start Still as Opening Frame (0s)
+  // paired with Character Identity refs ONLY on Omni `REF` (15s default), dropping raw
+  // location/prop/wardrobe plates so multi-reference implicit lens conflict cannot shrink doors
+  // or enlarge figures while keeping faces sharp during motion.
+  const isWideCastShotWithStartStill =
+    input.hasStartFrame &&
+    !(input.hasStartFrame && input.hasEndFrame) &&
+    input.refCount > 0 &&
+    (input.castCount ?? 0) > 0 &&
+    (Boolean(input.isEstablishingShot) || isWideOrFullBodyShotType(input.shotType))
+  if (isWideCastShotWithStartStill) {
+    const refDur = snapOmniDuration(input.requestedDuration, MAX_OMNI_VIDEO_CLIP_SECONDS, 'REF')
+    return {
+      resolvedSourceMethod: 'reference',
+      method: 'REF',
+      preferOmni: true,
+      attachStartFrameWithIdentityRefs: true,
+      duration: refDur,
+      motionClass,
+      archetype: 'wide_still_with_identity_refs',
+      bookendRecommended: false,
+      reason: `Auto · Wide Still + Identity Refs (Omni REF · ${refDur}s)`,
     }
   }
 

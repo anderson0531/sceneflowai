@@ -3,6 +3,7 @@
  */
 
 import { toCharacterPromptAlias } from '@/lib/character/characterPromptAlias'
+import { isWideOrFullBodyShotType } from '@/lib/imagen/proportionalScaleLock'
 import { isFaceCloseUpShot } from '@/lib/imagen/stillFramingNormalize'
 
 export const CHARACTER_IDENTITY_REFERENCE_INSTRUCTION =
@@ -167,6 +168,13 @@ export interface ResolveCharacterReferencePairArgs {
   includeWardrobeReferenceImages?: boolean
   /** Attach stored PiP combinedCharacterRefUrl (opt-in only; off by default). */
   includeWardrobeDiptych?: boolean
+  /**
+   * Shot framing hint (e.g., "Wide Establishing Shot", "Close-Up").
+   * On wide / establishing / full-body shots when a clean head-to-toe `fullBodyUrl`
+   * exists, bypasses Face-Primary PiP and attaches discrete `identityUrl` + `fullBodyUrl`
+   * so the close-up headshot does not bias the model to enlarge the character.
+   */
+  shotType?: string | null
 }
 
 const DANGLING_WARDROBE_TAIL_WORDS = new Set([
@@ -644,8 +652,17 @@ export function resolveCharacterReferencePair(
       fullBodyUrl &&
       isLegacyWardrobePrimaryCombinedRefUrl(rawStoredCombinedUrl)
   )
+  const preferFullBodyOverFacePip = Boolean(
+    isWideOrFullBodyShotType(args.shotType) &&
+      identityUrl &&
+      fullBodyUrl &&
+      (includeWardrobeReferenceImages || includeWardrobeDiptych)
+  )
   const storedCombinedUrl =
-    includeWardrobeDiptych && !wardrobeStaleWithFullBody && !legacyWardrobePrimaryPip
+    includeWardrobeDiptych &&
+    !wardrobeStaleWithFullBody &&
+    !legacyWardrobePrimaryPip &&
+    !preferFullBodyOverFacePip
       ? rawStoredCombinedUrl
       : undefined
 

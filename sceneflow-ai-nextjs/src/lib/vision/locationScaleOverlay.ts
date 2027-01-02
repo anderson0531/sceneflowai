@@ -185,10 +185,26 @@ async function overlayLocationScaleOnOneReference<T extends OverlayableLocationR
   }
 }
 
+/**
+ * Legacy send-time SVG margin overlay for location plates.
+ *
+ * Disabled by default: flat 2D border rulers contradict 3D perspective depth in
+ * wide shots, crop 8% of the right edge, and risk leaking tick artifacts into
+ * generated stills. Live generations now pass 100% clean location plates paired
+ * with relative architectural ratios (`proportionalScaleLock.ts`).
+ *
+ * Pass `options.enabled = true` (or set `ENABLE_LOCATION_SCALE_SVG_OVERLAY=true`)
+ * only when explicitly requesting the legacy overlay.
+ */
 export async function overlayLocationScaleOnReferenceImages<T extends OverlayableLocationReference>(
   refs: T[],
-  options?: { hasCharacters?: boolean }
+  options?: { hasCharacters?: boolean; enabled?: boolean }
 ): Promise<T[]> {
+  const enabled =
+    options?.enabled ?? process.env.ENABLE_LOCATION_SCALE_SVG_OVERLAY === 'true'
+  if (!enabled) {
+    return refs
+  }
   const hasCharacters =
     options?.hasCharacters ??
     refs.some((ref) => isCharacterReferencePartName(ref.name, ref.role, ref.locationName))

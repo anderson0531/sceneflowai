@@ -1,13 +1,14 @@
 /**
  * Lock architectural scale when a location establishing still is consumed
- * in a beat frame. Wide plates fill the frame; without a size lock the model
- * treats that occupancy as the room's real-world size and doors drift
- * (7ft in one still, 5ft in the next).
+ * in a beat frame. Wide plates fill the frame; without relative visual ratios
+ * the model defaults to enlarging characters to hero prominence, shrinking
+ * doorways, or lowering ceilings around them.
  *
- * The measure itself is a send-time margin overlay on a *copy* of the plate.
- * This clause tells the model to use those ticks and not paint them into the
- * output. Do not put this essay on the 18-word interleaved pair caption.
+ * Emits relative architectural ratios (doorframe clearance, ceiling wall space,
+ * and frame-height occupancy %) rather than relying on pixel margin overlays.
  */
+
+import { formatArchitecturalProportionalLock } from '@/lib/imagen/proportionalScaleLock'
 
 export interface LocationCanonicalScale {
   figureHeightFt: number
@@ -30,7 +31,7 @@ const CEILING_PATTERN =
 const FIXTURE_HEIGHT_PATTERN =
   /\b([a-z][a-z0-9\s-]{1,35}?\s+(?:mounted|hung|bolted|installed|set|positioned)\s+(?:at\s+)?(?:a\s+height\s+of\s+)?\d+(?:\.\d+)?\s*[- ]?(?:ft|feet|foot|in|inches?)(?:\s+(?:high|tall|height|off the floor|above the floor))?)/gi
 
-const DOOR_NOUN_PATTERN = /\b(?:doors?|doorways?|entryways?|portals?|gates?|bulkheads?)\b/i
+const DOOR_NOUN_PATTERN = /\b(?:doors?|doorways?|doorframes?|entryways?|portals?|gates?|bulkheads?)\b/i
 
 const OUTDOOR_SETTING_PATTERN =
   /\b(?:coastline|shoreline|seawall|beach|ocean|forest|woods|mountain|cliffside|rooftop|highway|sidewalk|courtyard|park|plaza|meadow|desert|riverbank|skyline|street|alleyway)\b/i
@@ -218,7 +219,7 @@ export function formatLocationScaleDescriptor(
   description?: string | null,
   name?: string | null,
   canonicalScale?: Partial<LocationCanonicalScale> | null,
-  options?: { hasCharacters?: boolean; intExt?: string | null }
+  options?: { hasCharacters?: boolean; intExt?: string | null; shotType?: string | null }
 ): string {
   const explicit = extractExplicitLocationCanonicalScale(
     description,
@@ -237,7 +238,22 @@ export function formatLocationScaleDescriptor(
     parts.push(explicit.fixtureHeights)
   }
   if (options?.hasCharacters !== false) {
-    parts.push('maintain proportionate size with characters')
+    if (options?.shotType) {
+      const scale = extractLocationCanonicalScale(description, name, canonicalScale)
+      const exterior = isExteriorLocation(description, name, options?.intExt)
+      const hasDoor = Boolean(explicit.doorHeightFt || mentionsDoorInLocation(description, name))
+      parts.push(
+        formatArchitecturalProportionalLock({
+          scale,
+          hasDoor,
+          isExterior: exterior,
+          shotType: options.shotType,
+          hasCharacters: true,
+        })
+      )
+    } else {
+      parts.push('maintain proportionate size with characters')
+    }
   }
   return parts.join(', ')
 }
@@ -245,31 +261,27 @@ export function formatLocationScaleDescriptor(
 export function locationScaleClause(
   description?: string | null,
   name?: string | null,
-  canonicalScale?: Partial<LocationCanonicalScale> | null
+  canonicalScale?: Partial<LocationCanonicalScale> | null,
+  options?: { shotType?: string | null; intExt?: string | null; hasCharacters?: boolean }
 ): string {
   const scale = extractLocationCanonicalScale(description, name, canonicalScale)
-  const figure = formatFeetNumber(scale.figureHeightFt)
-  if (isExteriorLocation(description, name)) {
-    return (
-      `Keep true environmental scale from the location plate relative to adult characters (~${figure}-foot tall). ` +
-      `Do not shrink environmental features to fill a tighter shot.`
-    )
-  }
-  const explicit = extractExplicitLocationCanonicalScale(description, name, canonicalScale)
-  const scaleParts: string[] = []
-  if (explicit.doorHeightFt || mentionsDoorInLocation(description, name)) {
-    const door = formatFeetNumber(explicit.doorHeightFt ?? scale.doorHeightFt)
-    scaleParts.push(`door ~${door}ft`)
-  }
-  const ceiling = formatFeetNumber(explicit.ceilingHeightFt ?? scale.ceilingHeightFt)
-  scaleParts.push(`ceiling ~${ceiling}ft`)
-  if (explicit.fixtureHeights) {
-    scaleParts.push(explicit.fixtureHeights)
-  }
-  return (
-    `Keep architectural scale from the location plate (${scaleParts.join(', ')}) ` +
-    `relative to adult characters (~${figure}-foot tall); never invent doors or fixtures absent from the plate. ` +
-    `Ignore any right-margin scale ticks; do not draw rulers, tape measures, ` +
-    `or height marks into the frame. Do not shrink architecture to fill a tighter shot.`
+  const exterior = isExteriorLocation(description, name, options?.intExt)
+  const explicit = extractExplicitLocationCanonicalScale(
+    description,
+    name,
+    canonicalScale,
+    options?.intExt
   )
+  const hasDoor = Boolean(explicit.doorHeightFt || mentionsDoorInLocation(description, name))
+  const ratioClause = formatArchitecturalProportionalLock({
+    scale,
+    hasDoor,
+    isExterior: exterior,
+    shotType: options?.shotType,
+    hasCharacters: options?.hasCharacters !== false,
+    explicitCeiling: Boolean(explicit.ceilingHeightFt),
+    explicitDoor: Boolean(explicit.doorHeightFt),
+    fixtureHeights: explicit.fixtureHeights,
+  })
+  return `Keep true architectural scale from the location plate: ${ratioClause}.`
 }

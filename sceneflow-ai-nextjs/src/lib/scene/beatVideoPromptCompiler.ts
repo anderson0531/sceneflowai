@@ -47,6 +47,7 @@ import {
   PHYSICAL_REALISM_VIDEO_NEGATIVES,
   resolveClipPhysicalRealismDirective,
 } from '@/lib/generation/physicalRealismGuidance'
+import { buildWideShotVideoStabilityClause } from '@/lib/imagen/proportionalScaleLock'
 import { beatDirectionFingerprint } from '@/lib/script/beatDirectionFingerprint'
 import type { SceneBeat, SceneMusicCue } from '@/lib/script/segmentTypes'
 import { formatMusicCueSteer } from '@/lib/script/sceneMusicCues'
@@ -997,6 +998,23 @@ function finishVideoPrompt(args: {
   const isWideLandscapeShot = /\b(?:wide|establish|aerial|long\s+shot|master)\b/i.test(
     args.beat.beatDirection?.shotType || ''
   )
+  const isKineticWideAction =
+    /\b(?:chase|chasing|fight|fighting|brawl|combat|sprint\w*|explod\w*|crash\w*|stunt|whip[- ]?pan|high[- ]?speed)\b/i.test(
+      `${args.beat.actionDescription || ''} ${args.beat.beatDirection?.clipAction || ''} ${args.beat.beatDirection?.cameraMovement || ''}`
+    )
+  const hasEmptyCast =
+    Array.isArray(args.beat.beatDirection?.castInFrame) &&
+    args.beat.beatDirection.castInFrame.map((n) => n.trim()).filter(Boolean).length === 0
+  const wideStabilityClause = buildWideShotVideoStabilityClause({
+    shotType: args.beat.beatDirection?.shotType,
+    cameraMovement: args.beat.beatDirection?.cameraMovement,
+    actionText: args.beat.actionDescription || args.beat.beatDirection?.clipAction,
+    isKineticAction: isKineticWideAction,
+    hasCharacters: !hasEmptyCast,
+  })
+  if (wideStabilityClause && !/Wide-shot stability:/i.test(core)) {
+    core = normalizePromptJoin(core, wideStabilityClause)
+  }
   // In Frame mode, keyframes already lock photorealistic lighting and DoF; only keep
   // explicit non-photorealistic art-style tags so stylized animation stays on-model.
   const includeStyleSuffix =

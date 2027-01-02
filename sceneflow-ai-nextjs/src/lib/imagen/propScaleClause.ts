@@ -4,6 +4,8 @@
  * model treats that occupancy as the object's real-world size.
  */
 
+import { formatBodyRelativePropAnchor } from '@/lib/imagen/proportionalScaleLock'
+
 const SIZE_PATTERN =
   /(\d+(?:\.\d+)?)\s*[- ]?(inches?|in\.?|cm|mm|ft|feet|foot)\b/i
 const QUOTED_INCH_PATTERN = /(\d+(?:\.\d+)?)\s*(?:["”]|-inch\b)/i
@@ -68,22 +70,24 @@ export function formatPropScaleDescriptor(
   dimensions?: string | null
 ): string {
   const explicit = dimensions?.trim()
+  const bodyAnchor = formatBodyRelativePropAnchor(description, name, dimensions)
+  const anchorSuffix = bodyAnchor ? ` (${bodyAnchor})` : ''
   if (explicit) {
     if (isFurnitureProp(description, name, dimensions)) {
-      return `${explicit} set-piece scale, maintain proportionate size relative to room and characters`
+      return `${explicit} set-piece scale${anchorSuffix}, maintain proportionate size relative to room and characters`
     }
-    return `${explicit} real-world scale, maintain proportionate size relative to characters and hands`
+    return `${explicit} real-world scale${anchorSuffix}, maintain proportionate size relative to characters and hands`
   }
   const phrase = extractPropScalePhrase(description, name)
   if (isFurnitureProp(description, name)) {
     return phrase && phrase !== 'handheld'
-      ? `${phrase} set-piece scale, maintain proportionate size relative to room and characters`
-      : 'set-piece scale, maintain proportionate size relative to room and characters'
+      ? `${phrase} set-piece scale${anchorSuffix}, maintain proportionate size relative to room and characters`
+      : `set-piece scale${anchorSuffix}, maintain proportionate size relative to room and characters`
   }
   if (phrase && phrase !== 'handheld') {
-    return `${phrase} size, maintain proportionate size relative to characters and hands`
+    return `${phrase} size${anchorSuffix}, maintain proportionate size relative to characters and hands`
   }
-  return 'handheld real-world scale, maintain proportionate size relative to characters and hands'
+  return `handheld real-world scale${anchorSuffix}, maintain proportionate size relative to characters and hands`
 }
 
 /** Legend / image-label clause. Always emitted for props so fill-the-frame stills do not dominate. */
@@ -93,14 +97,20 @@ export function propScaleClause(
   dimensions?: string | null
 ): string {
   const phrase = extractPropScalePhrase(description, name, dimensions)
+  const bodyAnchor = formatBodyRelativePropAnchor(description, name, dimensions)
+  const anchorSuffix = bodyAnchor ? ` (${bodyAnchor})` : ''
   if (isFurnitureProp(description, name, dimensions)) {
     if (dimensions?.trim()) {
-      return `match appearance from the still; keep the described ${dimensions.trim()} furniture / set-piece scale relative to the character; do not enlarge to fill the frame`
+      return `match appearance from the still; keep the described ${dimensions.trim()} furniture / set-piece scale${anchorSuffix} relative to the character; do not enlarge to fill the frame`
     }
-    return PROP_SCALE_FURNITURE
+    return bodyAnchor
+      ? `match appearance from the still; keep furniture / set-piece scale (${bodyAnchor}) relative to the character; do not enlarge to fill the frame`
+      : PROP_SCALE_FURNITURE
   }
   if (phrase && phrase !== 'handheld') {
-    return `match appearance from the still; keep the described ${phrase} size relative to the character; do not enlarge to fill the frame`
+    return `match appearance from the still; keep the described ${phrase} size${anchorSuffix} relative to the character; do not enlarge to fill the frame`
   }
-  return PROP_SCALE_GENERIC
+  return bodyAnchor
+    ? `match appearance from the still; keep handheld / real-world scale (${bodyAnchor}) relative to the character; do not enlarge to fill the frame`
+    : PROP_SCALE_GENERIC
 }

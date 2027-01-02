@@ -78,6 +78,7 @@ export type ResolvedLocationForFrames = {
   name: string
   imageUrl?: string
   description?: string
+  canonicalScale?: LocationReference['canonicalScale']
 }
 
 /** 1-based scene number for location assignment matching. */
@@ -116,6 +117,7 @@ export type LocationReferenceMatchable = {
   imageUrl?: string
   description?: string
   sceneNumbers?: number[]
+  canonicalScale?: LocationReference['canonicalScale']
 }
 
 /** Location refs explicitly assigned to a scene via sceneNumbers. */
@@ -164,6 +166,7 @@ export function findMatchingLocationReferences(
         name: ref.location ?? '',
         imageUrl: ref.imageUrl,
         description: ref.description,
+        ...(ref.canonicalScale ? { canonicalScale: ref.canonicalScale } : {}),
       }))
     }
   }
@@ -205,6 +208,7 @@ export function findMatchingLocationReferences(
     name: ref.location ?? '',
     imageUrl: ref.imageUrl,
     description: ref.description,
+    ...(ref.canonicalScale ? { canonicalScale: ref.canonicalScale } : {}),
   }))
 }
 
@@ -219,6 +223,7 @@ export type FrameGenerationCharacterPayload = {
   wardrobeReferenceUrl?: string
   ethnicity?: string
   age?: string
+  height?: string
   wardrobe?: string
   wardrobeAccessories?: string
   hasCostumeReference?: boolean
@@ -235,8 +240,14 @@ export type ResolveFrameGenerationContextArgs = {
     userEditedPrompt?: string
     generatedPrompt?: string
     action?: string
+    shotType?: string | null
     dialogueLines?: Array<{ character?: string; text?: string; line?: string }>
-    segmentDirection?: { characters?: string[] | Array<{ name?: string }>; talentAction?: string; keyProps?: string[] }
+    segmentDirection?: {
+      characters?: string[] | Array<{ name?: string }>
+      talentAction?: string
+      keyProps?: string[]
+      shotType?: string | null
+    }
   }
   /** Project characters (Vision store shape) */
   projectCharacters: any[]
@@ -379,12 +390,14 @@ export function resolveFrameGenerationContext(args: ResolveFrameGenerationContex
     return (roleOrder[a.role || 'supporting'] ?? 2) - (roleOrder[b.role || 'supporting'] ?? 2)
   })
 
+  const segmentShotType = segDir?.shotType || segment.shotType
   const charactersPayload: FrameGenerationCharacterPayload[] = sorted.map((c) => {
     const refPair = resolveCharacterReferencePair({
       character: c,
       scene,
       includeWardrobeReferenceImages: true,
       includeWardrobeDiptych: true,
+      shotType: segmentShotType,
     })
     const resolvedWardrobe = resolveWardrobeForCharacter(c, scene)
     const wardrobeHeadshotUrl =
@@ -403,6 +416,7 @@ export function resolveFrameGenerationContext(args: ResolveFrameGenerationContex
       wardrobeReferenceUrl: hasSceneHeadshot ? undefined : refPair.wardrobeUrl,
       ethnicity: c.ethnicity,
       age: c.age,
+      height: c.height,
       wardrobe: hasSceneHeadshot || hasCostumeReference
         ? undefined
         : pickWardrobeDescriptionForCharacter(c, scene),

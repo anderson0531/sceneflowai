@@ -39,7 +39,7 @@ export const CLOSING_FRAME_CAPTION = 'The next image is the closing frame.'
 export const IMAGES_ABOVE_LEAD = 'Use the images above.'
 
 const NEXT_IMAGE_CAPTION =
-  /^The next image is (?:the identity of |the wardrobe of |the identity and wardrobe of )?(person \[\d+\]|prop \[\d+\]|location \[\d+\]|the opening frame|the closing frame)\./i
+  /^The next image is (?:the identity of |the wardrobe of |the full-body reference of |the identity and wardrobe of )?(person \[\d+\]|prop \[\d+\]|location \[\d+\]|the opening frame(?:\s*\(0s\))?|the closing frame)\./i
 
 export function isNextImageCaption(text?: string | null): boolean {
   return NEXT_IMAGE_CAPTION.test((text || '').trim())
@@ -208,7 +208,7 @@ function withTrailingDescriptor(
 export function bindingFromCaption(caption?: string | null): ReferenceImageBinding | null {
   const text = (caption || '').trim()
   if (!text) return null
-  const openingMatch = text.match(/^The next image is the opening frame\./i)
+  const openingMatch = text.match(/^The next image is the opening frame(?:\s*\(0s\))?\./i)
   if (openingMatch) {
     return withTrailingDescriptor({ role: 'opening-frame' }, text, openingMatch[0])
   }
